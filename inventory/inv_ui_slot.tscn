@@ -1,0 +1,26 @@
+[gd_scene format=3 uid="uid://c8li6q15xj0go"]
+
+[ext_resource type="Texture2D" uid="uid://cojp3nb6eg1pa" path="res://arts/inventory_art/inventory-slot (1).png" id="1_dfngl"]
+[ext_resource type="Script" uid="uid://bo5k3hc2lb575" path="res://inventory/inv_ui_slot.gd" id="1_fcwim"]
+
+[node name="inv_ui_slot" type="Panel" unique_id=1281913881]
+self_modulate = Color(1, 1, 1, 0)
+custom_minimum_size = Vector2(16, 16)
+offset_right = 16.0
+offset_bottom = 16.0
+script = ExtResource("1_fcwim")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=749150173]
+texture = ExtResource("1_dfngl")
+centered = false
+
+[node name="CenterContainer" type="CenterContainer" parent="." unique_id=415269790]
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 0
+offset_right = 16.0
+offset_bottom = 16.0
+
+[node name="Panel" type="Panel" parent="CenterContainer" unique_id=874300546]
+layout_mode = 2
+
+[node name="item_display" type="Sprite2D" parent="CenterContainer/Panel" unique_id=924379067]

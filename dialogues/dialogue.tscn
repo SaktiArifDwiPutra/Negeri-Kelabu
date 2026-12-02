@@ -1,0 +1,68 @@
+[gd_scene format=3 uid="uid://3c6x4snr7heu"]
+
+[ext_resource type="Script" uid="uid://ck10dyp0nhenp" path="res://dialogues/dialogueNPC.gd" id="1_o03r2"]
+[ext_resource type="Texture2D" uid="uid://oc2hsh442qgs" path="res://arts/dialogue_box.png" id="1_xwfa0"]
+
+[node name="dialogue" type="CanvasLayer" unique_id=656992186]
+script = ExtResource("1_o03r2")
+d_file = "res://dialogues/json/npc_chats.json"
+
+[node name="NinePatchRect" type="NinePatchRect" parent="." unique_id=1349009249]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -123.0
+offset_top = -58.99994
+offset_right = 60.19336
+offset_bottom = -10.57196
+grow_horizontal = 2
+grow_vertical = 0
+scale = Vector2(1.3401588, 1.1151962)
+texture = ExtResource("1_xwfa0")
+region_rect = Rect2(0, 0, 32, 32)
+patch_margin_left = 4
+patch_margin_top = 4
+patch_margin_right = 4
+patch_margin_bottom = 4
+
+[node name="name" type="RichTextLabel" parent="NinePatchRect" unique_id=452398458]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -87.865776
+offset_top = -46.634575
+offset_right = -58.018547
+offset_bottom = -14.353325
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/default_color = Color(0, 0, 0, 1)
+theme_override_font_sizes/normal_font_size = 10
+text = "Name"
+
+[node name="chat" type="RichTextLabel" parent="NinePatchRect" unique_id=386648220]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -69.76784
+offset_top = -33.1781
+offset_right = 69.76784
+offset_bottom = -5.3862915
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/default_color = Color(0, 0, 0, 1)
+theme_override_font_sizes/normal_font_size = 9
+text = "Chatting......."
+
+[node name="Timer" type="Timer" parent="." unique_id=1185662472]
+wait_time = 0.4
+one_shot = true
+
+[connection signal="timeout" from="Timer" to="." method="_on_timer_timeout"]

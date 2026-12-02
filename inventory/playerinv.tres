@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="Inv" format=3 uid="uid://ctfvq3qv61h6a"]
+
+[ext_resource type="Script" uid="uid://cekfhy37rrj04" path="res://inventory/inventoy_item.gd" id="1_bm6gn"]
+[ext_resource type="Script" uid="uid://r57e7g10tiab" path="res://inventory/inventory.gd" id="3_11wfs"]
+[ext_resource type="Resource" uid="uid://couijj2f22mjx" path="res://inventory/items/apple.tres" id="3_f70d8"]
+
+[resource]
+script = ExtResource("3_11wfs")
+items = Array[ExtResource("1_bm6gn")]([ExtResource("3_f70d8"), ExtResource("3_f70d8"), ExtResource("3_f70d8"), ExtResource("3_f70d8"), ExtResource("3_f70d8"), ExtResource("3_f70d8"), ExtResource("3_f70d8"), null, null, ExtResource("3_f70d8"), null, ExtResource("3_f70d8")])
+metadata/_custom_type_script = "uid://r57e7g10tiab"

@@ -1,0 +1,21 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+
+# Godot 4+ exports & credentials
+export_credentials.cfg
+build/
+export/
+*.pck
+*.exe
+*.apk
+*.aab
+
+# OS & editor clutter
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp
+*.log
+.vscode/
+.idea/

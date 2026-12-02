@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="InvItem" format=3 uid="uid://bnvuk8v5aqxcp"]
+
+[ext_resource type="Script" uid="uid://cekfhy37rrj04" path="res://inventory/inventoy_item.gd" id="1_kx46v"]
+[ext_resource type="Texture2D" uid="uid://clf0q08kinfmq" path="res://arts/object/item sample kayu.png" id="2_clb6w"]
+
+[resource]
+script = ExtResource("1_kx46v")
+name = "wood"
+texture = ExtResource("2_clb6w")
+metadata/_custom_type_script = "uid://cekfhy37rrj04"
