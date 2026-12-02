@@ -124,7 +124,7 @@ flowchart TD
 ---
 
 ### GOAL 02 — MC Movement & Boundary Collision System
-**Status:** READY TO START (Awaiting explicit owner approval)
+**Status:** VERIFIED / COMPLETED (Approved by project owner on 2026-12-02)
 **Feature Condition:** REFACTOR
 **Objective:** Provide responsive, consistent 4-way movement and clean obstacle collision without dummy marker methods.
 **Current Condition:** `scripts/player.gd` moves via `Input.get_vector()` and plays animations, but includes unused `func player(): pass`, relies on raw `move_*` actions, and has not been collision-tested against town obstacles.
@@ -147,7 +147,7 @@ flowchart TD
 ---
 
 ### GOAL 03 — Camera Follow & Pixel-Snap System
-**Status:** NOT STARTED
+**Status:** READY TO START (Awaiting explicit owner approval)
 **Feature Condition:** BUILD
 **Objective:** Keep the MC smoothly framed during exploration with pixel-art-friendly `Camera2D` settings and map boundary limits.
 **Current Condition:** Neither `player.tscn` nor `world.tscn` has a `Camera2D`.

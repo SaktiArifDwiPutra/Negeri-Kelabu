@@ -20,11 +20,11 @@ func _process(delta):
 				drop_apple()
 
 func _on_pickable_area_body_entered(body):
-	if body.has_method("player"):
+	if body.is_in_group("player"):
 		player_in_area = true
 
 func _on_pickable_area_body_exited(body):
-	if body.has_method("player"):
+	if body.is_in_group("player"):
 		player_in_area = false
 
 func _on_growth_timer_timeout():

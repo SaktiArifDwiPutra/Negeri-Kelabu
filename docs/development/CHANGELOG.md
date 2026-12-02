@@ -9,6 +9,13 @@ Per [`../DEVELOPMENT_RULESET.md`](../DEVELOPMENT_RULESET.md) §8, historical ent
 
 ## [Unreleased]
 
+### Changed (GOAL 02 — MC Movement & Boundary Collision System — `VERIFIED` / `COMPLETED`)
+- **2026-12-02:** Refactored MC movement, collision, and group detection:
+  - Added `"player"` group, `motion_mode = 1` (`MOTION_MODE_FLOATING`), and `collision_mask = 17` (Layer 1 World + Layer 5 NPCs) in `scenes/player.tscn`.
+  - Refactored `scripts/player.gd` with `class_name Player`, typed GDScript 2.0, `@export var move_speed: float = 100.0`, jitter-free diagonal facing logic, and removed `func player(): pass`.
+  - Updated `scripts/apple_tree.gd` player detection to `body.is_in_group("player")`.
+  - Added [`features/GOAL-002-MC-MOVEMENT-SYSTEM.md`](features/GOAL-002-MC-MOVEMENT-SYSTEM.md).
+
 ### Changed (GOAL 01 — MC Character Visual & Scene Refinement — `VERIFIED` / `COMPLETED`)
 - **2026-12-02:** Refined `scenes/player.tscn` via Godot MCP editor tools:
   - Updated `AnimatedSprite2D.scale` from `Vector2(0.54958695, 0.5157208)` to uniform `Vector2(0.5, 0.5)`.
