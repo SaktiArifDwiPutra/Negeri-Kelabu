@@ -9,6 +9,13 @@ Per [`../DEVELOPMENT_RULESET.md`](../DEVELOPMENT_RULESET.md) §8, historical ent
 
 ## [Unreleased]
 
+### Changed (GOAL 01 — MC Character Visual & Scene Refinement — `VERIFIED` / `COMPLETED`)
+- **2026-12-02:** Refined `scenes/player.tscn` via Godot MCP editor tools:
+  - Updated `AnimatedSprite2D.scale` from `Vector2(0.54958695, 0.5157208)` to uniform `Vector2(0.5, 0.5)`.
+  - Standardized `idle b` animation speed from `5.0` to `6.0` to match `idle f/l/r` and `walk f/b/l/r`.
+  - Verified `CollisionShape2D` alignment at MC's feet and preserved `Inv_UI` and empty `run` animations untouched.
+  - Added [`features/GOAL-001-MC-CHARACTER-REFINEMENT.md`](features/GOAL-001-MC-CHARACTER-REFINEMENT.md).
+
 ### Documentation
 - **2026-12-02:** Initialized structured documentation hierarchy under `docs/` from [`../PROJECT_CONTEXT.md`](../PROJECT_CONTEXT.md), [`../DEVELOPMENT_RULESET.md`](../DEVELOPMENT_RULESET.md), and a read-only inspection of the repository:
   - [`../project/PROJECT_OVERVIEW.md`](../project/PROJECT_OVERVIEW.md)

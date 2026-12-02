@@ -64,7 +64,7 @@ animations = [{
 }],
 "loop": 1,
 "name": &"idle b",
-"speed": 5.0
+"speed": 6.0
 }, {
 "frames": [{
 "duration": 1.0,
@@ -240,7 +240,7 @@ shape = SubResource("CapsuleShape2D_rwgxs")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=18241155]
 position = Vector2(0, -8)
-scale = Vector2(0.54958695, 0.5157208)
+scale = Vector2(0.5, 0.5)
 sprite_frames = SubResource("SpriteFrames_0eght")
 animation = &"idle b"
 

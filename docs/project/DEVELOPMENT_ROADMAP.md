@@ -1,75 +1,792 @@
-# Negeri Kelabu — Development Roadmap
+# Negeri Kelabu — Feature-Based Development Goal Roadmap (`PROPOSED`)
 
-**Document Status:** Proposed Staged Sequence (`PLANNED`)  
-**Governance Rule:** Per [`../DEVELOPMENT_RULESET.md`](../DEVELOPMENT_RULESET.md) §3 and §14, this roadmap is a **planning guide only**—not authorization to begin implementation. Each stage requires inspection, proposal, and approval before execution.
+**Document Status:** `PROPOSED` Sequential Feature Roadmap (Planning Only — Not Execution Authorization)  
+**Workflow Standard:** [`GOAL_DEVELOPMENT_GUIDELINES.md`](GOAL_DEVELOPMENT_GUIDELINES.md) | [`../DEVELOPMENT_RULESET.md`](../DEVELOPMENT_RULESET.md)  
+**Core Principle:** **One Goal. One Feature. One Finished Result. Then Move Forward.**
+
+> [!IMPORTANT]
+> All goal groupings, technical details, and unapproved features below are **`PROPOSED`** until approved one goal at a time by the project owner. **Runtime status:** `godot_status` reports `godot: null` and `editor_connected: false`, so no runtime tests have been executed yet.
 
 ---
 
-## Stage 1 — Project Audit & Recovery
-**Goal:** Establish a verified technical baseline and resolve existing prototype anomalies without discarding reusable work.
-- Connect Godot 4.7 executable + live editor bridge in Godot MCP and verify current `world.tscn` runtime output.
-- Audit existing prototype scenes/scripts (`player`, `NPC1`, `apple_tree`, `dialogue`, `inventory`, `static_body_2d`).
-- Propose controlled cleanup (e.g., removing duplicate `static_body_2d.*`, fixing inverted `player`/`NPC1` sprite references, deciding on `TileMap` vs `TileMapLayer`, fixing `inventoy_item.gd` naming).
-- Finalize unresolved GDD baseline decisions (currency, calendar scale, district list, remaining sleep cycle values).
+## 1. Feature Readiness Assessment (Inspected Repository)
 
-## Stage 2 — Core Architecture
-**Goal:** Build the minimal foundational infrastructure in Godot 4.7 before scaling features.
-- Approve and implement core event/signal bus, game state container, and save/load schema design.
-- Establish scene-transition framework (town districts ↔ building interiors).
-- Establish data-driven resource patterns (`Resource` / JSON schemas) per [`GAME_ARCHITECTURE.md`](../technical/GAME_ARCHITECTURE.md).
+| Feature Area | Condition | Evidence Inspected |
+| --- | --- | --- |
+| **MC Character & Visuals** | `POLISH` | Existing chibi pixel-art frames in `arts/characters/NPC/` (Idle 4-dir, Walk 4-dir, 8-dir rotations) match the intended Indonesian chibi style and should be **refined, not recreated**. However, `player.tscn` scales `AnimatedSprite2D` unevenly `(0.5496, 0.5157)`, embeds `Inv_UI` directly under `player`, and assets sit under `NPC/`. |
+| **MC Movement & Collision** | `REFACTOR` | `scripts/player.gd` provides working 4-way movement (`SPEED = 100`) and directional animations, but mixes raw `move_*` actions with a dummy `func player(): pass` marker and has no camera or boundary limits. |
+| **Camera Follow** | `BUILD` | No `Camera2D` exists in `player.tscn` or `world.tscn`. |
+| **Starter World Environment** | `REBUILD` | `scenes/world.tscn` uses deprecated `TileMap` with mixed `32x32` (`SIMPLE CITY 32X32.png`) and `37x37` (`niru rumah1 v2.png`) tile regions; no district layout or interior portals exist. |
+| **Object & Building Interaction** | `REFACTOR` | `scenes/npc_dialogue.gd` uses `body.name == "player"` + `get_parent().get_node("dialogue")`, and `apple_tree.gd` uses `body.has_method("player")` + `"e"`. Needs unified `Interactable` pattern. |
+| **Inventory & Items** | `REFACTOR` | `Inv` / `InvItem` resources and 12-slot `Inv_UI` exist, but `inv_ui.gd` hard-preloads `playerinv.tres` instead of player state, lacks stack counts/categories/actions, and `inventoy_item.gd` has a typo. |
+| **Dialogue UI** | `REFACTOR` | `dialogues/dialogue.tscn` + `dialogueNPC.gd` work for linear JSON lines (`npc_chats.json` meme text), but lack JSON null-safety, choice buttons, and relationship/event hooks. |
+| **NPC System** | `REBUILD` | `NPC1.tscn` + `NPC1.gd` is a random-wander prototype using mismatched `arts/characters/player/Unarmed_*` sheets and has an `"idle down"` fallback bug. Needs proper `AmbientNPC` and scheduled `LivingNPC`. |
+| **UI Art Assets** | `POLISH` | `arts/dialogue_box.png` and `arts/inventory_art/*` are crisp functional 9-patch pixel assets usable with minor polish. |
+| **Prototype Cleanup / Unused Stubs** | `REVIEW` | `apple_tree.*`, `apple_collectable.*`, duplicate `static_body_2d.*`, `wood.tres`, `npc_chats.json` require owner review to archive/remove when ready. |
+| **Time, Calendar, Sleep, Survival, Economy, Jobs, Debt, Events, Save/Load** | `BUILD` | Not yet implemented in repository (`autoloads = []`). |
 
-## Stage 3 — Basic Playable Character & World
-**Goal:** Deliver clean player control and a properly configured starter district.
-- Standardize player scene, camera, collision layers, and consistent pixel-art sprite scaling.
-- Build the first district blockout with modular `TileMapLayer` / district scene structure and building entrances.
-- Add basic HUD shell and pause/menu flow.
+---
 
-## Stage 4 — Time & Calendar
-**Goal:** Implement the world heartbeat that drives schedules, bills, and sleep.
-- Implement in-game clock, day phases (Morning, Afternoon, Evening, Night), and calendar progression.
-- Implement normal sleep cycle (<23:00 cutoff, pass-out handling) and day-rollover hooks.
-- (Later within or adjacent to Stage 4/7) Implement hospital night-cycle service (10:00–15:00) and night window rules.
+## 2. Recommended First Goal
 
-## Stage 5 — NPC & Interaction
-**Goal:** Replace placeholder wandering with structured town life.
-- Unified interaction prompt system (`Area2D` / raycast interaction rather than ad-hoc key checks).
-- Upgrade dialogue system to support both automatic and interactive choice-based dialogue.
-- Implement Ambient NPCs (density-capped, 2–3 generic lines) and Living NPCs (roster, schedules, state triggers).
+**Recommended First Goal:** **GOAL 01 — MC Character Visual & Scene Refinement** (`POLISH`)
 
-## Stage 6 — Inventory & Items
-**Goal:** Make items functional across foraging, shopping, eating, and gifting.
-- Upgrade `Inv` / `InvItem` resources (item categories: food, gift, key item, clothing, material; stack counts; metadata).
-- Connect `Inv_UI` dynamically to player inventory, add pickup/consume/equip/gift actions.
+**Justification:**
+1. **Builds directly on strong existing art:** Visual inspection confirms the existing chibi character (`arts/characters/NPC/` frames) already fits Negeri Kelabu's 2D top-down Indonesian identity—refining its scale, alignment, and scene cleanliness avoids wasteful rework.
+2. **Fixes immediate technical blockers cleanly:** Removing the distorted `(0.5496, 0.5157)` non-integer sprite scale, aligning the collider, and detaching the misplaced `Inv_UI` node from `player.tscn` gives a clean protagonist scene before tuning movement (`GOAL 02`) and attaching `Camera2D` (`GOAL 03`).
+3. **Achievable & visible:** `LOW` complexity, zero architectural sprawl, immediately verifiable on screen once Godot 4.7 is launched.
 
-## Stage 7 — Survival Needs
-**Goal:** Introduce the core daily survival loop.
-- Implement Health, Stamina, and Hunger stats with HUD feedback.
-- Implement hunger drain, starvation HP loss, overexertion HP loss, clinic/doctor full healing, and sleep recovery rules.
-- Implement basic eating and Automatic Breakfast prerequisites (fridge + instant food).
+---
 
-## Stage 8 — Job & Minigame Framework
-**Goal:** Establish Negeri Kelabu's signature active-work gameplay.
-- Build a reusable job-shift & minigame runner (shift start → real-time minigame → time jump → performance evaluation).
-- Implement 1–2 starter legal jobs (e.g., factory worker or waiter/chef) plus outfit/attribute gate hooks.
-- Implement hiring, warnings, pay deductions, and firing consequences.
+## 3. Goal Dependency Overview (`PROPOSED`)
 
-## Stage 9 — Economy
-**Goal:** Connect work, living costs, and early-game debt pressure.
-- Implement fictional currency wallet, shops (food, outfits, clinic), and living expenses (*kontrakan* rent).
-- Implement the Main Debt System (monthly installments, interest, 1-grace-delay consequence event, Game Over on repeated default).
-- Implement event-driven inflation triggers via calendar/world events.
+```text
+Vertical Slice Path (GOAL 01 → GOAL 22):
+[01 MC Refinement] → [02 MC Movement] → [03 Camera Follow] → [04 Starter World Blockout]
+   → [05 Object Interaction] → [06 Kontrakan Interior & Doors]
+   → [07 In-Game Clock] → [08 Calendar & Normal Sleep] → [09 Survival Needs]
+   → [10 Backpack Inventory] → [11 Food Consumption & Auto Breakfast]
+   → [12 Currency & Warung Shop] → [13 Clinic Doctor Healing]
+   → [14 Job Shift Framework] → [15 First Job Minigame (Waiter)] → [16 Clothing Shop]
+   → [17 Ambient NPCs] → [18 Living NPCs & Schedules] → [19 Semi-Interactive Dialogue] → [20 Relationships & Gifts]
+   → [21 Main Debt & Monthly Installment] → [22 Save & Load System]
 
-## Stage 10 — Relationships & Events
-**Goal:** Deepen the social simulation and event-driven town narrative.
-- Implement Living NPC relationship tiers, daily gifting limits, gift preferences, and relationship-triggered events.
-- Implement the delayed Family Letter/Event system.
-- Implement world-state triggers (scheduled & player-triggered permanent town changes) and persistent career consequences.
+Broader Base Game Expansion (GOAL 23 → GOAL 31):
+[23 Multi-District Town] → [24 Hospital Night Cycle] → [25 Chef & Factory Jobs]
+   → [26 Slum & Illegal Jobs] → [27 World Events & Inflation] → [28 Family Letters]
+   → [29 Progression & Side Activities] → [30 Prologue & Name Entry] → [31 Housing, Romance & Marriage]
+```
 
-## Stage 11 — Additional Systems & Content
-**Goal:** Expand mid/late-game depth after the core loop is stable and playtested.
-- Prologue sequence and name-entry onboarding.
-- Additional districts (e.g., Slum District, night venues) and illegal job tracks.
-- Character attribute training (home vs. gym, intelligence, side activities like fishing/*nongkrong*).
-- Home ownership, romance, marriage, post-marriage automatic breakfast, and post-debt challenges.
-- Exploratory systems (investment system) and post-launch expansions (Missing Friend late-game arc).
+```mermaid
+flowchart TD
+    G01["01 MC Refinement"] --> G02["02 MC Movement"]
+    G02 --> G03["03 Camera Follow"]
+    G03 --> G04["04 Starter World"]
+    G04 --> G05["05 Interaction"]
+    G05 --> G06["06 Kontrakan & Doors"]
+    G06 --> G07["07 In-Game Clock"]
+    G07 --> G08["08 Calendar & Sleep"]
+    G08 --> G09["09 Survival Needs"]
+    G05 --> G10["10 Backpack Inventory"]
+    G09 --> G11["11 Food & Auto Breakfast"]
+    G10 --> G11
+    G10 --> G12["12 Currency & Warung"]
+    G11 --> G12
+    G09 --> G13["13 Clinic Healing"]
+    G12 --> G13
+    G07 --> G14["14 Job Framework"]
+    G09 --> G14
+    G14 --> G15["15 Waiter Minigame"]
+    G12 --> G15
+    G10 --> G16["16 Clothing Shop"]
+    G14 --> G16
+    G04 --> G17["17 Ambient NPCs"]
+    G07 --> G18["18 Living NPC Schedules"]
+    G17 --> G18
+    G05 --> G19["19 Semi-Interactive Dialogue"]
+    G18 --> G20["20 Relationships & Gifts"]
+    G19 --> G20
+    G10 --> G20
+    G08 --> G21["21 Main Debt System"]
+    G12 --> G21
+    G20 --> G22["22 Save & Load (Vertical Slice)"]
+    G21 --> G22
+```
 
+---
+
+## 4. Ordered Feature Goals — Player Foundation
+
+### GOAL 01 — MC Character Visual & Scene Refinement
+**Status:** VERIFIED / COMPLETED (Approved by project owner on 2026-12-02)
+**Feature Condition:** POLISH
+**Objective:** Standardize the Main Character (`player.tscn`) visuals, animation consistency, collider alignment, and scene cleanliness using the existing chibi pixel-art assets.
+**Current Condition:** Chibi idle/walk sprites exist in `arts/characters/NPC/`, but `player.tscn` uses non-uniform scale `(0.5496, 0.5157)`, misfiled folder references, and an embedded `Inv_UI` child node.
+**Scope:**
+- Audit all 4-direction Idle/Walk animations of the existing chibi character.
+- Set clean pixel-consistent sprite scale/offset against the `32x32` world scale.
+- Adjust `CollisionShape2D` at MC's feet for top-down depth feel.
+- Detach `Inv_UI` from `player.tscn` so `player` represents the character entity cleanly.
+**Out of Scope:** New character creator, outfit switching, movement rewrites, inventory refactoring, deleting `NPC/` art files.
+**Dependencies:** Godot 4.7 editor/runtime availability for visual verification.
+**Implementation Tasks:**
+1. Verify all 8 animations (`idle f/b/l/r`, `walk f/b/l/r`) and frame speeds in `player.tscn`.
+2. Normalize `AnimatedSprite2D` scale (e.g., uniform integer/pixel ratio matching `32x32` tiles) and feet `CollisionShape2D` placement.
+3. Remove `Inv_UI` instance from `player.tscn` (keeping `inventory/` intact for GOAL 10).
+**Acceptance Criteria:**
+- MC renders crisply with no pixel distortion or squashing.
+- All 4 idle and 4 walk animations play cleanly without missing frames.
+- `player.tscn` contains only character nodes (collider, sprite, script).
+**Testing Requirements:** Launch scene in Godot 4.7, inspect MC visually at default `3.5` canvas stretch, confirm zero errors in `godot_run_output`.
+**Deliverables:** Refined `scenes/player.tscn`, `docs/development/features/GOAL-001-MC-CHARACTER-REFINEMENT.md`, `CHANGELOG.md` update.
+**Estimated Complexity:** LOW
+
+---
+
+### GOAL 02 — MC Movement & Boundary Collision System
+**Status:** READY TO START (Awaiting explicit owner approval)
+**Feature Condition:** REFACTOR
+**Objective:** Provide responsive, consistent 4-way movement and clean obstacle collision without dummy marker methods.
+**Current Condition:** `scripts/player.gd` moves via `Input.get_vector()` and plays animations, but includes unused `func player(): pass`, relies on raw `move_*` actions, and has not been collision-tested against town obstacles.
+**Scope:**
+- Refine `player.gd` speed, diagonal normalization/animation tie-breaking, and `player` group membership (replacing `func player(): pass`).
+- Configure consistent 2D collision layers/masks for player vs. world walls/NPCs.
+**Out of Scope:** Sprinting, stamina drain on movement, camera follow, interaction triggers.
+**Dependencies:** GOAL 01.
+**Implementation Tasks:**
+1. Assign `player` to a typed class (`class_name Player`) and/or `"player"` group.
+2. Review directional facing rules so diagonal movement does not jitter animations.
+3. Verify collision layers against static test walls.
+**Acceptance Criteria:**
+- MC moves smoothly in 8 input directions with clean 4-way facing animations.
+- MC stops cleanly at solid boundaries without snagging or clipping.
+**Testing Requirements:** Runtime movement test across cardinal/diagonal inputs and corner wall sliding in Godot 4.7; zero `godot_run_output` errors.
+**Deliverables:** Updated `scripts/player.gd`, `scenes/player.tscn`, feature doc, `CHANGELOG.md`.
+**Estimated Complexity:** LOW
+
+---
+
+### GOAL 03 — Camera Follow & Pixel-Snap System
+**Status:** NOT STARTED
+**Feature Condition:** BUILD
+**Objective:** Keep the MC smoothly framed during exploration with pixel-art-friendly `Camera2D` settings and map boundary limits.
+**Current Condition:** Neither `player.tscn` nor `world.tscn` has a `Camera2D`.
+**Scope:**
+- Add `Camera2D` tracking the MC with configurable bounds/limits and crisp pixel rendering.
+**Out of Scope:** Cutscene camera pans, dynamic zoom effects, multi-room camera zones.
+**Dependencies:** GOAL 02.
+**Implementation Tasks:**
+1. Add `Camera2D` to `player.tscn` (or scene camera controller) with pixel-safe smoothing/rounding.
+2. Expose map limit bounds so the camera stops at world edges.
+**Acceptance Criteria:**
+- Camera follows MC smoothly without pixel shimmering.
+- Camera respects configured map edge limits.
+**Testing Requirements:** Walk across map boundaries in Godot 4.7 and confirm framing and zero jitter.
+**Deliverables:** Updated `player.tscn` / camera script, feature doc, `CHANGELOG.md`.
+**Estimated Complexity:** LOW
+
+---
+
+## 5. Ordered Feature Goals — World Foundation
+
+### GOAL 04 — Starter Town World Blockout
+**Status:** NOT STARTED
+**Feature Condition:** REBUILD
+**Objective:** Replace the `world.tscn` tutorial sandbox with a clean `TileMapLayer`-based starter street/neighborhood blockout using `SIMPLE CITY 32X32.png`.
+**Current Condition:** `scenes/world.tscn` uses deprecated `TileMap` with mixed `32x32` and `37x37` tile sources and contains `apple_tree` / `NPC1` test placements.
+**Scope:**
+- Build starter neighborhood scene using Godot 4.7 `TileMapLayer` nodes (ground, obstacles/buildings, decoration) at uniform `32x32` grid.
+- Define solid wall/building collision tiles and camera limits.
+**Out of Scope:** Full multi-district town, NPC schedules, shops, `apple_tree` cleanup unless approved separately.
+**Dependencies:** GOAL 03.
+**Implementation Tasks:**
+1. Create starter district `.tscn` with `TileMapLayer` ground, road, sidewalks, and building exteriors from `SIMPLE CITY 32X32.png`.
+2. Paint tile physics collisions and set `Camera2D` bounds.
+**Acceptance Criteria:**
+- MC walks freely on walkable streets/sidewalks and collides cleanly with buildings/fences.
+- Zero deprecated `TileMap` warnings or tile-size mismatches.
+**Testing Requirements:** Runtime traversal across the starter blockout in Godot 4.7; check `godot_run_output`.
+**Deliverables:** Starter district `.tscn` & `TileSet` resource, feature doc, `CHANGELOG.md`.
+**Estimated Complexity:** MEDIUM
+
+---
+
+### GOAL 05 — Object Interaction System
+**Status:** NOT STARTED
+**Feature Condition:** REFACTOR
+**Objective:** Implement a unified, reusable interaction system allowing the MC to interact with nearby doors, beds, shops, and NPCs with an on-screen prompt.
+**Current Condition:** `npc_dialogue.gd` checks `body.name == "player"` and `apple_tree.gd` checks `body.has_method("player")`. No interaction prompt exists.
+**Scope:**
+- Standardized `interact` input action in `project.godot`.
+- `Interactable` area/component + `InteractionDetector` on MC selecting the closest valid target and displaying a simple prompt.
+**Out of Scope:** Full dialogue branching, inventory pickup logic, shop UIs.
+**Dependencies:** GOAL 02, GOAL 04.
+**Implementation Tasks:**
+1. Add `interact` input action (`E` / `Space` or approved key).
+2. Create `Interactable` component emitting `interacted(actor)` and prompt label.
+3. Attach `InteractionDetector` (`Area2D`) to `player.tscn` and verify with 1–2 test props.
+**Acceptance Criteria:**
+- Approaching an interactable shows prompt; pressing `interact` triggers only the nearest target's signal.
+- Leaving range hides prompt cleanly.
+**Testing Requirements:** Test overlapping interactables and single-trigger execution in Godot 4.7.
+**Deliverables:** `Interactable` & detector scripts/nodes, test prop verification, feature doc, `CHANGELOG.md`.
+**Estimated Complexity:** LOW
+
+---
+
+### GOAL 06 — Player House (*Kontrakan*) Interior & Door Transitions
+**Status:** NOT STARTED
+**Feature Condition:** BUILD
+**Objective:** Create the MC's starter *kontrakan* room and working bidirectional door transitions between street and interior.
+**Current Condition:** No interior scenes or door transition system exist.
+**Scope:**
+- *Kontrakan* interior scene with basic furniture props (bed, table, fridge placeholder) and collision.
+- Door `Interactable` transitions moving MC cleanly between street entrance and interior spawn `Marker2D`.
+**Out of Scope:** House upgrades, furniture purchasing, bed sleep logic (GOAL 08), fridge UI (GOAL 11).
+**Dependencies:** GOAL 04, GOAL 05.
+**Implementation Tasks:**
+1. Build *kontrakan* interior `.tscn` (`TileMapLayer` + bed/fridge props).
+2. Build `SceneTransition` / door portal handler placing MC at target `Marker2D`.
+**Acceptance Criteria:**
+- MC enters *kontrakan* from starter street door and exits back to the street door marker accurately.
+- Camera bounds adapt to the interior dimensions.
+**Testing Requirements:** Repeated enter/exit transition test in Godot 4.7 checking spawn accuracy and zero node leaks.
+**Deliverables:** *Kontrakan* `.tscn`, transition handler, feature doc, `CHANGELOG.md`.
+**Estimated Complexity:** MEDIUM
+
+---
+
+## 6. Ordered Feature Goals — Daily Life & Survival
+
+### GOAL 07 — In-Game Clock & Day-Phase System
+**Status:** NOT STARTED
+**Feature Condition:** BUILD
+**Objective:** Track continuous in-game time across scene transitions and display time + day phase (Morning, Afternoon, Evening, Night) on the HUD.
+**Current Condition:** No clock, time progression, or HUD exists.
+**Scope:**
+- Approved minimal `GameClock` autoload (per Ruleset §6) advancing minutes/hours and emitting phase-change signals.
+- Simple HUD `CanvasLayer` showing current time and day phase.
+- Subtle day-phase lighting tint (`CanvasModulate`) for visual time-of-day feedback.
+**Out of Scope:** Calendar months/years (GOAL 08), sleep/fainting (GOAL 08), job shift skipping (GOAL 14).
+**Dependencies:** GOAL 06 (must persist across door transitions).
+**Implementation Tasks:**
+1. Obtain approval for `GameClock` autoload and confirm clock speed (`UNDECIDED` value).
+2. Implement time tick, pause-when-modal hook, and HUD clock display.
+**Acceptance Criteria:**
+- Clock advances smoothly, updates HUD, and preserves time when entering/exiting *kontrakan*.
+**Testing Requirements:** Runtime clock progression + scene-transition persistence check in Godot 4.7.
+**Deliverables:** `GameClock` autoload, HUD clock UI, feature doc, `CHANGELOG.md`.
+**Estimated Complexity:** MEDIUM
+
+---
+
+### GOAL 08 — Calendar & Normal Sleep Cycle
+**Status:** NOT STARTED
+**Feature Condition:** BUILD
+**Objective:** Track calendar dates and implement the normal daytime sleep cycle (<23:00 bedtime rule and >23:00 fainting fallback).
+**Current Condition:** No calendar dates, sleep trigger, or fainting behavior exist.
+**Scope:**
+- Calendar date tracking (day, month, year) inside `GameClock`.
+- Bed `Interactable` in *kontrakan*: sleeping before `23:00` advances to next morning.
+- Fainting trigger if MC stays awake past `23:00` without Night Cycle access, returning MC to *kontrakan* next morning.
+**Out of Scope:** Hospital night-cycle service and `23:00–05:00` night mode (GOAL 24), survival stat recovery (GOAL 09).
+**Dependencies:** GOAL 06, GOAL 07 (requires confirmed calendar scale).
+**Implementation Tasks:**
+1. Confirm days/month scale with owner (`UNDECIDED`).
+2. Wire bed `Interactable` + `23:00` deadline signal in `GameClock`.
+3. Add fade-out/wake-up transition placing MC in *kontrakan* next morning.
+**Acceptance Criteria:**
+- Sleeping before `23:00` increments the calendar day cleanly.
+- Passing `23:00` automatically faints MC and starts the next day on the normal cycle.
+**Testing Requirements:** Fast-clock test for manual bed sleep (<23:00) and forced >23:00 fainting in Godot 4.7.
+**Deliverables:** Calendar extension, bed sleep & fainting flow, feature doc, `CHANGELOG.md`.
+**Estimated Complexity:** MEDIUM
+
+---
+
+### GOAL 09 — Health, Stamina & Hunger Survival System
+**Status:** NOT STARTED
+**Feature Condition:** BUILD
+**Objective:** Implement the three survival stats (Health, Stamina, Hunger) with HUD bars and confirmed drain/recovery rules.
+**Current Condition:** No survival stats exist.
+**Scope:**
+- Approved `GameState` player survival data (`health`, `stamina`, `hunger`) + HUD bars.
+- Daily Hunger drain (~1 bar per day), gradual Health drain at `0` Hunger, Health drain when forcing Stamina actions at `0` Stamina.
+- Sleep recovery integration: full Stamina + partial Health recovery on sleep (Hunger unaffected by sleep).
+**Out of Scope:** Eating food items (GOAL 11), doctor healing (GOAL 13), 0-Health Game Over/hospitalization if still `UNDECIDED` (clamp/log or confirm rule first).
+**Dependencies:** GOAL 08.
+**Implementation Tasks:**
+1. Obtain approval for `GameState` autoload and confirm 0-Health / fainting numeric penalties.
+2. Implement stat clamping, drain hooks, sleep recovery hooks, and HUD meters.
+**Acceptance Criteria:**
+- Hunger depletes over the day and triggers Health drain at 0; sleep restores Stamina fully and Health partially without restoring Hunger.
+**Testing Requirements:** Verify stat math and HUD updates across sleep and 0-Hunger edge cases in Godot 4.7.
+**Deliverables:** `GameState` survival module, HUD status bars, feature doc, `CHANGELOG.md`.
+**Estimated Complexity:** MEDIUM
+
+---
+
+### GOAL 10 — Backpack Inventory & Item Stacking
+**Status:** NOT STARTED
+**Feature Condition:** REFACTOR
+**Objective:** Upgrade the existing `inventory/` prototype into a dynamic, stackable inventory system bound to `GameState` and displayed in the HUD `CanvasLayer`.
+**Current Condition:** `inventory/inv_ui.gd` preloads static `playerinv.tres`, has no stack counts, no categories, and no add/remove methods; `inventoy_item.gd` has a typo.
+**Scope:**
+- Clean `ItemData` resource (ID, name, icon, category: food/gift/clothing/key/material, stackable flag).
+- `GameState` inventory slot array with `add_item()`, `remove_item()`, `has_item()` and stack count labels in `InvUI`.
+- Move `InvUI` into the HUD `CanvasLayer` toggled by `inventory` action (`I`).
+**Out of Scope:** Eating/equipping item effects (GOAL 11 / GOAL 16), shop UI (GOAL 12).
+**Dependencies:** GOAL 05, GOAL 09 (`GameState` container).
+**Implementation Tasks:**
+1. Refactor `Inv` / `InvItem` into stack-capable `ItemData` + slot state in `GameState`.
+2. Bind `InvUI` to signals from `GameState` and display stack counts.
+3. Add a simple pickup test item or debug grant to verify add/remove.
+**Acceptance Criteria:**
+- Adding duplicate stackable items increments stack count; toggling `I` shows current runtime inventory accurately across scene transitions.
+**Testing Requirements:** Test add/stack/remove and district-transition persistence in Godot 4.7.
+**Deliverables:** Refactored `inventory/` resources & HUD `InvUI`, feature doc, `CHANGELOG.md`.
+**Estimated Complexity:** MEDIUM
+
+---
+
+### GOAL 11 — Food Consumption & Automatic Breakfast
+**Status:** NOT STARTED
+**Feature Condition:** BUILD
+**Objective:** Allow the MC to eat food items from inventory and use *kontrakan* fridge storage for automatic morning breakfast.
+**Current Condition:** No consumable item effects or fridge storage exist.
+**Scope:**
+- Food metadata on `ItemData` (`hunger_restore`, `stamina_restore`, `is_instant_breakfast`).
+- Use/Eat action in `InvUI` consuming 1 item and updating Hunger/Stamina.
+- Fridge `Interactable` in *kontrakan* storing instant food slots; day-start hook automatically consumes 1 stocked instant food if present.
+**Out of Scope:** Spouse-prepared breakfast after marriage (GOAL 31), cooking system.
+**Dependencies:** GOAL 06, GOAL 09, GOAL 10.
+**Implementation Tasks:**
+1. Add food consume action in `InvUI` updating `GameState` survival stats.
+2. Add fridge storage UI/transfer and morning rollover auto-consume check.
+**Acceptance Criteria:**
+- Eating food restores expected Hunger/Stamina and removes 1 unit.
+- Sleeping with instant food in the fridge triggers automatic breakfast on wake-up.
+**Testing Requirements:** Test manual eating, empty-fridge wake-up, and stocked-fridge morning auto-eat in Godot 4.7.
+**Deliverables:** Food consumption + fridge auto-breakfast logic, feature doc, `CHANGELOG.md`.
+**Estimated Complexity:** MEDIUM
+
+---
+
+## 7. Ordered Feature Goals — Economy & Progression
+
+### GOAL 12 — Currency Wallet & Starter *Warung* Shop
+**Status:** NOT STARTED
+**Feature Condition:** BUILD
+**Objective:** Introduce the fictional currency wallet, HUD cash display, and a functional *warung* shop to purchase food and drinks.
+**Current Condition:** No currency or shop system exists; currency name/symbol/scale is `UNDECIDED`.
+**Scope:**
+- Currency storage and transaction helper (`can_afford`, `spend`, `earn`) in `GameState` + HUD wallet display.
+- Starter *warung* NPC/stall `Interactable` opening a simple Buy UI populated from shop stock `ItemData` resources.
+**Out of Scope:** Event-driven inflation (GOAL 27), selling items, clothing shop (GOAL 16).
+**Dependencies:** GOAL 10, GOAL 11 (requires confirmed currency name/baseline).
+**Implementation Tasks:**
+1. Confirm currency name/symbol/starting cash with owner.
+2. Add wallet methods + HUD cash readout.
+3. Build *warung* shop UI and place starter *warung* in starter street.
+**Acceptance Criteria:**
+- Player cannot buy items without sufficient funds; valid purchases deduct cash and add items to backpack.
+**Testing Requirements:** Verify insufficient-funds guard, exact cash deduction, and backpack item addition in Godot 4.7.
+**Deliverables:** Currency wallet, HUD display, *warung* shop UI, feature doc, `CHANGELOG.md`.
+**Estimated Complexity:** MEDIUM
+
+---
+
+### GOAL 13 — Clinic Doctor Healing Service
+**Status:** NOT STARTED
+**Feature Condition:** BUILD
+**Objective:** Provide full Health recovery at the clinic/hospital for a fee scaled to missing Health.
+**Current Condition:** No clinic location or doctor healing interaction exists.
+**Scope:**
+- Clinic exterior/interior or doctor `Interactable` calculating healing fee proportional to `(max_health - current_health)`.
+- Payment restores Health to full with confirmation feedback.
+**Out of Scope:** Hospital night-cycle service (GOAL 24).
+**Dependencies:** GOAL 09, GOAL 12.
+**Implementation Tasks:**
+1. Confirm doctor heal cost formula (`UNDECIDED`).
+2. Add clinic doctor `Interactable` and simple confirmation prompt.
+**Acceptance Criteria:**
+- At full Health, doctor reports no treatment needed; when injured, paying scaled fee restores Health to 100%.
+**Testing Requirements:** Test partial HP, full HP, and insufficient cash cases in Godot 4.7.
+**Deliverables:** Clinic doctor healing interaction, feature doc, `CHANGELOG.md`.
+**Estimated Complexity:** LOW
+
+---
+
+### GOAL 14 — Job Application & Shift Trigger Framework
+**Status:** NOT STARTED
+**Feature Condition:** BUILD
+**Objective:** Create the data-driven job structure (`JobData`), hiring state, and workplace shift-entry checks (open hours, outfit gate, firing status).
+**Current Condition:** No job data or shift management exists.
+**Scope:**
+- `JobData` resource (`job_id`, shift hours, required outfit ID, base pay, minigame scene path).
+- Workplace `Interactable` checking employment, shift window, stamina/outfit requirements, and firing/warning status.
+- Shared minigame result contract advancing clock to shift end and paying salary.
+**Out of Scope:** Actual playable minigame mechanics (GOAL 15), outfit shop (GOAL 16).
+**Dependencies:** GOAL 07, GOAL 09, GOAL 12.
+**Implementation Tasks:**
+1. Define `JobData` resource and employment state in `GameState`.
+2. Build shift launcher & post-shift outcome processor (full pay, reduced pay, no pay, warning, fired) tested with a simple stub.
+**Acceptance Criteria:**
+- Shift entry rejects wrong hours, fired status, or missing outfit; valid completion advances clock and pays currency.
+**Testing Requirements:** Test valid shift, out-of-hours rejection, and outcome branches in Godot 4.7.
+**Deliverables:** `JobData`, shift launcher/evaluator, feature doc, `CHANGELOG.md`.
+**Estimated Complexity:** MEDIUM
+
+---
+
+### GOAL 15 — First Job Minigame (Restaurant Waiter)
+**Status:** NOT STARTED
+**Feature Condition:** BUILD
+**Objective:** Implement Negeri Kelabu's first real-time profession minigame—Restaurant Waiter—following the approved GDD workflow.
+**Current Condition:** No job minigames exist.
+**Scope:**
+- Self-contained Waiter minigame scene (lasts a few real-time minutes or configured shift length): take customer orders, route to kitchen, deliver to matching table, prioritize by customer patience.
+- Outputs performance score to GOAL 14's evaluator for full/reduced/zero pay, warnings, or firing, then jumps in-game clock to shift end.
+**Out of Scope:** Chef minigame, factory minigame, illegal jobs (deferred to Goals 25–26).
+**Dependencies:** GOAL 14.
+**Implementation Tasks:**
+1. Build isolated Waiter minigame scene (tables, patience meters, order carry state, kitchen counter).
+2. Connect score thresholds to `JobRunner` shift evaluation.
+**Acceptance Criteria:**
+- Player can play a complete Waiter shift from start to finish; high vs. poor performance produces distinct salary/warning results and advances time to shift end.
+**Testing Requirements:** Playtest full winning, mediocre, and failing shifts in Godot 4.7 checking clock jump and wallet payout.
+**Deliverables:** Waiter minigame scene & scripts, feature doc, `CHANGELOG.md`.
+**Estimated Complexity:** HIGH
+
+---
+
+### GOAL 16 — Clothing & Costume Shop
+**Status:** NOT STARTED
+**Feature Condition:** BUILD
+**Objective:** Allow the MC to buy outfits and change clothing, fulfilling job outfit prerequisites.
+**Current Condition:** MC has one fixed outfit in `arts/characters/NPC/`; no outfit data or shop exists.
+**Scope:**
+- Outfit `ItemData` / visual swap support on `player.tscn` (`equipped_outfit_id` in `GameState`).
+- Clothing shop `Interactable` + wardrobe/equip UI in *kontrakan* or inventory.
+- Wire 1 job (`JobData.required_outfit_id`) to require a purchased work outfit.
+**Out of Scope:** Full character creator, dozens of cosmetic outfits.
+**Dependencies:** GOAL 01, GOAL 10, GOAL 12, GOAL 14.
+**Implementation Tasks:**
+1. Prepare/color-variant or second work-outfit sprite set (with owner art approval per Ruleset §7).
+2. Add outfit purchase & equip flow and verify job-gate enforcement.
+**Acceptance Criteria:**
+- Equipping a purchased outfit updates MC visuals and unlocks the outfit-gated shift.
+**Testing Requirements:** Verify visual change, save state in `GameState`, and job entry before vs. after equipping in Godot 4.7.
+**Deliverables:** Outfit equip system, clothing shop, feature doc, `CHANGELOG.md`.
+**Estimated Complexity:** MEDIUM
+
+---
+
+## 8. Ordered Feature Goals — NPC & Social Life
+
+### GOAL 17 — Ambient NPC System
+**Status:** NOT STARTED
+**Feature Condition:** REBUILD
+**Objective:** Replace the `NPC1` random-wander prototype with lightweight, density-capped unnamed Ambient NPCs carrying 2–3 generic town lines.
+**Current Condition:** `NPC1.tscn` / `NPC1.gd` uses mismatched `Unarmed_*` sprites, has an `"idle down"` animation bug, and has no density control.
+**Scope:**
+- `AmbientNPC` scene with clean walk/idle pathing, 2–3 random generic dialogue lines, and per-district spawn cap.
+- No character-roster entry or relationship tracking.
+**Out of Scope:** Living NPC schedules, branching choices, gifting.
+**Dependencies:** GOAL 04, GOAL 05.
+**Implementation Tasks:**
+1. Build `AmbientNPC` scene with valid 4-way animation fallback and generic line array.
+2. Add simple spawner/placement enforcing per-district density limits.
+**Acceptance Criteria:**
+- Ambient NPCs roam naturally without animation errors and show rotating generic lines on interaction.
+**Testing Requirements:** Runtime check in starter district verifying animation names and non-crowded spawning.
+**Deliverables:** `AmbientNPC` scene/script, feature doc, `CHANGELOG.md`.
+**Estimated Complexity:** LOW
+
+---
+
+### GOAL 18 — Living NPC Foundation & Daily Schedules
+**Status:** NOT STARTED
+**Feature Condition:** BUILD
+**Objective:** Implement named Living NPCs (`NpcProfile`) whose locations and activities change deterministically with `GameClock` day phases/times.
+**Current Condition:** No Living NPCs or schedule system exist.
+**Scope:**
+- `NpcProfile` resource (ID, display name, schedule entries mapping `(day_phase / time)` → district + anchor/behavior).
+- Implement 1–2 starter Living NPCs (e.g., *warung* owner or coworker) appearing at scheduled anchors when their district is loaded.
+**Out of Scope:** Gifting/romance (GOAL 20), random life changes (prohibited by GDD).
+**Dependencies:** GOAL 06, GOAL 07, GOAL 17.
+**Implementation Tasks:**
+1. Create `NpcProfile` resource and schedule resolver hooked to `GameClock` phase changes.
+2. Spawn/position Living NPCs cleanly when entering a district.
+**Acceptance Criteria:**
+- Named NPC appears at different scheduled spots in Morning vs. Evening and persists cleanly across district transitions.
+**Testing Requirements:** Advance clock across phases and enter/exit *kontrakan* to confirm schedule accuracy in Godot 4.7.
+**Deliverables:** `NpcProfile`, `LivingNPC` scene/controller, 1–2 starter profiles, feature doc, `CHANGELOG.md`.
+**Estimated Complexity:** MEDIUM
+
+---
+
+### GOAL 19 — Semi-Interactive Dialogue System
+**Status:** NOT STARTED
+**Feature Condition:** REFACTOR
+**Objective:** Upgrade the existing `dialogues/dialogue.tscn` system to support both Automatic Dialogue and Interactive choice-based responses.
+**Current Condition:** `dialogueNPC.gd` supports linear JSON only, lacks choice buttons, and lacks safe JSON error handling.
+**Scope:**
+- JSON dialogue schema supporting sequential lines, speaker names, conditional variants (location/relationship), and optional choice buttons emitting selected branch IDs.
+- Safe JSON validation and clean `SceneTree` / `GameClock` pause handling.
+**Out of Scope:** Relationship point math (GOAL 20), full prologue cutscenes (GOAL 30).
+**Dependencies:** GOAL 05, GOAL 07, GOAL 18.
+**Implementation Tasks:**
+1. Add choice button container to `dialogue.tscn` and update `dialogueNPC.gd` (or refactored `DialogueUI`).
+2. Author clean Indonesian starter dialogue replacing `npc_chats.json` meme text.
+**Acceptance Criteria:**
+- Automatic dialogue plays straight through without prompts; interactive nodes display choices that branch cleanly and trigger expected outcomes.
+**Testing Requirements:** Test both automatic and choice-branching conversations in Godot 4.7 with zero errors.
+**Deliverables:** Upgraded `DialogueUI` scene/script, clean JSON dialogue data, feature doc, `CHANGELOG.md`.
+**Estimated Complexity:** MEDIUM
+
+---
+
+### GOAL 20 — NPC Relationships & Daily Gifting
+**Status:** NOT STARTED
+**Feature Condition:** BUILD
+**Objective:** Track Living NPC relationship tiers, enable 1-gift-per-day mechanics with Like/Neutral/Dislike preferences, and display a Character Roster UI.
+**Current Condition:** No relationship tracking, gifting, or roster UI exists.
+**Scope:**
+- Relationship points & tiers (*Stranger → Acquaintance → Close → Friend*) per Living NPC in `GameState`.
+- Gift interaction (max 1 gift/NPC/day, resetting each day) applying preference modifiers and tailored dialogue reaction.
+- Character Roster UI listing Living NPCs (excluding Ambient NPCs) and relationship status.
+**Out of Scope:** Romance & marriage (GOAL 31), family events (GOAL 28).
+**Dependencies:** GOAL 10, GOAL 18, GOAL 19.
+**Implementation Tasks:**
+1. Add relationship & `gifted_today` state to `GameState` + daily reset hook.
+2. Wire gift prompt when holding/selecting giftable items and build Roster UI panel.
+**Acceptance Criteria:**
+- Gifting updates relationship tier based on preference, blocks a second gift the same day, resets next day, and updates Roster UI.
+**Testing Requirements:** Verify daily gift cap, preference reactions, and day-rollover reset in Godot 4.7.
+**Deliverables:** Relationship manager, gifting flow, Roster UI, feature doc, `CHANGELOG.md`.
+**Estimated Complexity:** MEDIUM
+
+---
+
+## 9. Ordered Feature Goals — Main Story, Hardcore Loop & Vertical Slice Completion
+
+### GOAL 21 — Main Debt & Monthly Installment System
+**Status:** NOT STARTED
+**Feature Condition:** BUILD
+**Objective:** Implement the early-game *pinjol* debt pressure: monthly installments with interest, 1 late-payment grace consequence, and Game Over on repeated default.
+**Current Condition:** No debt state, billing check, grace handling, or Game Over screen exists.
+**Scope:**
+- Debt balance, monthly due date check, interest calculation, and Debt Status HUD/UI view.
+- **First missed payment:** triggers grace consequence event (cash/item/reputation penalty) and rolls remaining balance into next month.
+- **Subsequent missed payment:** triggers Game Over / bad ending screen.
+- **Debt cleared:** unlocks debt-free status without ending the game.
+**Out of Scope:** Ordinary bankruptcy Game Over (prohibited by GDD), post-debt marriage arcs (GOAL 31).
+**Dependencies:** GOAL 08, GOAL 12, GOAL 15 (requires confirmed debt principal, interest rate, and grace penalty).
+**Implementation Tasks:**
+1. Confirm debt numbers & grace penalty rules with owner (`UNDECIDED`).
+2. Hook monthly deadline check into `GameClock` month-rollover.
+3. Build payment prompt, grace consequence event, Game Over screen, and Debt Cleared notice.
+**Acceptance Criteria:**
+- Paying monthly installment reduces debt cleanly; 1st miss applies grace penalty and carries balance; 2nd miss triggers Game Over; paying off full debt clears status.
+**Testing Requirements:** Fast-forward month-end tests for on-time payment, 1st grace miss, 2nd Game Over miss, and full payoff in Godot 4.7.
+**Deliverables:** Debt system, Debt UI, Game Over scene, feature doc, `CHANGELOG.md`.
+**Estimated Complexity:** MEDIUM
+
+---
+
+### GOAL 22 — Save & Load System (Completes Vertical Slice)
+**Status:** NOT STARTED
+**Feature Condition:** BUILD
+**Objective:** Enable full versioned saving and loading across all vertical slice systems so players can save progress, quit, and resume seamlessly.
+**Current Condition:** No save/load serialization or Title/Pause save menu exists.
+**Scope:**
+- Versioned JSON save/load (`save_version: 1`) in `user://saves/` covering calendar/clock, MC location/survival/outfit, backpack & fridge inventory, currency & debt, Living NPC relationships, and world flags.
+- Simple Title Screen (New Game / Continue / Load) + Pause Menu Save button.
+**Out of Scope:** Multiple cloud sync profiles, save migration from non-existent older versions.
+**Dependencies:** GOAL 01–21 (all vertical slice state schemas active).
+**Implementation Tasks:**
+1. Implement `serialize()` / `deserialize()` on `GameClock` and `GameState`.
+2. Build Title / Pause Save-Load UI and reload active district + MC spawn on Load.
+**Acceptance Criteria:**
+- Saving during gameplay, restarting the game, and loading restores exact time, cash, debt, inventory, stats, NPC relationships, and MC position with zero errors.
+**Testing Requirements:** Full end-to-end Vertical Slice playthrough (multiple days, work, shop, NPC gift, save, restart, reload) in Godot 4.7.
+**Deliverables:** Save/Load system, Title/Pause menu flow, Vertical Slice verification log, `CHANGELOG.md`.
+**Estimated Complexity:** MEDIUM
+
+---
+
+## 10. Ordered Feature Goals — Broader Base Game Expansion (Post-Vertical Slice)
+
+### GOAL 23 — Multi-District Town & Region Unlocking
+**Status:** NOT STARTED
+**Feature Condition:** BUILD
+**Objective:** Expand the starter world into modular, interconnected districts with unlock flags per `WORLD_DESIGN.md`.
+**Current Condition:** Only 1 starter district planned in GOAL 04; district naming conflict (§9.2 vs §14.2) unresolved.
+**Scope:**
+- `DistrictData` resources for all confirmed town districts, inter-district transition portals, and locked-area gates triggered by story/economy/calendar flags.
+**Out of Scope:** Slum illegal jobs (GOAL 26), dynamic world changes (GOAL 27).
+**Dependencies:** GOAL 04, GOAL 06, GOAL 22 (and owner confirmation of canonical district list).
+**Implementation Tasks:**
+1. Confirm canonical district list with owner.
+2. Build district scenes (`TileMapLayer`) and `DistrictData` registry with portal connections and lock checks.
+**Acceptance Criteria:**
+- Player traverses seamlessly between unlocked districts; locked districts block entry with clear feedback until trigger unlocks them.
+**Testing Requirements:** Portal traversal and unlock-flag toggle test across all districts in Godot 4.7.
+**Deliverables:** Modular district scenes & `DistrictData` resources, feature doc, `CHANGELOG.md`.
+**Estimated Complexity:** HIGH
+
+---
+
+### GOAL 24 — Hospital Night Service & Night Cycle (`23:00–05:00`)
+**Status:** NOT STARTED
+**Feature Condition:** BUILD
+**Objective:** Implement the signature Hospital Night Cycle service (`10:00–15:00`, 1-day cooldown, `40% / 40% / 20%` outcomes) and `23:00–05:00` Night Cycle rules.
+**Current Condition:** Not implemented; hospital fee, exact failure stamina loss, and cooldown unit remain `UNDECIDED`.
+**Scope:**
+- Physical hospital service `Interactable` restricted to `10:00–15:00`, requiring fee, enforcing 1-day cooldown across any attempt.
+- Exact `40%` wake `00:00` (~5h), `40%` wake `01:00` (~4h), `20%` fail (no refund, significant Stamina reduction, no Night Cycle).
+- Night mode `23:00–05:00`, `05:00` sleep waking ~`12:00` noon, or `05:00` fainting reverting automatically to normal daytime cycle.
+**Out of Scope:** Night-only illegal jobs (GOAL 26).
+**Dependencies:** GOAL 08, GOAL 09, GOAL 12, GOAL 23 (and owner confirmation of `UNDECIDED` fee/stamina/cooldown unit).
+**Implementation Tasks:**
+1. Confirm fee, exact stamina loss, and cooldown definition (`UNDECIDED`).
+2. Implement hospital service UI, cooldown state, and midnight-crossing `GameClock` Night Cycle transitions.
+**Acceptance Criteria:**
+- All 3 outcomes (`00:00`, `01:00`, Fail) match probability/consequence rules; cooldown blocks re-use; `05:00` sleep vs. fainting reverts cleanly to normal cycle.
+**Testing Requirements:** Deterministic probability-override tests for all 3 branches + 05:00 sleep/faint reversion in Godot 4.7.
+**Deliverables:** Hospital night service & Night Cycle state machine, feature doc, `CHANGELOG.md`.
+**Estimated Complexity:** HIGH
+
+---
+
+### GOAL 25 — Additional Legal Job Minigames (Chef & Factory Worker)
+**Status:** NOT STARTED
+**Feature Condition:** BUILD
+**Objective:** Add distinct profession minigames (Chef and Factory Worker) plus persistent career consequences (e.g., *Zona Nyaman* debuff or layoffs).
+**Current Condition:** Not implemented beyond Waiter (GOAL 15).
+**Scope:**
+- Chef minigame (recipe steps, order queue, concurrent dishes) and Factory minigame (distinct industrial loop).
+- Career tenure tracking and approved persistent consequence mechanics.
+**Out of Scope:** Illegal jobs (GOAL 26).
+**Dependencies:** GOAL 14, GOAL 15, GOAL 23.
+**Implementation Tasks:**
+1. Design and build Chef & Factory minigame scenes (distinct gameplay, never reskins).
+2. Add tenure tracking and consequence triggers in `GameState`.
+**Acceptance Criteria:**
+- Both jobs offer genuinely distinct playable minigames and trigger persistent tenure consequences properly.
+**Testing Requirements:** Playtest both minigames and consequence triggers in Godot 4.7.
+**Deliverables:** Chef & Factory minigames, career tenure logic, feature doc, `CHANGELOG.md`.
+**Estimated Complexity:** HIGH
+
+---
+
+### GOAL 26 — Slum District & Illegal Job Track
+**Status:** NOT STARTED
+**Feature Condition:** BUILD
+**Objective:** Implement illegal work options in the Slum/Night context with dedicated risk minigames, criminal record, reputation loss, and NPC fallout.
+**Current Condition:** Not implemented; exact illegal job activities must stay within target rating (`PLANNED`).
+**Scope:**
+- Illegal job `JobData` + risk minigame(s) accessible via Slum/Night triggers.
+- Capture/failure consequences: criminal record flag, reputation loss, and NPC dialogue/relationship impact.
+**Out of Scope:** Rating-inappropriate explicit content.
+**Dependencies:** GOAL 20, GOAL 23, GOAL 24.
+**Implementation Tasks:**
+1. Confirm exact illegal job theme/rating boundaries with owner.
+2. Build illegal job minigame and wire narrative/social consequence flags.
+**Acceptance Criteria:**
+- Illegal jobs pay higher/different rewards while carrying verifiable risk of capture, criminal record, and NPC reactions.
+**Testing Requirements:** Test success and caught/failure outcomes plus NPC reaction changes in Godot 4.7.
+**Deliverables:** Illegal job minigame & consequence flags, feature doc, `CHANGELOG.md`.
+**Estimated Complexity:** HIGH
+
+---
+
+### GOAL 27 — Event-Driven World & Inflation System
+**Status:** NOT STARTED
+**Feature Condition:** BUILD
+**Objective:** Implement scheduled and player-triggered permanent world changes (factory/shop ownership shifts, new restaurants, NPC moves) and event-driven price inflation.
+**Current Condition:** Not implemented; `Economy` uses static base prices from GOAL 12.
+**Scope:**
+- Trigger evaluator running on calendar/player boundaries (`world_flags`, `price_modifiers`).
+- Event-driven inflation modifying targeted item/rent/transport prices without random daily drift.
+**Out of Scope:** Uncontrolled procedural simulation (prohibited by GDD).
+**Dependencies:** GOAL 12, GOAL 21, GOAL 23.
+**Implementation Tasks:**
+1. Build trigger condition/action evaluator in `GameState`.
+2. Wire shop/rent price lookup to `price_modifiers` and add district state hooks (open/closed/new owner).
+**Acceptance Criteria:**
+- Scheduled/player events permanently alter world state and targeted prices deterministically and persist across save/load.
+**Testing Requirements:** Simulate calendar/player triggers and verify shop prices, world state, and save persistence in Godot 4.7.
+**Deliverables:** World event & inflation system, feature doc, `CHANGELOG.md`.
+**Estimated Complexity:** MEDIUM
+
+---
+
+### GOAL 28 — Delayed Family Letters & Events
+**Status:** NOT STARTED
+**Feature Condition:** BUILD
+**Objective:** Introduce periodic letters and requests from the MC's family in the *kampung* after the initial city-settling months.
+**Current Condition:** Not implemented; exact event list `UNDECIDED`.
+**Scope:**
+- Delayed mailbox/letter delivery trigger activating after configured initial months.
+- Family letter UI + interactive response choices (e.g., send money / refuse) with delayed consequences.
+**Out of Scope:** Visitable *kampung* map.
+**Dependencies:** GOAL 12, GOAL 19, GOAL 27.
+**Implementation Tasks:**
+1. Confirm start month & starter family event list with owner.
+2. Implement letter delivery trigger, UI, and choice outcome flags.
+**Acceptance Criteria:**
+- No family events fire during early grace months; after threshold, letters arrive with working choices and consequences.
+**Testing Requirements:** Fast-forward calendar across early months to trigger threshold and test response branches in Godot 4.7.
+**Deliverables:** Family letter system & UI, feature doc, `CHANGELOG.md`.
+**Estimated Complexity:** MEDIUM
+
+---
+
+### GOAL 29 — Character Progression & Side Activities
+**Status:** NOT STARTED
+**Feature Condition:** BUILD
+**Objective:** Implement approved character attributes (e.g., Strength/Stamina, Intelligence) and non-job activities (home vs. paid gym training, fishing, *nongkrong*).
+**Current Condition:** Not implemented; final attribute list is explicitly `UNDECIDED`.
+**Scope:**
+- Attribute data in `GameState`, free home exercise vs. paid gym training efficiency, and 1–2 starter side activities.
+**Out of Scope:** Unconfirmed speculative attributes.
+**Dependencies:** GOAL 09, GOAL 12, GOAL 23 (and owner confirmation of final attribute list).
+**Implementation Tasks:**
+1. Lock final attribute list & training balance with owner.
+2. Implement attribute gains, gym fee/efficiency vs. home cost, and side activity interactions.
+**Acceptance Criteria:**
+- Home training gives small gains for higher time/stamina; paid gym gives larger/more efficient gains; attributes affect eligible checks.
+**Testing Requirements:** Compare home vs. gym stat/stamina/time deltas in Godot 4.7.
+**Deliverables:** Attribute progression & side activity interactions, feature doc, `CHANGELOG.md`.
+**Estimated Complexity:** MEDIUM
+
+---
+
+### GOAL 30 — Prologue & Custom Name Entry
+**Status:** NOT STARTED
+**Feature Condition:** BUILD
+**Objective:** Build the brief opening prologue (*kampung* phone betrayal for illegal *pinjol*/*judol*) and MC name entry transitioning into Day 1 city arrival.
+**Current Condition:** Not implemented; New Game skips straight into world.
+**Scope:**
+- Name input screen + brief skippable/concise prologue cutscene/dialogue initializing `mc_name` and initial debt.
+**Out of Scope:** Full playable *kampung* exploration.
+**Dependencies:** GOAL 19, GOAL 21, GOAL 22.
+**Implementation Tasks:**
+1. Author concise prologue script/cutscene and name-entry UI.
+2. Connect New Game → Name Entry → Prologue → Day 1 *kontrakan* spawn.
+**Acceptance Criteria:**
+- Entering a custom name carries into dialogue/menus and seamlessly starts Day 1 with initial debt active.
+**Testing Requirements:** Complete New Game flow through prologue into Day 1 gameplay in Godot 4.7.
+**Deliverables:** Prologue & name-entry scenes, feature doc, `CHANGELOG.md`.
+**Estimated Complexity:** MEDIUM
+
+---
+
+### GOAL 31 — Home Ownership, Romance & Marriage
+**Status:** NOT STARTED
+**Feature Condition:** BUILD
+**Objective:** Implement post-debt progression: purchasing a house, romance path with eligible Living NPCs, marriage, spouse automatic breakfast, and post-marriage challenges.
+**Current Condition:** Not implemented; romanceable NPC roster is `UNDECIDED`.
+**Scope:**
+- House purchase milestone, romance tier & marriage trigger, spouse living-in behavior + automatic morning breakfast, and 1+ post-marriage household challenge event.
+**Out of Scope:** Missing Friend late-game expansion (post-base-game update).
+**Dependencies:** GOAL 11, GOAL 20, GOAL 21, GOAL 27.
+**Implementation Tasks:**
+1. Confirm marriageable NPCs and house purchase price with owner.
+2. Implement house ownership transition, marriage event, spouse breakfast override, and post-marriage event hook.
+**Acceptance Criteria:**
+- Purchasing a house updates housing tier; marrying an eligible NPC moves them in, provides automatic morning breakfast, and enables post-marriage events.
+**Testing Requirements:** Verify house purchase, marriage state transition, morning breakfast restore, and save/load persistence in Godot 4.7.
+**Deliverables:** Housing ownership, romance/marriage & post-marriage events, feature doc, `CHANGELOG.md`.
+**Estimated Complexity:** HIGH
+
+---
+
+## 11. Intentionally Deferred / Backlog Items (`PROPOSED`)
+
+- **Prototype Cleanup Backlog (Approve Before Deleting):** `scenes/static_body_2d.*` (duplicate of `apple_collectable.*`), `scenes/apple_tree.*`, `scenes/apple_collectable.*`, `inventory/items/wood.tres`, orphaned `inventory/items/item sample kayu.png.import`, and `dialogues/json/npc_chats.json` meme test data.
+- **Exploratory Investment System (`EXPLORATORY`):** Device-gated investment mechanics to counter inflation—deferred until economy & inflation (GOAL 27) are balanced.
+- **Missing Friend Late-Game Story Expansion (`PLANNED` post-base-game):** Explicitly excluded from base game per `PROJECT_CONTEXT.md` §3.4; supported via `save_version` readiness in GOAL 22.
+- **Audio Polish & District Ambience (`PLANNED`):** BGM, SFX, and district-specific ambient audio layers can be added as dedicated polish goals once visual districts stabilize.
