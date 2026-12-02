@@ -42,6 +42,7 @@
 [ext_resource type="Texture2D" uid="uid://bx4die681t2dd" path="res://arts/characters/NPC/animations/Walk/east/frame_004.png" id="40_vdulj"]
 [ext_resource type="Texture2D" uid="uid://rvjr8a1erjix" path="res://arts/characters/NPC/animations/Walk/east/frame_005.png" id="41_vau08"]
 [ext_resource type="PackedScene" uid="uid://cydr1trtiupdu" path="res://inventory/inv_ui.tscn" id="42_giy8y"]
+[ext_resource type="Script" path="res://scripts/player_camera.gd" id="43_fdfoy"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_rwgxs"]
 radius = 5.0
@@ -258,3 +259,7 @@ grow_horizontal = 0
 grow_vertical = 2
 size_flags_horizontal = 6
 size_flags_vertical = 6
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=2127304810]
+process_callback = 0
+script = ExtResource("43_fdfoy")

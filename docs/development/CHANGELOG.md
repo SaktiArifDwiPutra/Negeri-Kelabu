@@ -9,6 +9,12 @@ Per [`../DEVELOPMENT_RULESET.md`](../DEVELOPMENT_RULESET.md) §8, historical ent
 
 ## [Unreleased]
 
+### Added (GOAL 03 — Camera Follow & Pixel-Snap System — `VERIFIED` / `COMPLETED`)
+- **2026-12-02:** Implemented physics-synchronized MC camera follow with integer world-pixel snapping and configurable bounds:
+  - Created `scripts/player_camera.gd` (`class_name PlayerCamera`) with exponential smoothing, settle threshold, `.round()` pixel snapping, and `set_bounds(Rect2i)` / `clear_bounds()`.
+  - Added `Camera2D` child node (`process_callback = Physics`) to `scenes/player.tscn` while keeping `project.godot` untouched.
+  - Added [`features/GOAL-003-CAMERA-FOLLOW-SYSTEM.md`](features/GOAL-003-CAMERA-FOLLOW-SYSTEM.md).
+
 ### Changed (GOAL 02 — MC Movement & Boundary Collision System — `VERIFIED` / `COMPLETED`)
 - **2026-12-02:** Refactored MC movement, collision, and group detection:
   - Added `"player"` group, `motion_mode = 1` (`MOTION_MODE_FLOATING`), and `collision_mask = 17` (Layer 1 World + Layer 5 NPCs) in `scenes/player.tscn`.

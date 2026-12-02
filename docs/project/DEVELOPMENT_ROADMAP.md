@@ -147,7 +147,7 @@ flowchart TD
 ---
 
 ### GOAL 03 — Camera Follow & Pixel-Snap System
-**Status:** READY TO START (Awaiting explicit owner approval)
+**Status:** VERIFIED / COMPLETED (Approved by project owner on 2026-12-02)
 **Feature Condition:** BUILD
 **Objective:** Keep the MC smoothly framed during exploration with pixel-art-friendly `Camera2D` settings and map boundary limits.
 **Current Condition:** Neither `player.tscn` nor `world.tscn` has a `Camera2D`.
@@ -170,7 +170,7 @@ flowchart TD
 ## 5. Ordered Feature Goals — World Foundation
 
 ### GOAL 04 — Starter Town World Blockout
-**Status:** NOT STARTED
+**Status:** READY TO START (Awaiting explicit owner approval)
 **Feature Condition:** REBUILD
 **Objective:** Replace the `world.tscn` tutorial sandbox with a clean `TileMapLayer`-based starter street/neighborhood blockout using `SIMPLE CITY 32X32.png`.
 **Current Condition:** `scenes/world.tscn` uses deprecated `TileMap` with mixed `32x32` and `37x37` tile sources and contains `apple_tree` / `NPC1` test placements.
