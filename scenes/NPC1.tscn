@@ -844,7 +844,7 @@ size = Vector2(28, 26)
 
 [node name="NPC1" type="CharacterBody2D" unique_id=2124402735]
 collision_layer = 16
-collision_mask = 2
+collision_mask = 3
 script = ExtResource("1_8elod")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1692998511]

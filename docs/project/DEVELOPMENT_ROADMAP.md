@@ -170,7 +170,7 @@ flowchart TD
 ## 5. Ordered Feature Goals — World Foundation
 
 ### GOAL 04 — Starter Town World Blockout
-**Status:** READY TO START (Awaiting explicit owner approval)
+**Status:** VERIFIED / COMPLETED
 **Feature Condition:** REBUILD
 **Objective:** Replace the `world.tscn` tutorial sandbox with a clean `TileMapLayer`-based starter street/neighborhood blockout using `SIMPLE CITY 32X32.png`.
 **Current Condition:** `scenes/world.tscn` uses deprecated `TileMap` with mixed `32x32` and `37x37` tile sources and contains `apple_tree` / `NPC1` test placements.
