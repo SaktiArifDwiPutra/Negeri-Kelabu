@@ -1,23 +1,24 @@
-extends Area2D
+extends Interactable
+## Triggers sibling NPC dialogue via the unified Interactable interface.
 
-func _input(event):
-	# Cek apakah tombol ditekan
-	if event.is_action_pressed("ui_accept"):
-		var bodies = get_overlapping_bodies()
-		
-		# Cek satu per satu objek apa saja yang ada di dalam area
-		for body in bodies:
-			# Pastikan yang masuk adalah Player (Sesuaikan nama ini dengan nama Node Player kamu)
-			if body.name == "player": 
-				use_dialogue()
-				break # Stop pencarian kalau Player sudah ketemu
+@onready var _dialogue: CanvasLayer = get_parent().get_node_or_null("dialogue") as CanvasLayer
 
-func use_dialogue():
-	# Mencari node bernama "Dialogue" yang posisinya sejajar (kakak-adik) dengan Area2D
-	var dialogue = get_parent().get_node("dialogue")
-	
-	if dialogue:
-		dialogue.start()
+
+func _ready() -> void:
+	super._ready()
+	if prompt_text == "Interact":
+		prompt_text = "Talk"
+	prompt_offset = Vector2(0, -26)
+	availability_check = _can_start_dialogue
+	interacted.connect(_on_interacted)
+
+
+func _can_start_dialogue() -> bool:
+	return _dialogue != null and not bool(_dialogue.get("d_active"))
+
+
+func _on_interacted(_actor: Node2D) -> void:
+	if _dialogue != null:
+		_dialogue.start()
 	else:
-		# Munculkan pesan error di menu Output bawah kalau node-nya salah tempat/nama
-		print("Error: Node 'Dialogue' tidak ditemukan di scene!")
+		push_warning("Node 'dialogue' not found on %s." % get_parent().name)

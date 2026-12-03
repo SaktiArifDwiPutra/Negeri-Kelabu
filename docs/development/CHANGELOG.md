@@ -9,6 +9,13 @@ Per [`../DEVELOPMENT_RULESET.md`](../DEVELOPMENT_RULESET.md) §8, historical ent
 
 ## [Unreleased]
 
+### Added / Changed (GOAL 05 — Object Interaction System — `VERIFIED` / `COMPLETED`)
+- **2026-12-02:** Implemented unified `Interactable` + `InteractionDetector` system:
+  - Added `interact` input action (`E` only) in `project.godot`, keeping `ui_accept` dedicated to dialogue progression and UI.
+  - Created `scripts/interactable.gd` (`Interactable` on physics layer `32`) and `scripts/interaction_detector.gd` with closest-target selection, `interaction_priority` equal-distance tie-breaking, `4px` anti-jitter hysteresis, and floating world-space `[E]` prompt (`scenes/player.tscn` `InteractionPrompt`).
+  - Refactored `NPC1` (`scenes/NPC1.tscn`, `scenes/npc_dialogue.gd`) onto `Interactable` (`[E] Talk`, gated against active dialogue) and `apple_tree` (`scenes/apple_tree.tscn`, `scripts/apple_tree.gd`) onto `Interactable` (`[E] Pick Apple`, gated on `state == "apples"`).
+  - Verified all single, overlapping, hysteresis, priority, dialogue, and apple pickup cases in Godot 4.7 with 0 runtime errors; documented in [`features/GOAL-005-OBJECT-INTERACTION-SYSTEM.md`](features/GOAL-005-OBJECT-INTERACTION-SYSTEM.md).
+
 ### Added / Changed (GOAL 04 — Starter Town World Blockout — `VERIFIED` / `COMPLETED`)
 - **2026-12-02 (MC East/West Direction Fix):** Fixed swapped `east`/`west` frames under `arts/characters/NPC/animations/{Idle,Walk}/` so `east` faces right (`idle r`/`walk r`) and `west` faces left (`idle l`/`walk l`), verified visually in Godot 4.7 with 0 errors.
 - **2026-12-02 (MC Cleanup, Prop Style Alignment & Remaining Collisions):** Cleaned all 40 MC animation frames (`arts/characters/NPC/animations/`, `8,732` noisy colors -> `22`-color crisp cel-shaded palette, removed speckles/fuzz, unified `east`/`west` symmetry); redrew `arts/environment/indonesian_props_sheet.png` in 3/4 top-down cel-shaded style matching the MC (motorbikes, blooming flower pot, *angkot*, MPV, *gerobak*, *bensin eceran*, trees, poles, benches); fixed remaining collisions (`[9,4]` *portal gang* right post, tightened building/wall footprints & upgraded `source 3` prop bounds in `starter_city_tileset.tres`, added `TrunkCollision` `StaticBody2D` to `scenes/apple_tree.tscn`, set `collision_mask = 3` on `scenes/NPC1.tscn`); verified 0 script/runtime errors in Godot 4.7.

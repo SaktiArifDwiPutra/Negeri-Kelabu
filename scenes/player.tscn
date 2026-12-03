@@ -42,7 +42,9 @@
 [ext_resource type="Texture2D" uid="uid://bx4die681t2dd" path="res://arts/characters/NPC/animations/Walk/east/frame_004.png" id="40_vdulj"]
 [ext_resource type="Texture2D" uid="uid://rvjr8a1erjix" path="res://arts/characters/NPC/animations/Walk/east/frame_005.png" id="41_vau08"]
 [ext_resource type="PackedScene" uid="uid://cydr1trtiupdu" path="res://inventory/inv_ui.tscn" id="42_giy8y"]
-[ext_resource type="Script" path="res://scripts/player_camera.gd" id="43_fdfoy"]
+[ext_resource type="Script" uid="uid://dt0i1ufqx4568" path="res://scripts/player_camera.gd" id="43_fdfoy"]
+[ext_resource type="Script" path="res://scripts/interaction_detector.gd" id="44_g5jhy"]
+[ext_resource type="Texture2D" uid="uid://oc2hsh442qgs" path="res://arts/dialogue_box.png" id="45_holxr"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_rwgxs"]
 radius = 5.0
@@ -231,6 +233,9 @@ animations = [{
 "speed": 6.0
 }]
 
+[sub_resource type="CircleShape2D" id="CircleShape2D_mx1m4"]
+radius = 12.0
+
 [node name="player" type="CharacterBody2D" unique_id=653555487 groups=["player"]]
 collision_layer = 2
 collision_mask = 17
@@ -263,3 +268,30 @@ size_flags_vertical = 6
 [node name="Camera2D" type="Camera2D" parent="." unique_id=2127304810]
 process_callback = 0
 script = ExtResource("43_fdfoy")
+
+[node name="InteractionDetector" type="Area2D" parent="." unique_id=1465694355]
+collision_layer = 0
+collision_mask = 32
+script = ExtResource("44_g5jhy")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="InteractionDetector" unique_id=1226498233]
+position = Vector2(0, -4)
+shape = SubResource("CircleShape2D_mx1m4")
+
+[node name="InteractionPrompt" type="NinePatchRect" parent="InteractionDetector" unique_id=2043238218]
+visible = false
+top_level = true
+z_index = 100
+texture = ExtResource("45_holxr")
+region_rect = Rect2(0, 0, 32, 32)
+patch_margin_left = 4
+patch_margin_top = 4
+patch_margin_right = 4
+patch_margin_bottom = 4
+
+[node name="Label" type="Label" parent="InteractionDetector/InteractionPrompt" unique_id=223836343]
+layout_mode = 0
+theme_override_colors/font_color = Color(0, 0, 0, 1)
+theme_override_font_sizes/font_size = 8
+horizontal_alignment = 1
+vertical_alignment = 1

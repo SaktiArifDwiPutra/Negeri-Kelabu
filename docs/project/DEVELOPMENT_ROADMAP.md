@@ -192,7 +192,7 @@ flowchart TD
 ---
 
 ### GOAL 05 — Object Interaction System
-**Status:** NOT STARTED
+**Status:** VERIFIED / COMPLETED
 **Feature Condition:** REFACTOR
 **Objective:** Implement a unified, reusable interaction system allowing the MC to interact with nearby doors, beds, shops, and NPCs with an on-screen prompt.
 **Current Condition:** `npc_dialogue.gd` checks `body.name == "player"` and `apple_tree.gd` checks `body.has_method("player")`. No interaction prompt exists.
