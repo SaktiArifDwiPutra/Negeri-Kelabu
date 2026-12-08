@@ -20,33 +20,31 @@ Create the MC's starting Indonesian urban boarding house (*kos-kosan*) as two se
 
 ---
 
-## 2. Implementation Summary
+## 2. Implementation Summary (Redesigned & Finalized)
 
 ### A. Original Kos-kosan Pixel-Art Sheets & TileSets
-Created three `32×32` cel-shaded pixel-art sheets matching the cleaned MC (`10.0×22.5` world px, `#0e141c` / `#3a1e12` / `#36302a` tinted outlines, muted Padalarang/Cimahi palette, `compress/mode = 0`, `mipmaps/generate = false`):
-- **[`kos_architecture_sheet.png`](../../../arts/environment/kos_architecture_sheet.png)** (`384×256`, `12×8`): `4×3` *KOS KELABU* main entrance gate (`gerbang kos`, red-brick/cream pillars, `12` plaque, inward wrought-iron gates, driveway apron), modular compound walls & corners, terracotta *genteng* + corrugated *spandek* roofs, exterior row-house facade (`01..05` doors w/ honey-teak `03`, *roster*, *bovenlicht*, *jalusi* windows, *talang*), shared bathroom PVC doors + *toren* water tower, and *konblok*/*teras*/*keramik* floors.
-- **[`kos_courtyard_props_sheet.png`](../../../arts/environment/kos_courtyard_props_sheet.png)** (`256×128`, `8×4`): Parked *motor matic* scooters (side & upright 3/4), *jemuran* clothesline, `19L` *galon* water dispenser & reserve jugs, wooden bench, shoe rack & *sendal jepit* pairs, laundry basket, bucket & *gayung*, *sapu ijuk* + dustpan, potted tropical plants, courtyard lamps, PLN kWh token box, notice board, trash bin, and everyday props.
-- **[`kos_mc_room_sheet.png`](../../../arts/environment/kos_mc_room_sheet.png)** (`256×192`, `8×6`): Strictly indoor cutaway walls (`NW/N/NE/W/E/SW/S/SE`), interior north wall features (switch, calendar, shuttered window w/ thin curtain, clothes hook, floating shelf, exit doorway threshold), *ubin keramik* floor & woven *tikar*, *kasur lipat* (vertical `1×2` & horizontal `2×1`) w/ pillow & folded *sarung*, plywood *lemari* wardrobe, small study table & plastic stool, electric fans, backpack, stacked books, electric kettle & mug, duffel bag, mirror, and indoor slippers.
+Created three `32×32` cel-shaded pixel-art sheets (`compress/mode = 0`, `mipmaps/generate = false`) aligned with `ART_DIRECTION.md`:
+- **[`kos_architecture_sheet.png`](../../../arts/environment/kos_architecture_sheet.png)** (`384×256`, `12×8`): *KOS KELABU* compound boundary gate (`12` & bell pillars, see-through upper bars + green-slate painted steel lower panels, overhead `KOS KELABU` header plaque), N–S terracotta *genteng* wing roofs & *teras* overhangs, seamless East/West corridor room facades (`01..06` w/ warm-wood MC Room `03`, louver windows, *roster* vents), leveled rear compound wall & `2`-stall public WC doors + concrete step apron, outdoor *bak cuci*, aged cheap cement-asphalt variants, raised *teras keramik* ledges, and poured-cement drying bay tiles.
+- **[`kos_courtyard_props_sheet.png`](../../../arts/environment/kos_courtyard_props_sheet.png)** (`256×128`, `8×4`): `3×3` organized `6`-rack stacked *jemuran* bay, rusty X-braced angle-iron water tower + elevated blue *toren air*, tight parked scooter, `19L` *galon* stand, *sendal jepit* pairs, plastic stool, buckets + *gayung*, potted plants, broom, PLN box, and drain grate.
+- **[`kos_mc_room_sheet.png`](../../../arts/environment/kos_mc_room_sheet.png)** (`256×192`, `8×6`): Cutaway perimeter wall caps, north wall (calendar, window, power outlet), East exit doorway jamb, *ubin keramik* tiles & woven *keset*, *kasur lipat*, upper-wall-aligned slim wardrobe with clear lower gap, floor portable gas stove + pot & kettle/mug mat, and corner backpack + stacked books.
 - **TileSets:**
-  - [`kos_courtyard_tileset.tres`](../../../resources/tilesets/kos_courtyard_tileset.tres) (`kos_architecture_sheet.png` + `kos_courtyard_props_sheet.png`)
+  - [`kos_courtyard_tileset.tres`](../../../resources/tilesets/kos_courtyard_tileset.tres) (`kos_architecture_sheet.png` + `kos_courtyard_props_sheet.png` + `indonesian_ground_32x32.png` + `indonesian_props_sheet.png` for street continuity)
   - [`kos_mc_room_tileset.tres`](../../../resources/tilesets/kos_mc_room_tileset.tres) (`kos_mc_room_sheet.png`)
-  - [`starter_city_tileset.tres`](../../../resources/tilesets/starter_city_tileset.tres) (`sources/4` added for `kos_architecture_sheet.png`)
+  - [`starter_city_tileset.tres`](../../../resources/tilesets/starter_city_tileset.tres) (`sources/4` updated with unbroken full-width gate & wing barrier polygons)
 
 ### B. Exterior Gate Frontage ([`scenes/world.tscn`](../../../scenes/world.tscn), [`scripts/world.gd`](../../../scripts/world.gd))
-- Replaced the NW standalone cottage block (`x=2..5, y=3..5`) and placeholder `KosSign` Sprite2D with the `4×3` **KOS KELABU** boarding-house entrance gate, adjacent compound walls (`x=1, y=3..5`), and peeking terracotta *genteng* roofs (`x=1..5, y=1..2`).
-- Updated `KosEntranceDoor` (`DoorPortal`, `[E] Enter Kos-kosan` at `(128, 172)`) to target `res://scenes/kos_courtyard.tscn` (`KosEntrySpawn`, facing `"b"`), and aligned `StreetKosSpawn` to `(128, 206)`.
+- Rebuilt the `x=1..6, y=1..5` kos compound frontage with symmetric N–S wings, compound gate opening visually straight into the outdoor corridor behind the bars (no front house door), and unbroken collisions blocking both flanks and the gate threshold.
+- `KosEntranceDoor` (`DoorPortal`, `[E] Enter Kos-kosan` at `(128, 180)`) targets `res://scenes/kos_courtyard.tscn` (`KosEntrySpawn`, facing `"b"`), paired with `StreetKosSpawn` at `(128, 206)`.
 
 ### C. Shared Courtyard Scene ([`scenes/kos_courtyard.tscn`](../../../scenes/kos_courtyard.tscn), [`scripts/kos_courtyard.gd`](../../../scripts/kos_courtyard.gd))
-- `21×15` tiles (`672×480` px) with `PlayerCamera` bounds `Rect2i(0, 0, 672, 480)`:
-  - **Main Gate Entrance (`y=11..13, x=7..10`):** Open iron gate facing street edge (`y=13..14`), `KosEntrySpawn` (`(288, 336)`), and `ExitToStreetDoor` (`(288, 404)` -> `world.tscn` `StreetKosSpawn`).
-  - **Boarding-House Row (`y=2..3, x=1..15`):** Exterior doors for neighbor rooms (`01, 02, 04, 05` visual-only with mats, *sendal jepit*, shoe rack, bench, chair, and plants) flanking MC's centered **Room `03`** (`x=8, y=3`), with `McRoomDoor` (`(272, 126)`, `[E] Enter Room 03`) and `McRoomExitSpawn` (`(272, 146)`).
-  - **Shared Facilities:** *Konblok* courtyard with resident *motor matic* parking, *jemuran* clothesline, *galon* stand, courtyard lamps, PLN kWh meter, notice board, trash bin, and right-side shared bathroom wing (`x=16..19`) with two PVC stalls, *toren* water tower, outdoor *bak cuci*, buckets/*gayung*, drain grates, and *selokan*.
+- Compact `8×20` tiles (`256×640` px) with `Backdrop` (`#181c22`), Y-sorted `PropsLayer`, and centered `PlayerCamera` bounds `Rect2i(-48, 0, 352, 640)`:
+  - **Front Boundary Gate (`y=16..19`):** Closed compound gate barrier (`y=17`) over concrete sill, `KosEntrySpawn` (`(128, 520)`), `ExitToStreetDoor` (`(128, 560)` -> `world.tscn` `StreetKosSpawn`), and street-matched *konblok* sidewalk continuity outside (`y=18..19` matching `world.tscn` `y=6..7`).
+  - **Narrow Open-Sky Corridor (`y=7..15`):** Aged cheap cement-asphalt center ground flanked by `20px` raised *teras keramik* ledges and Rooms `01..06` (only MC **Room `03`** interactive via `McRoomDoor` at `(74, 368)` and `McRoomExitSpawn` at `(104, 368)`).
+  - **Sunlit Rear Yard (`y=0..6`):** North boundary wall leveled flush with the `2`-stall public toilet (`x=1..2, y=1`), outdoor *bak cuci* & drain grate, rear-right rusty iron *toren air* tower (`x=6, y=1..2`), and organized `6`-rack stacked *jemuran* bay on a poured-cement pad (`x=4..6, y=3..5`).
 
 ### D. MC Room Interior Scene ([`scenes/kos_mc_room.tscn`](../../../scenes/kos_mc_room.tscn), [`scripts/kos_mc_room.gd`](../../../scripts/kos_mc_room.gd))
-- Compact `9×8` indoor-only room (`288×256` px, dark `#181c22` cutaway frame, camera bounds `Rect2i(-48, -16, 384, 288)`):
-  - Zero outdoor roads, cobblestones, or courtyard elements.
-  - Modest early-game furnishings: *ubin keramik* floor, woven *tikar*, *kasur lipat* with folded *sarung*, plywood *lemari* wardrobe, small study table with notebook/mug + plastic stool, standing fan, bedside crate lamp, backpack, duffel bag, stacked books, electric kettle & mug, wastebasket, calendar, shuttered window w/ thin curtain, and clothes hooks.
-  - `McRoomSpawn` (`(144, 196)`) and `ExitToCourtyardDoor` (`(144, 224)`, `[E] Exit Room 03` -> `kos_courtyard.tscn` `McRoomExitSpawn`).
+- Compact `5×6` indoor-only room (`160×192` px total / `3×3` inner walkable `96×96` px floor, dark `#181c22` `Backdrop`, centered camera bounds `Rect2i(-85, 3, 330, 186)`):
+  - Zero outdoor elements; *kasur lipat*, upper-wall-aligned slim wardrobe with clear lower gap, floor portable gas stove + pot/kettle mat, backpack + stacked books, calendar/window/outlet, and East exit doorway (`McRoomSpawn` at `(104, 144)`, `ExitToCourtyardDoor` at `(130, 144)`, `[E] Exit Room 03`).
 
 ### E. Reusable `SceneTransition` & `DoorPortal`
 - **[`scripts/scene_transition.gd`](../../../scripts/scene_transition.gd) (`SceneTransition` autoload in `project.godot`):** `0.16s` fade out/in, `_is_transitioning` re-entrancy guard, closes `Inv_UI` cleanly, preserves `player.inv` (`playerinv.tres`), resolves `Marker2D` spawn & facing direction, and calls `PlayerCamera.snap_to_target()`.
@@ -55,14 +53,12 @@ Created three `32×32` cel-shaded pixel-art sheets matching the cleaned MC (`10.
 ---
 
 ## 3. Runtime Testing Results (`godot_run_start`, `mode: "editor"`)
-- **Script Validation (`godot_script_validate`):** Passed (`errors: []`) on `kos_courtyard.gd`, `kos_mc_room.gd`, `world.gd`, `door_portal.gd`, and `scene_transition.gd`.
-- **Full 4-Leg Roundtrip Verification (`world.tscn` ↔ `kos_courtyard.tscn` ↔ `kos_mc_room.tscn`):**
-  1. `world.tscn` -> `kos_courtyard.tscn`: Approached *KOS KELABU* gate (`[E] Enter Kos-kosan`), opened `Inv_UI`, pressed `interact` twice rapidly -> single transition fired (`_is_transitioning` blocked second press), `Inv_UI` closed (`is_open = false, visible = false`), `player.inv = playerinv.tres`, single `player` in group (`KosCourtyard` children = 9), spawned at `Vector2(288, 336)` facing `"b"`, camera bounds `Rect2i(0, 0, 672, 480)` snapped to `(288, 336)`.
-  2. `kos_courtyard.tscn` -> `kos_mc_room.tscn`: Walked across *konblok* and *teras keramik* to Door `03` (`[E] Enter Room 03`), opened `Inv_UI`, triggered transition -> `Inv_UI` closed, `player.inv` preserved, spawned at `Vector2(144, 196)` facing `"b"`, camera bounds `Rect2i(-48, -16, 384, 288)` snapped to `(144, 196)`.
-  3. `kos_mc_room.tscn` -> `kos_courtyard.tscn`: Walked south to `ExitToCourtyardDoor` (`[E] Exit Room 03`), returned to `McRoomExitSpawn` `Vector2(272, 146)` facing `"f"`, camera bounds restored to `Rect2i(0, 0, 672, 480)`.
-  4. `kos_courtyard.tscn` -> `world.tscn`: Walked south through gate to `ExitToStreetDoor` (`[E] Exit to Street`), returned to `StreetKosSpawn` `Vector2(128, 206)` facing `"f"`, camera bounds restored to `Rect2i(0, 0, 960, 576)`.
-- **Console Errors:** `error_count: 0` across all runtime tests.
-- **Visual Screenshots Inspected:** Verified street gate frontage, courtyard entry & south compound wall alignment, *teras* corridor & Room `01..05` doors, shared bathroom & laundry area, and indoor MC Room `03` via live screenshots.
+- **Script & Project Validation:** `godot_code_diagnostics` clean (`0` errors, `0` warnings) on `kos_courtyard.gd`, `kos_mc_room.gd`, `world.gd`, `door_portal.gd`, and `scene_transition.gd`.
+- **Collision & Roundtrip Verification (`world.tscn` ↔ `kos_courtyard.tscn` ↔ `kos_mc_room.tscn`):**
+  1. `world.tscn` gate collision stopped MC cleanly at `y = 196.08` (center) and `(192.78, 196.08)` (east flank) until `E` (`[E] Enter Kos-kosan`), transitioning to `kos_courtyard.tscn` at `(128, 520)`.
+  2. Courtyard traversal & `kos_mc_room.tscn` transition via `McRoomDoor` (`[E] Enter Room 03`, `(81.08, 368.70)`) spawned MC at `(104, 144)` inside the `5×6` room, returning via `ExitToCourtyardDoor` to `(104, 368)` (`last_direction = "r"`) and exiting via `ExitToStreetDoor` to `world.tscn` `(128, 206)` (`last_direction = "f"`).
+  3. Final visual checks confirmed no corridor fiber canopy, upper-aligned wardrobe gap, leveled north WC wall, rusty iron water tower, and street-matched sidewalk continuity outside the gate.
+- **Console Errors:** `error_count: 0`, `warning_count: 0` across all runtime tests.
 
 ---
 

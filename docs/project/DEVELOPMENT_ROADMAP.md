@@ -215,28 +215,28 @@ flowchart TD
 ---
 
 ### GOAL 06 — Starting Boarding House (*Kos-kosan*) & Door Transitions
-**Status:** COMPLETED
+**Status:** VERIFIED / COMPLETED
 **Feature Condition:** BUILD
-**Objective:** Create the MC's starting Indonesian boarding house (*kos-kosan*) using separated courtyard (`kos_courtyard.tscn`) and MC room interior (`kos_mc_room.tscn`) scenes connected to the neighborhood street (`world.tscn`) via a recognizable boarding-house entrance gate and bidirectional `SceneTransition` / `DoorPortal` flow.
-**Current Condition:** Completed and runtime-verified in Godot 4.7 with three original `32×32` pixel-art sheets (`kos_architecture_sheet.png`, `kos_courtyard_props_sheet.png`, `kos_mc_room_sheet.png`), `kos_courtyard.tscn`, `kos_mc_room.tscn`, `world.tscn` gate frontage integration, `SceneTransition` autoload, and `DoorPortal` transitions.
+**Objective:** Create the MC's starting Indonesian boarding house (*kos-kosan*) using separated courtyard (`kos_courtyard.tscn`) and MC room interior (`kos_mc_room.tscn`) scenes connected to the neighborhood street (`world.tscn`) via a compound-boundary boarding-house gate and bidirectional `SceneTransition` / `DoorPortal` flow.
+**Current Condition:** Completed, redesigned, and runtime-verified in Godot 4.7 with updated `32×32` pixel-art sheets (`kos_architecture_sheet.png`, `kos_courtyard_props_sheet.png`, `kos_mc_room_sheet.png`), `kos_courtyard.tscn` (`8×20`), `kos_mc_room.tscn` (`5×6`), `world.tscn` *KOS KELABU* compound gate frontage, `SceneTransition` autoload, and `DoorPortal` transitions.
 **Design Context — Planned Housing Progression (Future Goals Only):**
-1. **Kos-kosan** *(Starting residence — GOAL 06)*: Cheapest option; one small room (`kasur lipat`, simple wardrobe, small table, electric fan, personal belongings) with shared courtyard and shared bathrooms.
+1. **Kos-kosan** *(Starting residence — GOAL 06)*: Cheapest option; one small room (`kasur lipat`, slim wardrobe, floor portable gas stove, backpack/books) with shared narrow corridor courtyard and compact public toilet stalls.
 2. **Apartment** *(Mid-game upgrade)*: Larger private space with indoor bathroom and multiple small areas.
 3. **Kontrakan** *(Higher monthly rental)*: Modest complete rental house.
 4. **Owned House** *(Late-game milestone)*: Unlocked after debt repayment and story progression; electricity costs only, expandable through three renovation stages.
 **Scope:**
-- *KOS KELABU* boarding-house entrance gate & compound perimeter frontage integrated into `world.tscn`.
-- Shared outdoor courtyard scene (`scenes/kos_courtyard.tscn`, `672×480`) with open gate, *konblok* yard, covered *teras keramik*, exterior doors `01..05` (only Room `03` interactive), shared bathroom block + *toren*, scooters, *galon*, *jemuran*, bench, shoe rack, and plants.
-- Separate strictly-indoor MC room scene (`scenes/kos_mc_room.tscn`, `288×256`) with *ubin keramik*, *tikar*, cutaway walls, modest early-game furnishings, and no outdoor/kitchen/private-bathroom elements.
+- *KOS KELABU* street-to-compound boundary gate & symmetric N–S wings integrated into `world.tscn` (`x=1..6, y=1..5`) opening visually straight into the outdoor corridor with unbroken gate/perimeter collisions.
+- Shared narrow open-sky courtyard scene (`scenes/kos_courtyard.tscn`, `8×20` / `256×640`) with aged cheap cement-asphalt ground, raised *teras keramik* ledges, Rooms `01..06` (only Room `03` interactive), leveled rear-left `2`-stall public WC + *bak cuci*, rear-right rusty iron *toren air* tower, organized `6`-rack stacked *jemuran* bay, corridor scooter/*galon*/sandals, and street-matched sidewalk exterior.
+- Separate strictly-indoor MC room scene (`scenes/kos_mc_room.tscn`, `5×6` / `160×192`, `3×3` inner walkable floor) with *ubin keramik*, *kasur lipat*, upper-wall-aligned slim wardrobe, floor stove + pot/kettle pad, backpack/books, East exit doorway, and no outdoor/bathroom elements.
 - `SceneTransition` autoload (`0.16s` fade, re-entrancy lock, `Marker2D` spawn + facing resolution, `Inv_UI` close, `playerinv.tres` persistence, `PlayerCamera.snap_to_target()`) and reusable `DoorPortal` interactables.
 **Out of Scope:** Sleep/bed interaction, bathroom usage/hygiene, cooking/kitchen systems, resident schedules/AI, rent economy, apartments, *kontrakan*, owned houses, or renovation systems.
 **Dependencies:** GOAL 04, GOAL 05.
 **Implementation Tasks:**
-1. Create original *kos-kosan* pixel-art sheets (`kos_architecture_sheet.png`, `kos_courtyard_props_sheet.png`, `kos_mc_room_sheet.png`) and TileSets (`kos_courtyard_tileset.tres`, `kos_mc_room_tileset.tres`, `starter_city_tileset.tres` `source 4`).
-2. Build separated `kos_courtyard.tscn` + `kos_mc_room.tscn` scenes and integrate the *KOS KELABU* gate frontage in `world.tscn`.
+1. Create and refine original *kos-kosan* pixel-art sheets (`kos_architecture_sheet.png`, `kos_courtyard_props_sheet.png`, `kos_mc_room_sheet.png`) and TileSets (`kos_courtyard_tileset.tres`, `kos_mc_room_tileset.tres`, `starter_city_tileset.tres` `source 4`).
+2. Build separated `kos_courtyard.tscn` (`8×20`) + `kos_mc_room.tscn` (`5×6`) scenes and integrate the *KOS KELABU* compound gate frontage in `world.tscn`.
 3. Implement `SceneTransition` autoload (`project.godot`) and bidirectional `DoorPortal` transitions with `Marker2D` spawns.
 **Acceptance Criteria:**
-- MC flows `world.tscn` ↔ `kos_courtyard.tscn` ↔ `kos_mc_room.tscn` cleanly with a single `player` instance, closed `Inv_UI`, preserved inventory, and crisp pixel-snapped camera bounds (`960×576`, `672×480`, `384×288` centered).
+- MC flows `world.tscn` ↔ `kos_courtyard.tscn` ↔ `kos_mc_room.tscn` cleanly with a single `player` instance, unbroken gate/wing collisions, closed `Inv_UI`, preserved inventory, and centered pixel-snapped camera bounds (`960×576`, `-48..304×0..640`, `-85..245×3..189`).
 **Testing Requirements:** Multi-leg enter/exit transition test in Godot 4.7 verifying spawn positions, facing direction, `Inv_UI` closing, inventory preservation, transition lock, visual inspection, and zero runtime errors.
 **Deliverables:** `kos_courtyard.tscn`, `kos_mc_room.tscn`, `kos_architecture_sheet.png`, `kos_courtyard_props_sheet.png`, `kos_mc_room_sheet.png`, `kos_courtyard_tileset.tres`, `kos_mc_room_tileset.tres`, `SceneTransition` autoload, `DoorPortal`, feature doc, `CHANGELOG.md`.
 **Estimated Complexity:** MEDIUM

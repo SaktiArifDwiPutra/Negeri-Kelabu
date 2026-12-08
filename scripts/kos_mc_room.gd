@@ -2,7 +2,7 @@ class_name KosMcRoomScene
 extends Node2D
 ## Modest private early-game boarding room (Kamar 03) belonging to the MC.
 
-@export var room_bounds: Rect2i = Rect2i(-48, -16, 384, 288)
+@export var room_bounds: Rect2i = Rect2i(-85, 3, 330, 186)
 
 
 func _ready() -> void:
@@ -11,3 +11,4 @@ func _ready() -> void:
 		camera.set_bounds(room_bounds)
 
 	SceneTransition.apply_pending_spawn(self)
+
