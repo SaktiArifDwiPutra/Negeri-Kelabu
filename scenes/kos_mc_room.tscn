@@ -1,0 +1,62 @@
+[gd_scene format=4 uid="uid://1lftjispc6qa"]
+
+[ext_resource type="Script" uid="uid://clshoyt2tax7i" path="res://scripts/kos_mc_room.gd" id="1_nqsug"]
+[ext_resource type="TileSet" uid="uid://cyy73vbtdoigi" path="res://resources/tilesets/kos_mc_room_tileset.tres" id="2_wfqnj"]
+[ext_resource type="Script" uid="uid://cq2efib55gl5v" path="res://scripts/door_portal.gd" id="3_3qx4n"]
+[ext_resource type="PackedScene" uid="uid://1crgcbl52nqg" path="res://scenes/player.tscn" id="4_vgxks"]
+[ext_resource type="Resource" uid="uid://ctfvq3qv61h6a" path="res://inventory/playerinv.tres" id="5_1tc2x"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wkqf5"]
+size = Vector2(32, 20)
+
+[node name="KosMcRoom" type="Node2D" unique_id=1568826246]
+y_sort_enabled = true
+script = ExtResource("1_nqsug")
+
+[node name="Backdrop" type="ColorRect" parent="." unique_id=311805999]
+z_index = -10
+offset_left = -256.0
+offset_top = -192.0
+offset_right = 544.0
+offset_bottom = 448.0
+color = Color(0.09411765, 0.10980392, 0.13333334, 1)
+
+[node name="FloorLayer" type="TileMapLayer" parent="." unique_id=1419890553]
+z_index = -2
+tile_map_data = PackedByteArray("AAABAAIAAAACAAIAAAABAAMAAAAAAAIAAAABAAQAAAAAAAIAAAABAAUAAAABAAIAAAABAAYAAAAAAAIAAAACAAIAAAACAAIAAAACAAMAAAAAAAIAAAACAAQAAAABAAIAAAACAAUAAAAAAAIAAAACAAYAAAAAAAIAAAADAAIAAAACAAIAAAADAAMAAAABAAIAAAADAAQAAAADAAIAAAADAAUAAAAAAAMAAAADAAYAAAABAAIAAAAEAAIAAAACAAIAAAAEAAMAAAAAAAIAAAAEAAQAAAAEAAIAAAAEAAUAAAABAAMAAAAEAAYAAAAAAAIAAAAFAAIAAAACAAIAAAAFAAMAAAAAAAIAAAAFAAQAAAAFAAIAAAAFAAUAAAACAAMAAAAFAAYAAAAAAAIAAAAGAAIAAAACAAIAAAAGAAMAAAABAAIAAAAGAAQAAAAAAAIAAAAGAAUAAAAAAAIAAAAGAAYAAAABAAIAAAAHAAIAAAACAAIAAAAHAAMAAAAAAAIAAAAHAAQAAAAAAAIAAAAHAAUAAAABAAIAAAAHAAYAAAAAAAIAAAA=")
+tile_set = ExtResource("2_wfqnj")
+
+[node name="DetailLayer" type="TileMapLayer" parent="." unique_id=1481205156]
+z_index = -1
+tile_map_data = PackedByteArray("AAADAAYAAAAHAAUAAAAEAAYAAAAHAAIAAAAEAAIAAAAGAAUAAAA=")
+tile_set = ExtResource("2_wfqnj")
+
+[node name="StructureLayer" type="TileMapLayer" parent="." unique_id=481359127]
+y_sort_enabled = true
+tile_map_data = PackedByteArray("AAAAAAAAAAAAAAAAAAAAAAEAAAADAAAAAAAAAAIAAAADAAAAAAAAAAMAAAADAAAAAAAAAAQAAAADAAAAAAAAAAUAAAADAAAAAAAAAAYAAAADAAAAAAAAAAcAAAAFAAAAAAABAAAAAAABAAAAAAABAAEAAAAAAAEAAAABAAIAAAADAAMAAAABAAMAAAADAAQAAAABAAUAAAAAAAQAAAABAAYAAAAAAAUAAAABAAcAAAAGAAAAAAACAAAAAAABAAAAAAACAAEAAAACAAEAAAACAAIAAAAFAAMAAAACAAYAAAABAAQAAAACAAcAAAAGAAAAAAADAAAAAAABAAAAAAADAAEAAAABAAEAAAADAAcAAAAGAAAAAAAEAAAAAAABAAAAAAAEAAEAAAADAAEAAAAEAAcAAAAFAAEAAAAFAAAAAAABAAAAAAAFAAEAAAAEAAEAAAAFAAIAAAAGAAMAAAAFAAMAAAAGAAQAAAAFAAcAAAAGAAAAAAAGAAAAAAABAAAAAAAGAAEAAAAHAAEAAAAGAAIAAAAHAAMAAAAGAAYAAAACAAUAAAAGAAcAAAAGAAAAAAAHAAAAAAABAAAAAAAHAAEAAAABAAEAAAAHAAIAAAAEAAMAAAAHAAMAAAAEAAQAAAAHAAUAAAAHAAQAAAAHAAYAAAACAAQAAAAHAAcAAAAGAAAAAAAIAAAAAAACAAAAAAAIAAEAAAAEAAAAAAAIAAIAAAAEAAAAAAAIAAMAAAAEAAAAAAAIAAQAAAAEAAAAAAAIAAUAAAAEAAAAAAAIAAYAAAAEAAAAAAAIAAcAAAAHAAAAAAA=")
+tile_set = ExtResource("2_wfqnj")
+
+[node name="RoofLayer" type="TileMapLayer" parent="." unique_id=847553162]
+z_index = 1
+tile_map_data = PackedByteArray("AAADAAEAAAAFAAUAAAA=")
+tile_set = ExtResource("2_wfqnj")
+
+[node name="McRoomSpawn" type="Marker2D" parent="." unique_id=505049942]
+position = Vector2(144, 196)
+
+[node name="ExitToCourtyardDoor" type="Area2D" parent="." unique_id=868005578]
+position = Vector2(144, 224)
+collision_layer = 32
+collision_mask = 0
+script = ExtResource("3_3qx4n")
+target_scene = "res://scenes/kos_courtyard.tscn"
+target_spawn_marker = "McRoomExitSpawn"
+prompt_text = "Exit Room 03"
+prompt_offset = Vector2(0, -22)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ExitToCourtyardDoor" unique_id=1159087877]
+shape = SubResource("RectangleShape2D_wkqf5")
+
+[node name="player" parent="." unique_id=653555487 instance=ExtResource("4_vgxks")]
+position = Vector2(144, 196)
+inv = ExtResource("5_1tc2x")

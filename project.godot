@@ -15,6 +15,10 @@ run/main_scene="uid://dvl5uller4u3v"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://arts/icon.svg"
 
+[autoload]
+
+SceneTransition="*uid://ckm5yirmcywll"
+
 [display]
 
 window/stretch/mode="canvas_items"

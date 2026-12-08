@@ -9,6 +9,16 @@ Per [`../DEVELOPMENT_RULESET.md`](../DEVELOPMENT_RULESET.md) §8, historical ent
 
 ## [Unreleased]
 
+### Added / Changed (GOAL 06 — Starting Boarding House (*Kos-kosan*) & Door Transitions — `VERIFIED` / `COMPLETED`)
+- **2026-12-08 (GOAL 06 Revision — Two-Scene Architecture & Original Art Set):**
+  - Created three original `32×32` pixel-art sheets matching the cleaned MC style and Padalarang/Cimahi palette (`compress/mode = 0`, `mipmaps/generate = false`): `arts/environment/kos_architecture_sheet.png` (`384×256`), `arts/environment/kos_courtyard_props_sheet.png` (`256×128`), and `arts/environment/kos_mc_room_sheet.png` (`256×192`).
+  - Built `resources/tilesets/kos_courtyard_tileset.tres` and `resources/tilesets/kos_mc_room_tileset.tres` with footprint-matched collisions and `y_sort_origin`, and added `kos_architecture_sheet.png` (`sources/4`) to `resources/tilesets/starter_city_tileset.tres`.
+  - Replaced the placeholder exterior frontage in `scenes/world.tscn` with the `4×3` *KOS KELABU* compound gate, perimeter compound walls, and peeking terracotta roofs, wiring `KosEntranceDoor` (`[E] Enter Kos-kosan`) and `StreetKosSpawn` (`(128, 206)`) to `scenes/kos_courtyard.tscn`.
+  - Built `scenes/kos_courtyard.tscn` + `scripts/kos_courtyard.gd` (`21×15` tiles, `672×480`): compound gate, *konblok* yard, covered *teras keramik*, exterior doors `01..05` (`03` MC room interactive via `McRoomDoor`), shared bathroom wing + *toren*, scooters, *galon* stand, *jemuran*, bench, shoe rack, resident sandals, plants, lamps, and PLN/notice details.
+  - Built `scenes/kos_mc_room.tscn` + `scripts/kos_mc_room.gd` (`9×8` tiles, `288×256`): strictly indoor cutaway room (`ubin keramik`, woven *tikar*, *kasur lipat*, plywood wardrobe, study table, plastic stool, standing fan, bedside lamp, backpack, duffel bag, books, kettle/mug, calendar, shuttered window, clothes hooks) with `ExitToCourtyardDoor` (`[E] Exit Room 03`).
+  - Preserved `SceneTransition` autoload (`scripts/scene_transition.gd`, registered in `project.godot`) and `DoorPortal` (`scripts/door_portal.gd`) with `0.16s` fade, re-entrant lock, `Inv_UI` closing, `playerinv.tres` persistence, `Marker2D` spawn/facing resolution, and `PlayerCamera.snap_to_target()`.
+  - Verified full 4-leg roundtrip (`world.tscn` ↔ `kos_courtyard.tscn` ↔ `kos_mc_room.tscn`), script validation, single `player` instance, and 0 runtime errors in Godot 4.7; updated `docs/development/features/GOAL-006-STARTING-BOARDING-HOUSE.md` and `docs/project/DEVELOPMENT_ROADMAP.md`.
+
 ### Added / Changed (GOAL 05 — Object Interaction System — `VERIFIED` / `COMPLETED`)
 - **2026-12-02:** Implemented unified `Interactable` + `InteractionDetector` system:
   - Added `interact` input action (`E` only) in `project.godot`, keeping `ui_accept` dedicated to dialogue progression and UI.
