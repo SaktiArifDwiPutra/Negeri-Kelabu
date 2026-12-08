@@ -17,6 +17,7 @@ config/icon="res://arts/icon.svg"
 
 [autoload]
 
+GameClock="*res://scripts/game_clock.gd"
 SceneTransition="*uid://ckm5yirmcywll"
 
 [display]

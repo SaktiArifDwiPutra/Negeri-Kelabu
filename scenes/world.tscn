@@ -6,6 +6,7 @@
 [ext_resource type="TileSet" uid="uid://blvyqwieqx3p3" path="res://resources/tilesets/starter_city_tileset.tres" id="2_i7141"]
 [ext_resource type="Resource" uid="uid://ctfvq3qv61h6a" path="res://inventory/playerinv.tres" id="3_71j4m"]
 [ext_resource type="PackedScene" uid="uid://bcertb1adyl58" path="res://scenes/apple_tree.tscn" id="6_qfnet"]
+[ext_resource type="Script" path="res://scripts/day_phase_lighting.gd" id="8_4mrxx"]
 [ext_resource type="Script" uid="uid://cq2efib55gl5v" path="res://scripts/door_portal.gd" id="8_7r4gi"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_i7141"]
@@ -56,3 +57,6 @@ prompt_offset = Vector2(0, -34)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="KosEntranceDoor" unique_id=1163645977]
 shape = SubResource("RectangleShape2D_i7141")
+
+[node name="DayPhaseLighting" type="CanvasModulate" parent="." unique_id=510925649]
+script = ExtResource("8_4mrxx")

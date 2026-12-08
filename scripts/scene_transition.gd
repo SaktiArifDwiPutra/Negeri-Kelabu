@@ -40,6 +40,7 @@ func transition_to(target_scene: String, spawn_marker_name: String = "", facing_
 		return
 
 	_is_transitioning = true
+	GameClock.set_pause_source("scene_transition", true)
 	_fade_rect.mouse_filter = Control.MOUSE_FILTER_STOP
 
 	_capture_player_state()
@@ -53,21 +54,26 @@ func transition_to(target_scene: String, spawn_marker_name: String = "", facing_
 	if err != OK:
 		push_error("SceneTransition: failed to load '%s' (error %d)." % [target_scene, err])
 		_clear_pending_spawn()
-		await _fade_to(0.0, FADE_IN_DURATION)
-		_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_is_transitioning = false
+		await _finish_transition()
 		return
 
 	await get_tree().scene_changed
 	if _has_pending_spawn and get_tree().current_scene != null:
 		apply_pending_spawn(get_tree().current_scene)
 
+	await _finish_transition()
+
+
+func _finish_transition() -> void:
 	await _fade_to(0.0, FADE_IN_DURATION)
 	_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	GameClock.set_pause_source("scene_transition", false)
 	_is_transitioning = false
 
 
 func apply_pending_spawn(scene_root: Node) -> void:
+	if scene_root != null:
+		GameClock.apply_scene_time_mode(scene_root)
 	if not _has_pending_spawn or scene_root == null:
 		return
 

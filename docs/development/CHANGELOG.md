@@ -9,6 +9,14 @@ Per [`../DEVELOPMENT_RULESET.md`](../DEVELOPMENT_RULESET.md) §8, historical ent
 
 ## [Unreleased]
 
+### Added / Changed (GOAL 07 — In-Game Clock & Day-Phase System — `VERIFIED` / `COMPLETED`)
+- **2026-12-08:** Implemented persistent in-game clock, five Indonesian day phases, reusable indoor/outdoor time control, top-right HUD, and outdoor atmospheric tinting:
+  - Added approved `GameClock` autoload (`scripts/game_clock.gd`, registered in `project.godot`) starting at `06:00` and advancing `10` in-game minutes every `7.0` real seconds across five day phases: `Pagi` (`05:00–10:59`), `Siang` (`11:00–14:59`), `Sore` (`15:00–18:59`), `Malam` (`19:00–22:59`), and `Tengah Malam` / Midnight (`23:00–04:59`).
+  - Added `time_changed`, `day_phase_changed`, `time_mode_changed`, and `day_wrapped` (strictly triggered at `00:00` wrap; `05:00` triggers `Pagi` phase only without calendar rollover), `PROCESS_MODE_PAUSABLE` dialogue freezing, `"scene_transition"` pause locking in `scripts/scene_transition.gd`, and reusable `GameClock.TimeMode` (`OUTDOOR` / `INDOOR`) evaluated per scene via `apply_scene_time_mode()` (`world.gd` and `kos_courtyard.gd` `OUTDOOR`; `kos_mc_room.gd` `INDOOR`).
+  - Created compact top-right pixel HUD (`scenes/clock_hud.tscn`, `scripts/clock_hud.gd`) hosted on `GameClock` (`CanvasLayer` `layer = 2`, `PROCESS_MODE_ALWAYS`).
+  - Added `DayPhaseLighting` (`scripts/day_phase_lighting.gd`, `CanvasModulate`) for all five phases to outdoor scenes `scenes/world.tscn` and `scenes/kos_courtyard.tscn` while keeping `scenes/kos_mc_room.tscn` un-tinted indoors.
+  - Documented in [`features/GOAL-007-IN-GAME-CLOCK.md`](features/GOAL-007-IN-GAME-CLOCK.md) (`TESTING`).
+
 ### Added / Changed (GOAL 06 — Starting Boarding House (*Kos-kosan*) & Door Transitions — `VERIFIED` / `COMPLETED`)
 - **2026-12-08 (GOAL 06 Boarding House Redesign — Compound Gate, Narrow Corridor & Compact Room):**
   - Redesigned `arts/environment/kos_architecture_sheet.png`, `kos_courtyard_props_sheet.png`, and `kos_mc_room_sheet.png` and updated `starter_city_tileset.tres`, `kos_courtyard_tileset.tres` (`sources 0..3`), and `kos_mc_room_tileset.tres` with unbroken gate/wing barrier polygons and narrow `12px` wall collisions along `20px` *teras* ledges.

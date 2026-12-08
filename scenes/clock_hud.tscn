@@ -1,0 +1,50 @@
+[gd_scene format=3 uid="uid://c7owrfssty41x"]
+
+[ext_resource type="Script" uid="uid://df4ngtolaef2u" path="res://scripts/clock_hud.gd" id="1_lvv3c"]
+[ext_resource type="Texture2D" uid="uid://oc2hsh442qgs" path="res://arts/dialogue_box.png" id="2_d7rib"]
+
+[node name="ClockHud" type="CanvasLayer" unique_id=2141360840]
+layer = 2
+script = ExtResource("1_lvv3c")
+
+[node name="Panel" type="NinePatchRect" parent="." unique_id=763117583]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -74.0
+offset_top = 6.0
+offset_right = -6.0
+offset_bottom = 34.0
+grow_horizontal = 0
+texture = ExtResource("2_d7rib")
+region_rect = Rect2(0, 0, 32, 32)
+patch_margin_left = 4
+patch_margin_top = 4
+patch_margin_right = 4
+patch_margin_bottom = 4
+
+[node name="VBoxContainer" type="VBoxContainer" parent="Panel" unique_id=779901071]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 4.0
+offset_top = 2.0
+offset_right = -4.0
+offset_bottom = -2.0
+mouse_filter = 2
+theme_override_constants/separation = -3
+alignment = 1
+
+[node name="TimeLabel" type="Label" parent="Panel/VBoxContainer" unique_id=192251131]
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0, 0, 1)
+theme_override_font_sizes/font_size = 9
+text = "06:00"
+horizontal_alignment = 1
+
+[node name="PhaseLabel" type="Label" parent="Panel/VBoxContainer" unique_id=1274103894]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.22, 0.25, 0.28, 1)
+theme_override_font_sizes/font_size = 7
+text = "Pagi"
+horizontal_alignment = 1

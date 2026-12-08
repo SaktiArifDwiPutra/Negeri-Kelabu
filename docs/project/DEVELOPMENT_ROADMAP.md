@@ -246,23 +246,24 @@ flowchart TD
 ## 6. Ordered Feature Goals — Daily Life & Survival
 
 ### GOAL 07 — In-Game Clock & Day-Phase System
-**Status:** NOT STARTED
+**Status:** VERIFIED / COMPLETED
 **Feature Condition:** BUILD
-**Objective:** Track continuous in-game time across scene transitions and display time + day phase (Morning, Afternoon, Evening, Night) on the HUD.
-**Current Condition:** No clock, time progression, or HUD exists.
+**Objective:** Track continuous in-game time across outdoor scenes, freeze time inside buildings via reusable `OUTDOOR`/`INDOOR` scene modes, and display time + five day phases (`Pagi`, `Siang`, `Sore`, `Malam`, `Tengah Malam`) on the HUD.
+**Current Condition:** Completed and runtime-verified in Godot 4.7 (`scripts/game_clock.gd`, `scenes/clock_hud.tscn`, `scripts/clock_hud.gd`, `scripts/day_phase_lighting.gd`, `scripts/scene_transition.gd`, `world.{tscn,gd}`, `kos_courtyard.{tscn,gd}`, `kos_mc_room.gd`).
 **Scope:**
-- Approved minimal `GameClock` autoload (per Ruleset §6) advancing minutes/hours and emitting phase-change signals.
-- Simple HUD `CanvasLayer` showing current time and day phase.
-- Subtle day-phase lighting tint (`CanvasModulate`) for visual time-of-day feedback.
-**Out of Scope:** Calendar months/years (GOAL 08), sleep/fainting (GOAL 08), job shift skipping (GOAL 14).
-**Dependencies:** GOAL 06 (must persist across door transitions).
+- Approved `GameClock` autoload (`06:00` start, `10` in-game minutes per `7.0` real seconds) emitting `time_changed`, `day_phase_changed` (`Pagi` `05–11`, `Siang` `11–15`, `Sore` `15–19`, `Malam` `19–23`, `Tengah Malam` `23–05`), `time_mode_changed`, and `day_wrapped` strictly at `00:00` (with `05:00` kept strictly as a separate phase boundary).
+- Reusable `GameClock.TimeMode` (`OUTDOOR` / `INDOOR`) read per scene without hardcoded scene names: time runs in outdoor scenes, freezes completely inside interiors, and resumes upon returning outdoors.
+- Top-right pixel `NinePatchRect` HUD (`scenes/clock_hud.tscn`) displaying `HH:MM` and Indonesian day phase.
+- Outdoor `CanvasModulate` day-phase lighting (`scripts/day_phase_lighting.gd`) on `world.tscn` and `kos_courtyard.tscn` (`kos_mc_room.tscn` kept un-tinted indoors).
+**Out of Scope:** Calendar date UI/counters (GOAL 08), sleep/fainting (GOAL 08), job shift skipping (GOAL 14).
+**Dependencies:** GOAL 06.
 **Implementation Tasks:**
-1. Obtain approval for `GameClock` autoload and confirm clock speed (`UNDECIDED` value).
-2. Implement time tick, pause-when-modal hook, and HUD clock display.
+1. Approved `GameClock` autoload (`project.godot`), `06:00` start, and `10m / 7s` speed.
+2. Implemented five-phase cycle (`Pagi` through `Tengah Malam`), reusable `OUTDOOR` / `INDOOR` time mode, dialogue/transition pause locking, top-right HUD, and outdoor lighting.
 **Acceptance Criteria:**
-- Clock advances smoothly, updates HUD, and preserves time when entering/exiting *kontrakan*.
-**Testing Requirements:** Runtime clock progression + scene-transition persistence check in Godot 4.7.
-**Deliverables:** `GameClock` autoload, HUD clock UI, feature doc, `CHANGELOG.md`.
+- Clock advances smoothly outdoors, freezes indoors and during dialogue/transitions, updates HUD & five outdoor lighting states, preserves time across *kos-kosan* transitions, and emits `day_wrapped` strictly at `00:00`.
+**Testing Requirements:** Runtime clock progression, all five phase transitions, indoor pause / outdoor resumption, dialogue pause, and scene-transition persistence checks in Godot 4.7.
+**Deliverables:** [`scripts/game_clock.gd`](../../scripts/game_clock.gd), [`scenes/clock_hud.tscn`](../../scenes/clock_hud.tscn), [`scripts/clock_hud.gd`](../../scripts/clock_hud.gd), [`scripts/day_phase_lighting.gd`](../../scripts/day_phase_lighting.gd), [`GOAL-007-IN-GAME-CLOCK.md`](../development/features/GOAL-007-IN-GAME-CLOCK.md), `CHANGELOG.md`.
 **Estimated Complexity:** MEDIUM
 
 ---
