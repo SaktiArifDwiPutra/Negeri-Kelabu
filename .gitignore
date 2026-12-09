@@ -19,5 +19,6 @@ desktop.ini
 *.log
 .vscode/
 .idea/
+
 # Devlog content assets (generated, not part of the game)
 devlog_assets/
