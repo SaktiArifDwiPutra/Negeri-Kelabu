@@ -11,10 +11,10 @@ script = ExtResource("1_lvv3c")
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -74.0
+offset_left = -82.0
 offset_top = 6.0
 offset_right = -6.0
-offset_bottom = 34.0
+offset_bottom = 42.0
 grow_horizontal = 0
 texture = ExtResource("2_d7rib")
 region_rect = Rect2(0, 0, 32, 32)
@@ -32,8 +32,15 @@ offset_top = 2.0
 offset_right = -4.0
 offset_bottom = -2.0
 mouse_filter = 2
-theme_override_constants/separation = -3
+theme_override_constants/separation = -2
 alignment = 1
+
+[node name="DateLabel" type="Label" parent="Panel/VBoxContainer" unique_id=1355734734]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.18, 0.21, 0.24, 1)
+theme_override_font_sizes/font_size = 7
+text = "1 Jan, Thn 1"
+horizontal_alignment = 1
 
 [node name="TimeLabel" type="Label" parent="Panel/VBoxContainer" unique_id=192251131]
 layout_mode = 2
