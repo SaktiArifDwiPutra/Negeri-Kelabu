@@ -1,11 +1,13 @@
 extends Node
-## Persistent in-game clock, five-phase daily cycle, and indoor/outdoor time control (GOAL 07).
-## Emits `day_wrapped` strictly at 00:00 (calendar boundary reserved for GOAL 08).
+## Persistent in-game clock, five-phase daily cycle, calendar, and indoor/outdoor time control (GOAL 07 & GOAL 08).
+## Emits `day_wrapped` strictly at 00:00 and `faint_triggered` at 23:00 outdoors when night cycle is locked.
 
 signal time_changed(hour: int, minute: int)
 signal day_phase_changed(new_phase: DayPhase)
 signal day_wrapped()
+signal date_changed(day: int, month: int, year: int)
 signal time_mode_changed(new_mode: TimeMode)
+signal faint_triggered()
 
 enum DayPhase {
 	PAGI,
@@ -22,10 +24,25 @@ enum TimeMode {
 
 const START_HOUR: int = 6
 const START_MINUTE: int = 0
+const NORMAL_WAKE_HOUR: int = 6
+const NORMAL_WAKE_MINUTE: int = 0
+const FAINT_WAKE_HOUR: int = 7
+const FAINT_WAKE_MINUTE: int = 0
+const FAINT_DEADLINE_HOUR: int = 23
 const MINUTES_PER_STEP: int = 10
 const SECONDS_PER_STEP: float = 7.0
 const MINUTES_PER_DAY: int = 1440
+const DAYS_PER_MONTH: int = 30
+const MONTHS_PER_YEAR: int = 12
+const START_DAY: int = 1
+const START_MONTH: int = 1
+const START_YEAR: int = 1
 const INDOOR_PAUSE_SOURCE: String = "indoor"
+
+const MONTH_NAMES: Array[String] = [
+	"Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
+	"Jul", "Agu", "Sep", "Okt", "Nov", "Des",
+]
 
 const PHASE_NAMES: Dictionary = {
 	DayPhase.PAGI: "Pagi",
@@ -38,11 +55,17 @@ const PHASE_NAMES: Dictionary = {
 const CLOCK_HUD_SCENE: PackedScene = preload("res://scenes/clock_hud.tscn")
 
 var _total_minutes: int = START_HOUR * 60 + START_MINUTE
+var _day: int = START_DAY
+var _month: int = START_MONTH
+var _year: int = START_YEAR
 var _current_phase: DayPhase = DayPhase.PAGI
 var _time_mode: TimeMode = TimeMode.OUTDOOR
 var _accumulator: float = 0.0
 var _pause_sources: Dictionary = {}
 var _hud: CanvasLayer = null
+var _midnight_wrapped_in_cycle: bool = false
+var _faint_emitted_for_cycle: bool = false
+var night_cycle_unlocked: bool = false
 
 
 func _ready() -> void:
@@ -77,6 +100,35 @@ func get_total_minutes() -> int:
 
 func get_formatted_time() -> String:
 	return "%02d:%02d" % [get_hour(), get_minute()]
+
+
+func get_day() -> int:
+	return _day
+
+
+func get_month() -> int:
+	return _month
+
+
+func get_year() -> int:
+	return _year
+
+
+func get_month_name(month: int = _month) -> String:
+	var idx: int = clampi(month, 1, MONTHS_PER_YEAR) - 1
+	return MONTH_NAMES[idx]
+
+
+func get_formatted_date() -> String:
+	return "%d %s, Thn %d" % [_day, get_month_name(_month), _year]
+
+
+func set_date(new_day: int, new_month: int, new_year: int) -> void:
+	_day = clampi(new_day, 1, DAYS_PER_MONTH)
+	_month = clampi(new_month, 1, MONTHS_PER_YEAR)
+	_year = maxi(1, new_year)
+	_midnight_wrapped_in_cycle = false
+	date_changed.emit(_day, _month, _year)
 
 
 func get_day_phase() -> DayPhase:
@@ -132,20 +184,71 @@ func advance_minutes(delta_minutes: int) -> void:
 	if delta_minutes <= 0:
 		return
 
+	var prev_hour: int = get_hour()
 	var next_total: int = _total_minutes + delta_minutes
 	var wraps: int = floori(float(next_total) / float(MINUTES_PER_DAY))
 	_total_minutes = next_total % MINUTES_PER_DAY
 
-	var new_phase: DayPhase = compute_phase(get_hour())
+	var current_hour: int = get_hour()
+	var new_phase: DayPhase = compute_phase(current_hour)
 	var phase_changed: bool = new_phase != _current_phase
 	_current_phase = new_phase
+
+	if wraps > 0:
+		_advance_calendar_days(wraps)
+		_faint_emitted_for_cycle = false
+		if current_hour < 5:
+			_midnight_wrapped_in_cycle = true
+		else:
+			_midnight_wrapped_in_cycle = false
+	elif prev_hour < 5 and current_hour >= 5:
+		_midnight_wrapped_in_cycle = false
 
 	for _i in range(wraps):
 		day_wrapped.emit()
 
-	time_changed.emit(get_hour(), get_minute())
+	time_changed.emit(current_hour, get_minute())
 	if phase_changed:
 		day_phase_changed.emit(_current_phase)
+
+	_evaluate_faint_deadline()
+
+
+func advance_to_next_morning(wake_hour: int = NORMAL_WAKE_HOUR, wake_minute: int = NORMAL_WAKE_MINUTE) -> void:
+	if not _midnight_wrapped_in_cycle:
+		_advance_calendar_days(1)
+	_midnight_wrapped_in_cycle = false
+	_faint_emitted_for_cycle = false
+	set_time(wake_hour, wake_minute)
+
+
+func _advance_calendar_days(days_to_add: int) -> void:
+	if days_to_add <= 0:
+		return
+	for _i in range(days_to_add):
+		_day += 1
+		if _day > DAYS_PER_MONTH:
+			_day = 1
+			_month += 1
+			if _month > MONTHS_PER_YEAR:
+				_month = 1
+				_year += 1
+	date_changed.emit(_day, _month, _year)
+
+
+func _evaluate_faint_deadline() -> void:
+	if night_cycle_unlocked:
+		return
+	if is_indoor():
+		return
+	if is_clock_paused():
+		return
+	if _faint_emitted_for_cycle:
+		return
+	if get_hour() < FAINT_DEADLINE_HOUR:
+		return
+	_faint_emitted_for_cycle = true
+	faint_triggered.emit()
 
 
 func set_time(new_hour: int, new_minute: int) -> void:
@@ -153,6 +256,10 @@ func set_time(new_hour: int, new_minute: int) -> void:
 	var clamped_minute: int = clampi(new_minute, 0, 59)
 	_accumulator = 0.0
 	_total_minutes = clamped_hour * 60 + clamped_minute
+	if clamped_hour < FAINT_DEADLINE_HOUR:
+		_faint_emitted_for_cycle = false
+	if clamped_hour >= 5:
+		_midnight_wrapped_in_cycle = false
 
 	var new_phase: DayPhase = compute_phase(clamped_hour)
 	var phase_changed: bool = new_phase != _current_phase
