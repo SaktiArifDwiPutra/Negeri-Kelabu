@@ -3,6 +3,12 @@ extends CanvasLayer
 
 const FADE_OUT_DURATION: float = 0.16
 const FADE_IN_DURATION: float = 0.16
+const SLEEP_FADE_OUT_DURATION: float = 0.28
+const FAINT_FADE_OUT_DURATION: float = 0.45
+const SLEEP_FADE_IN_DURATION: float = 0.28
+const FAINT_TARGET_SCENE: String = "res://scenes/kos_mc_room.tscn"
+const FAINT_SPAWN_MARKER: String = "McRoomSpawn"
+const FAINT_FACING: String = "f"
 
 var _fade_rect: ColorRect
 var _is_transitioning: bool = false
@@ -22,6 +28,7 @@ func _ready() -> void:
 	_fade_rect.color = Color(0.0, 0.0, 0.0, 0.0)
 	_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_fade_rect)
+	GameClock.faint_triggered.connect(_on_faint_triggered)
 
 
 func is_transitioning() -> bool:
@@ -64,8 +71,71 @@ func transition_to(target_scene: String, spawn_marker_name: String = "", facing_
 	await _finish_transition()
 
 
-func _finish_transition() -> void:
-	await _fade_to(0.0, FADE_IN_DURATION)
+func transition_sleep(
+	wake_hour: int,
+	wake_minute: int,
+	target_scene: String,
+	spawn_marker_name: String = "",
+	facing_dir: String = "f",
+	fade_out_duration: float = SLEEP_FADE_OUT_DURATION
+) -> void:
+	if _is_transitioning:
+		return
+	if target_scene.is_empty():
+		push_warning("SceneTransition: sleep target_scene is empty.")
+		return
+
+	_is_transitioning = true
+	GameClock.set_pause_source("scene_transition", true)
+	_fade_rect.mouse_filter = Control.MOUSE_FILTER_STOP
+
+	_capture_player_state()
+	_pending_spawn_marker = spawn_marker_name
+	_pending_facing = facing_dir
+	_has_pending_spawn = true
+
+	await _fade_to(1.0, fade_out_duration)
+
+	GameClock.advance_to_next_morning(wake_hour, wake_minute)
+
+	var current_scene: Node = get_tree().current_scene
+	if current_scene != null and current_scene.scene_file_path == target_scene:
+		apply_pending_spawn(current_scene)
+		var player: Player = current_scene.get_node_or_null("player") as Player
+		if player == null:
+			player = get_tree().get_first_node_in_group("player") as Player
+		if player != null:
+			player.set_physics_process(true)
+	else:
+		var err: Error = get_tree().change_scene_to_file(target_scene)
+		if err != OK:
+			push_error("SceneTransition: failed to load '%s' (error %d)." % [target_scene, err])
+			_clear_pending_spawn()
+			await _finish_transition()
+			return
+
+		await get_tree().scene_changed
+		if _has_pending_spawn and get_tree().current_scene != null:
+			apply_pending_spawn(get_tree().current_scene)
+
+	await _finish_transition(SLEEP_FADE_IN_DURATION)
+
+
+func _on_faint_triggered() -> void:
+	if _is_transitioning:
+		return
+	transition_sleep(
+		GameClock.FAINT_WAKE_HOUR,
+		GameClock.FAINT_WAKE_MINUTE,
+		FAINT_TARGET_SCENE,
+		FAINT_SPAWN_MARKER,
+		FAINT_FACING,
+		FAINT_FADE_OUT_DURATION
+	)
+
+
+func _finish_transition(fade_in_duration: float = FADE_IN_DURATION) -> void:
+	await _fade_to(0.0, fade_in_duration)
 	_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	GameClock.set_pause_source("scene_transition", false)
 	_is_transitioning = false
