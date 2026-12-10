@@ -129,9 +129,9 @@ Work is active gameplay rather than a skip button (`CONFIRMED`).
 
 ## 9. Time & Calendar
 
-- **Daily Cycle (`CONFIRMED`):** Morning, Afternoon, Evening, and Night shifts govern NPC schedules, shop hours, district traffic, and activity availability.
+- **Daily Cycle (`CONFIRMED`):** Five phases (`Pagi` `05:00–10:59`, `Siang` `11:00–14:59`, `Sore` `15:00–18:59`, `Malam` `19:00–22:59`, `Tengah Malam` `23:00–04:59`) govern NPC schedules, shop hours, district traffic, and activity availability, pausing indoors.
 - **Calendar Triggers (`CONFIRMED`):** Drives monthly debt installments, family events, inflation events, NPC events, story beats, and world changes.
-- **Calendar Structure (days/month, months/year, real-time clock speed):** `UNDECIDED`.
+- **Calendar Structure (`CONFIRMED`):** `30` days per month, `12` months per year (`360`-day year using Indonesian abbreviations `Jan–Des`, formatted `"1 Jan, Thn 1"`), advancing `10` in-game minutes per `7.0` real seconds outdoors.
 
 ---
 

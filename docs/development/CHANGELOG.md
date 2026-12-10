@@ -9,6 +9,14 @@ Per [`../DEVELOPMENT_RULESET.md`](../DEVELOPMENT_RULESET.md) §8, historical ent
 
 ## [Unreleased]
 
+### Added / Changed (GOAL 08 — Calendar & Normal Sleep Cycle — `TESTING`)
+- **2026-12-10:** Implemented persistent calendar tracking, HUD date display, manual room bed sleep (`[E] Sleep`), and outdoor `23:00` fainting recovery:
+  - Extended `GameClock` (`scripts/game_clock.gd`) with `30` days/month × `12` months/year calendar tracking (`Jan–Des`, `"1 Jan, Thn 1"`), `date_changed` and `faint_triggered` signals, `00:00` rollover (`day_wrapped`), duplicate-safe `advance_to_next_morning()`, and outdoor-only `23:00` faint gating (`night_cycle_unlocked = false`; indoor scenes immune).
+  - Updated top-right `ClockHud` (`scenes/clock_hud.tscn`, `scripts/clock_hud.gd`) with `DateLabel` above `TimeLabel` and adjusted panel margins (`76×36` px).
+  - Added `SceneTransition.transition_sleep()` (`scripts/scene_transition.gd`) sharing re-entrancy locking, `Inv_UI` close/preservation, `Marker2D` placement, and camera snapping for both in-room manual sleep (`06:00` wake-up) and outdoor `23:00` fainting (`07:00` wake-up at `kos_mc_room.tscn` `McRoomSpawn`).
+  - Added `SleepBed` (`scripts/sleep_bed.gd`, `[E] Sleep`) over the *kasur lipat* in `scenes/kos_mc_room.tscn`, available anytime before `23:00`.
+  - Documented in [`features/GOAL-008-CALENDAR-AND-SLEEP-CYCLE.md`](features/GOAL-008-CALENDAR-AND-SLEEP-CYCLE.md) (`TESTING`).
+
 ### Added / Changed (GOAL 07 — In-Game Clock & Day-Phase System — `VERIFIED` / `COMPLETED`)
 - **2026-12-08:** Implemented persistent in-game clock, five Indonesian day phases, reusable indoor/outdoor time control, top-right HUD, and outdoor atmospheric tinting:
   - Added approved `GameClock` autoload (`scripts/game_clock.gd`, registered in `project.godot`) starting at `06:00` and advancing `10` in-game minutes every `7.0` real seconds across five day phases: `Pagi` (`05:00–10:59`), `Siang` (`11:00–14:59`), `Sore` (`15:00–18:59`), `Malam` (`19:00–22:59`), and `Tengah Malam` / Midnight (`23:00–04:59`).

@@ -269,25 +269,25 @@ flowchart TD
 ---
 
 ### GOAL 08 — Calendar & Normal Sleep Cycle
-**Status:** NOT STARTED
+**Status:** TESTING *(Implemented 2026-12-10; awaiting owner review & commit)*
 **Feature Condition:** BUILD
 **Objective:** Track calendar dates and implement the normal daytime sleep cycle (<23:00 bedtime rule and >23:00 fainting fallback).
-**Current Condition:** No calendar dates, sleep trigger, or fainting behavior exist.
+**Current Condition:** Persistent `30 days/month × 12 months/year` calendar, `ClockHud` date display (`"1 Jan, Thn 1"`), MC *kasur lipat* bed `Interactable` (`[E] Sleep`), and outdoor `23:00` fainting recovery implemented and tested in Godot 4.7.
 **Scope:**
-- Calendar date tracking (day, month, year) inside `GameClock`.
-- Bed `Interactable` in *kontrakan*: sleeping before `23:00` advances to next morning.
-- Fainting trigger if MC stays awake past `23:00` without Night Cycle access, returning MC to *kontrakan* next morning.
-**Out of Scope:** Hospital night-cycle service and `23:00–05:00` night mode (GOAL 24), survival stat recovery (GOAL 09).
-**Dependencies:** GOAL 06, GOAL 07 (requires confirmed calendar scale).
+- Calendar date tracking (`day`, `month`, `year`) inside `GameClock` (`30` days/month, `12` months/year, Indonesian month names `Jan–Des`, `"%d %s, Thn %d"` HUD format).
+- Bed `Interactable` (`SleepBed`) in MC's *kos-kosan* room (`kos_mc_room.tscn`): sleeping anytime before `23:00` advances to `06:00` the next morning.
+- Outdoor-only fainting trigger when reaching `23:00` without Night Cycle access, returning MC to `kos_mc_room.tscn` (`McRoomSpawn`) at `07:00` the next morning.
+**Out of Scope:** Hospital night-cycle service and `23:00–05:00` night mode (GOAL 24), survival stat recovery (GOAL 09), monthly rent/debt triggers.
+**Dependencies:** GOAL 06, GOAL 07.
 **Implementation Tasks:**
-1. Confirm days/month scale with owner (`UNDECIDED`).
-2. Wire bed `Interactable` + `23:00` deadline signal in `GameClock`.
-3. Add fade-out/wake-up transition placing MC in *kontrakan* next morning.
+1. Confirmed owner decisions: `30` days/month × `12` months/year, `"1 Jan, Thn 1"` display format, `06:00` manual wake-up / `07:00` faint wake-up, manual sleep allowed anytime before `23:00`.
+2. Added calendar state/signals, duplicate-free `advance_to_next_morning()`, and outdoor-only `23:00` `faint_triggered` deadline to [`scripts/game_clock.gd`](../../scripts/game_clock.gd) plus `DateLabel` to [`scenes/clock_hud.tscn`](../../scenes/clock_hud.tscn) / [`scripts/clock_hud.gd`](../../scripts/clock_hud.gd).
+3. Added `SceneTransition.transition_sleep()` ([`scripts/scene_transition.gd`](../../scripts/scene_transition.gd)) and `SleepBed` ([`scripts/sleep_bed.gd`](../../scripts/sleep_bed.gd)) in [`scenes/kos_mc_room.tscn`](../../scenes/kos_mc_room.tscn).
 **Acceptance Criteria:**
-- Sleeping before `23:00` increments the calendar day cleanly.
-- Passing `23:00` automatically faints MC and starts the next day on the normal cycle.
-**Testing Requirements:** Fast-clock test for manual bed sleep (<23:00) and forced >23:00 fainting in Godot 4.7.
-**Deliverables:** Calendar extension, bed sleep & fainting flow, feature doc, `CHANGELOG.md`.
+- Sleeping before `23:00` increments the calendar day cleanly without double-counting across midnight.
+- Passing `23:00` outdoors automatically faints MC and starts the next day (`07:00`) on the normal cycle inside MC's room while indoor scenes remain immune.
+**Testing Requirements:** Fast-clock calendar rollovers, manual bed sleep (<23:00), outdoor `23:00` fainting, re-entrancy guard, and indoor immunity verified in Godot 4.7 (`mode: "editor"`).
+**Deliverables:** [`scripts/game_clock.gd`](../../scripts/game_clock.gd), [`scripts/clock_hud.gd`](../../scripts/clock_hud.gd), [`scenes/clock_hud.tscn`](../../scenes/clock_hud.tscn), [`scripts/scene_transition.gd`](../../scripts/scene_transition.gd), [`scripts/sleep_bed.gd`](../../scripts/sleep_bed.gd), [`scenes/kos_mc_room.tscn`](../../scenes/kos_mc_room.tscn), [`GOAL-008-CALENDAR-AND-SLEEP-CYCLE.md`](../development/features/GOAL-008-CALENDAR-AND-SLEEP-CYCLE.md), `CHANGELOG.md`.
 **Estimated Complexity:** MEDIUM
 
 ---
