@@ -338,26 +338,21 @@ flowchart TD
 
 ---
 
-### GOAL 11 — Food Consumption & Automatic Breakfast
-**Status:** NOT STARTED
+### GOAL 11 — Food Consumption (Fridge & Auto-Breakfast deferred)
+**Status:** VERIFIED / COMPLETED *(Approved by project owner on 2026-12-11)*
 **Feature Condition:** BUILD
-**Objective:** Allow the MC to eat food items from inventory and use *kontrakan* fridge storage for automatic morning breakfast.
-**Current Condition:** No consumable item effects or fridge storage exist.
+**Objective:** Allow the MC to eat food items from the backpack. Fridge storage and automatic breakfast are deferred to the Kontrakan housing goal (owner decision; the starting Kos room has no fridge).
+**Current Condition:** `ItemData.hunger_restore` / `stamina_restore`, `GameState.consume_food_at_slot()`, and an Eat button + `E`/`Enter` hotkey in `InvUI` are implemented; only the apple (+15 HNG, +5 STM) is edible. See [`GOAL-011-FOOD-CONSUMPTION.md`](../development/features/GOAL-011-FOOD-CONSUMPTION.md).
 **Scope:**
-- Food metadata on `ItemData` (`hunger_restore`, `stamina_restore`, `is_instant_breakfast`).
-- Use/Eat action in `InvUI` consuming 1 item and updating Hunger/Stamina.
-- Fridge `Interactable` in *kontrakan* storing instant food slots; day-start hook automatically consumes 1 stocked instant food if present.
-**Out of Scope:** Spouse-prepared breakfast after marriage (GOAL 31), cooking system.
-**Dependencies:** GOAL 06, GOAL 09, GOAL 10.
-**Implementation Tasks:**
-1. Add food consume action in `InvUI` updating `GameState` survival stats.
-2. Add fridge storage UI/transfer and morning rollover auto-consume check.
+- Food metadata on `ItemData` (`hunger_restore`, `stamina_restore`).
+- Use/Eat action in `InvUI` consuming 1 item and updating Hunger/Stamina; blocked with "Already Full!" when nothing would be restored.
+**Out of Scope:** Fridge storage and automatic breakfast (moved to Kontrakan goal), spouse breakfast (GOAL 31), cooking system.
+**Dependencies:** GOAL 09, GOAL 10.
 **Acceptance Criteria:**
-- Eating food restores expected Hunger/Stamina and removes 1 unit.
-- Sleeping with instant food in the fridge triggers automatic breakfast on wake-up.
-**Testing Requirements:** Test manual eating, empty-fridge wake-up, and stocked-fridge morning auto-eat in Godot 4.7.
-**Deliverables:** Food consumption + fridge auto-breakfast logic, feature doc, `CHANGELOG.md`.
-**Estimated Complexity:** MEDIUM
+- Eating food restores the configured Hunger/Stamina and removes 1 unit; eating at full stats is blocked without consuming.
+**Testing Requirements:** Manual eating via button and hotkey, full-stats guard, non-food item, and starvation-drain stop verified in Godot 4.7.
+**Deliverables:** Food consumption logic, feature doc, `CHANGELOG.md`.
+**Estimated Complexity:** SMALL
 
 ---
 
