@@ -1,0 +1,185 @@
+[gd_scene format=3 uid="uid://b1dxi025kaspa"]
+
+[ext_resource type="Script" uid="uid://c3xynsijkvitk" path="res://scripts/clinic_doctor_ui.gd" id="1_fxq4a"]
+[ext_resource type="Texture2D" uid="uid://cn6irpstbfu71" path="res://arts/inventory_art/inventory-background (1).png" id="2_muln8"]
+
+[node name="ClinicDoctorUI" type="Control" unique_id=1611837445]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("1_fxq4a")
+
+[node name="ClinicRoot" type="Control" parent="." unique_id=1704395667]
+visible = false
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Panel" type="NinePatchRect" parent="ClinicRoot" unique_id=349794903]
+layout_mode = 0
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -88.0
+offset_top = -54.0
+offset_right = 88.0
+offset_bottom = 68.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+texture = ExtResource("2_muln8")
+patch_margin_left = 6
+patch_margin_top = 6
+patch_margin_right = 6
+patch_margin_bottom = 6
+
+[node name="HeaderRow" type="HBoxContainer" parent="ClinicRoot/Panel" unique_id=38335640]
+layout_mode = 0
+anchor_right = 1.0
+offset_left = 8.0
+offset_top = 6.0
+offset_right = -8.0
+offset_bottom = 19.0
+theme_override_constants/separation = 4
+
+[node name="TitleLabel" type="Label" parent="ClinicRoot/Panel/HeaderRow" unique_id=786823692]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.12, 0.14, 0.16, 1)
+theme_override_font_sizes/font_size = 7
+text = "Clinic Kelabu"
+
+[node name="BalanceLabel" type="Label" parent="ClinicRoot/Panel/HeaderRow" unique_id=329540571]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.14, 0.2, 0.12, 1)
+theme_override_font_sizes/font_size = 7
+text = "150 RCH"
+horizontal_alignment = 2
+
+[node name="CloseButton" type="Button" parent="ClinicRoot/Panel/HeaderRow" unique_id=1076557024]
+custom_minimum_size = Vector2(14, 11)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+theme_override_font_sizes/font_size = 6
+text = "X"
+
+[node name="BodyVBox" type="VBoxContainer" parent="ClinicRoot/Panel" unique_id=1323871586]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = 21.0
+offset_right = -8.0
+offset_bottom = -22.0
+theme_override_constants/separation = 4
+
+[node name="HealCard" type="ColorRect" parent="ClinicRoot/Panel/BodyVBox" unique_id=947038605]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+size_flags_horizontal = 3
+color = Color(0.92, 0.88, 0.82, 0.92)
+
+[node name="HealRow" type="HBoxContainer" parent="ClinicRoot/Panel/BodyVBox/HealCard" unique_id=378818006]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 5.0
+offset_top = 3.0
+offset_right = -5.0
+offset_bottom = -3.0
+theme_override_constants/separation = 4
+
+[node name="HealInfoVBox" type="VBoxContainer" parent="ClinicRoot/Panel/BodyVBox/HealCard/HealRow" unique_id=823784222]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 1
+
+[node name="HealthLabel" type="Label" parent="ClinicRoot/Panel/BodyVBox/HealCard/HealRow/HealInfoVBox" unique_id=1106602989]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.12, 0.14, 0.16, 1)
+theme_override_font_sizes/font_size = 6
+text = "HP: 100 / 100"
+
+[node name="HealCostLabel" type="Label" parent="ClinicRoot/Panel/BodyVBox/HealCard/HealRow/HealInfoVBox" unique_id=18383558]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.14, 0.42, 0.22, 1)
+theme_override_font_sizes/font_size = 6
+text = "Treatment: Not needed (Full)"
+
+[node name="TreatButton" type="Button" parent="ClinicRoot/Panel/BodyVBox/HealCard/HealRow" unique_id=1110119825]
+custom_minimum_size = Vector2(46, 16)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+theme_override_font_sizes/font_size = 6
+text = "Treat"
+
+[node name="DebtCard" type="ColorRect" parent="ClinicRoot/Panel/BodyVBox" unique_id=1747183388]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+color = Color(0.92, 0.88, 0.82, 0.92)
+
+[node name="DebtVBox" type="VBoxContainer" parent="ClinicRoot/Panel/BodyVBox/DebtCard" unique_id=641427439]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 5.0
+offset_top = 3.0
+offset_right = -5.0
+offset_bottom = -3.0
+theme_override_constants/separation = 2
+
+[node name="DebtTopRow" type="HBoxContainer" parent="ClinicRoot/Panel/BodyVBox/DebtCard/DebtVBox" unique_id=184458996]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="DebtAmountLabel" type="Label" parent="ClinicRoot/Panel/BodyVBox/DebtCard/DebtVBox/DebtTopRow" unique_id=2098480918]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.14, 0.42, 0.22, 1)
+theme_override_font_sizes/font_size = 6
+text = "Medical Debt: 0 RCH"
+
+[node name="PayDebtButton" type="Button" parent="ClinicRoot/Panel/BodyVBox/DebtCard/DebtVBox/DebtTopRow" unique_id=1047176941]
+custom_minimum_size = Vector2(50, 15)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 6
+text = "Paid"
+
+[node name="DebtStatusLabel" type="Label" parent="ClinicRoot/Panel/BodyVBox/DebtCard/DebtVBox" unique_id=549059095]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.28, 0.3, 0.34, 1)
+theme_override_font_sizes/font_size = 5
+text = "Status: Clear (No unpaid medical bills)"
+
+[node name="StatusBar" type="ColorRect" parent="ClinicRoot/Panel" unique_id=373612733]
+layout_mode = 0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = -20.0
+offset_right = -8.0
+offset_bottom = -6.0
+mouse_filter = 2
+color = Color(0.84, 0.8, 0.74, 0.92)
+
+[node name="StatusLabel" type="Label" parent="ClinicRoot/Panel/StatusBar" unique_id=546160254]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 4.0
+offset_top = 1.0
+offset_right = -4.0
+offset_bottom = -1.0
+theme_override_colors/font_color = Color(0.12, 0.14, 0.16, 1)
+theme_override_font_sizes/font_size = 6
+text = "Select Treat or settle medical bills."
+vertical_alignment = 1

@@ -48,7 +48,7 @@ func open_shop(stock_items: Array, shop_title: String = "Warung Kelabu") -> bool
 		return false
 	if SceneTransition.is_transitioning():
 		return false
-	if GameState.is_inventory_open() or get_tree().paused:
+	if GameState.is_modal_open() or get_tree().paused:
 		return false
 
 	_owns_tree_pause = true
