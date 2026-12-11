@@ -41,9 +41,8 @@
 [ext_resource type="Texture2D" uid="uid://dgiq6735xuqbx" path="res://arts/characters/NPC/animations/Walk/east/frame_003.png" id="39_8f1cb"]
 [ext_resource type="Texture2D" uid="uid://bx4die681t2dd" path="res://arts/characters/NPC/animations/Walk/east/frame_004.png" id="40_vdulj"]
 [ext_resource type="Texture2D" uid="uid://rvjr8a1erjix" path="res://arts/characters/NPC/animations/Walk/east/frame_005.png" id="41_vau08"]
-[ext_resource type="PackedScene" uid="uid://cydr1trtiupdu" path="res://inventory/inv_ui.tscn" id="42_giy8y"]
 [ext_resource type="Script" uid="uid://dt0i1ufqx4568" path="res://scripts/player_camera.gd" id="43_fdfoy"]
-[ext_resource type="Script" path="res://scripts/interaction_detector.gd" id="44_g5jhy"]
+[ext_resource type="Script" uid="uid://dci2h0y8r6f1x" path="res://scripts/interaction_detector.gd" id="44_g5jhy"]
 [ext_resource type="Texture2D" uid="uid://oc2hsh442qgs" path="res://arts/dialogue_box.png" id="45_holxr"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_rwgxs"]
@@ -250,20 +249,6 @@ position = Vector2(0, -8)
 scale = Vector2(0.5, 0.5)
 sprite_frames = SubResource("SpriteFrames_0eght")
 animation = &"idle b"
-
-[node name="Inv_UI" parent="." unique_id=1018940463 instance=ExtResource("42_giy8y")]
-anchors_preset = 11
-anchor_left = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -43.0
-offset_top = -91.0
-offset_right = 43.0
-offset_bottom = -25.0
-grow_horizontal = 0
-grow_vertical = 2
-size_flags_horizontal = 6
-size_flags_vertical = 6
 
 [node name="Camera2D" type="Camera2D" parent="." unique_id=2127304810]
 process_callback = 0

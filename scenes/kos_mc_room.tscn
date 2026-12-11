@@ -4,8 +4,7 @@
 [ext_resource type="TileSet" uid="uid://cyy73vbtdoigi" path="res://resources/tilesets/kos_mc_room_tileset.tres" id="2_wfqnj"]
 [ext_resource type="Script" uid="uid://cq2efib55gl5v" path="res://scripts/door_portal.gd" id="3_3qx4n"]
 [ext_resource type="PackedScene" uid="uid://1crgcbl52nqg" path="res://scenes/player.tscn" id="4_vgxks"]
-[ext_resource type="Script" path="res://scripts/sleep_bed.gd" id="4_wfqnj"]
-[ext_resource type="Resource" uid="uid://ctfvq3qv61h6a" path="res://inventory/playerinv.tres" id="5_1tc2x"]
+[ext_resource type="Script" uid="uid://bg6fowvqqegaq" path="res://scripts/sleep_bed.gd" id="4_wfqnj"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_nqsug"]
 size = Vector2(18, 26)
@@ -74,4 +73,3 @@ shape = SubResource("RectangleShape2D_3qx4n")
 
 [node name="player" parent="." unique_id=653555487 instance=ExtResource("4_vgxks")]
 position = Vector2(104, 144)
-inv = ExtResource("5_1tc2x")

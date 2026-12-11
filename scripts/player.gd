@@ -2,7 +2,6 @@ class_name Player
 extends CharacterBody2D
 
 @export var move_speed: float = 100.0
-@export var inv: Inv
 
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 

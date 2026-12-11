@@ -4,8 +4,7 @@
 [ext_resource type="TileSet" uid="uid://bi7lysyrixvcb" path="res://resources/tilesets/kos_courtyard_tileset.tres" id="2_5gxsb"]
 [ext_resource type="Script" uid="uid://cq2efib55gl5v" path="res://scripts/door_portal.gd" id="3_lov1b"]
 [ext_resource type="PackedScene" uid="uid://1crgcbl52nqg" path="res://scenes/player.tscn" id="4_0mcve"]
-[ext_resource type="Resource" uid="uid://ctfvq3qv61h6a" path="res://inventory/playerinv.tres" id="5_vl4ow"]
-[ext_resource type="Script" path="res://scripts/day_phase_lighting.gd" id="6_5gxsb"]
+[ext_resource type="Script" uid="uid://dxc0jls6acl45" path="res://scripts/day_phase_lighting.gd" id="6_5gxsb"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_l6fvs"]
 size = Vector2(56, 20)
@@ -86,7 +85,6 @@ shape = SubResource("RectangleShape2D_5gxsb")
 
 [node name="player" parent="." unique_id=653555487 instance=ExtResource("4_0mcve")]
 position = Vector2(128, 520)
-inv = ExtResource("5_vl4ow")
 
 [node name="DayPhaseLighting" type="CanvasModulate" parent="." unique_id=367658695]
 script = ExtResource("6_5gxsb")

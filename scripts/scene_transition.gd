@@ -11,7 +11,6 @@ var _is_transitioning: bool = false
 var _has_pending_spawn: bool = false
 var _pending_spawn_marker: String = ""
 var _pending_facing: String = ""
-var _preserved_inv: Inv = null
 
 
 func _ready() -> void:
@@ -175,15 +174,7 @@ func apply_pending_spawn(scene_root: Node) -> void:
 	if player == null:
 		return
 
-	if _preserved_inv != null:
-		player.inv = _preserved_inv
-
-	var inv_ui: Node = player.get_node_or_null("Inv_UI")
-	if inv_ui != null:
-		if inv_ui.has_method("update_slots"):
-			inv_ui.update_slots()
-		if inv_ui.has_method("close"):
-			inv_ui.close()
+	GameState.close_inventory()
 
 	if not marker_name.is_empty():
 		var marker: Marker2D = scene_root.find_child(marker_name, true, false) as Marker2D
@@ -206,12 +197,7 @@ func _capture_player_state() -> void:
 	if player == null:
 		return
 
-	if player.inv != null:
-		_preserved_inv = player.inv
-
-	var inv_ui: Node = player.get_node_or_null("Inv_UI")
-	if inv_ui != null and inv_ui.has_method("close"):
-		inv_ui.close()
+	GameState.close_inventory()
 
 	player.velocity = Vector2.ZERO
 	player.set_physics_process(false)
