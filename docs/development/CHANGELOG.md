@@ -9,7 +9,7 @@ Per [`../DEVELOPMENT_RULESET.md`](../DEVELOPMENT_RULESET.md) §8, historical ent
 
 ## [Unreleased]
 
-### Added / Changed (GOAL 10 — Backpack Inventory & Item Stacking — `TESTING`)
+### Added / Changed (GOAL 10 — Backpack Inventory & Item Stacking — `VERIFIED` / `COMPLETED`)
 - **2026-12-11:** Refactored prototype backpack inventory onto `GameState`, `ItemData`, and centered HUD `CanvasLayer` UI:
   - Created `ItemData` resource (`inventory/item_data.gd`) supporting `id`, `display_name`, `icon`, `category` (`FOOD`, `GIFT`, `CLOTHING`, `KEY`, `MATERIAL`), `stackable`, `max_stack = 10`, and `description`, migrating `inventory/items/apple.tres` and `inventory/items/wood.tres`.
   - Extended `GameState` (`scripts/game_state.gd`) with `12`-slot backpack storage (`max_stack = 10` stack merging, separate `qty = 1` slot isolation for non-stackable items), `add_item()`, `collect_item()`, atomic `remove_item()`, `has_item()`, `get_item_count()`, `clear_inventory()`, and `pickup_feedback` signals.
