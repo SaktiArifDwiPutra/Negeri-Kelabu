@@ -10,6 +10,7 @@ signal inventory_changed()
 signal item_added(item: ItemData, amount: int)
 signal item_removed(item: ItemData, amount: int)
 signal pickup_feedback(message: String, is_warning: bool)
+signal money_changed(new_amount: int)
 
 enum RecoveryReason {
 	NORMAL_SLEEP,
@@ -37,10 +38,18 @@ const DEFAULT_RECOVERY_FACING: String = "f"
 
 const SURVIVAL_HUD_PATH: String = "res://scenes/survival_hud.tscn"
 const INV_UI_PATH: String = "res://inventory/inv_ui.tscn"
+const WARUNG_SHOP_UI_PATH: String = "res://scenes/warung_shop_ui.tscn"
 const INVENTORY_SIZE: int = 12
+const STARTING_MONEY: int = 150
+const CURRENCY_NAME: String = "Receh"
+const CURRENCY_SYMBOL: String = "RCH"
 const ITEM_RESOURCE_PATHS: Array[String] = [
 	"res://inventory/items/apple.tres",
 	"res://inventory/items/wood.tres",
+	"res://inventory/items/air_mineral.tres",
+	"res://inventory/items/kopi_hitam.tres",
+	"res://inventory/items/mie_instan.tres",
+	"res://inventory/items/nasi_bungkus.tres",
 ]
 
 var max_health: float = DEFAULT_MAX_STAT
@@ -56,6 +65,9 @@ var _pause_sources: Dictionary = {}
 var _hud: CanvasLayer = null
 var _inv_hud_layer: CanvasLayer = null
 var _inv_ui: Control = null
+var _shop_hud_layer: CanvasLayer = null
+var _shop_ui: Control = null
+var _money: int = STARTING_MONEY
 var _health_recovery_pending: bool = false
 var _suppress_depletion_signal: bool = false
 var _inventory_slots: Array[Dictionary] = []
@@ -111,6 +123,7 @@ func _ready() -> void:
 	_load_item_catalog()
 	_mount_hud()
 	_mount_inv_ui()
+	_mount_shop_ui()
 
 
 func _process(delta: float) -> void:
@@ -548,6 +561,93 @@ func clear_inventory() -> void:
 		inventory_changed.emit()
 
 
+func get_money() -> int:
+	return _money
+
+
+func get_formatted_money() -> String:
+	return "%d %s" % [_money, CURRENCY_SYMBOL]
+
+
+func can_afford(amount: int) -> bool:
+	return amount >= 0 and _money >= amount
+
+
+func spend(amount: int) -> bool:
+	if amount < 0 or _money < amount:
+		return false
+	if amount == 0:
+		return true
+	_money -= amount
+	money_changed.emit(_money)
+	return true
+
+
+func earn(amount: int) -> int:
+	if amount <= 0:
+		return _money
+	_money += amount
+	money_changed.emit(_money)
+	return _money
+
+
+func set_money(amount: int) -> void:
+	var clamped: int = maxi(0, amount)
+	var changed: bool = clamped != _money
+	_money = clamped
+	if changed:
+		money_changed.emit(_money)
+
+
+func reset_wallet() -> void:
+	set_money(STARTING_MONEY)
+
+
+func can_add_item(item_or_id: Variant, amount: int = 1) -> bool:
+	if amount <= 0:
+		return true
+	var item: ItemData = resolve_item(item_or_id)
+	if item == null or item.id.is_empty():
+		return false
+
+	var max_stack: int = item.get_effective_max_stack()
+	var capacity: int = 0
+	for slot: Dictionary in _inventory_slots:
+		if slot.is_empty():
+			capacity += max_stack
+		elif item.stackable and max_stack > 1:
+			var slot_item: ItemData = slot.get("item", null) as ItemData
+			if slot_item != null and slot_item.id == item.id:
+				capacity += maxi(0, max_stack - int(slot.get("quantity", 0)))
+		if capacity >= amount:
+			return true
+	return false
+
+
+func purchase_item(item_or_id: Variant, quantity: int = 1) -> Dictionary:
+	if quantity <= 0:
+		return {"purchased": false, "reason": "invalid_quantity", "cost": 0}
+	var item: ItemData = resolve_item(item_or_id)
+	if item == null or item.id.is_empty():
+		return {"purchased": false, "reason": "invalid_item", "cost": 0}
+	if item.buy_price <= 0:
+		return {"purchased": false, "reason": "not_for_sale", "cost": 0}
+
+	var total_cost: int = item.buy_price * quantity
+	if not can_afford(total_cost):
+		pickup_feedback.emit("Not enough %s!" % CURRENCY_SYMBOL, true)
+		return {"purchased": false, "reason": "insufficient_funds", "cost": total_cost}
+	if not can_add_item(item, quantity):
+		pickup_feedback.emit("Backpack Full!", true)
+		return {"purchased": false, "reason": "backpack_full", "cost": total_cost}
+
+	spend(total_cost)
+	add_item(item, quantity)
+	var item_label: String = item.display_name if not item.display_name.is_empty() else String(item.id)
+	pickup_feedback.emit("Bought %d %s (-%d %s)" % [quantity, item_label, total_cost, CURRENCY_SYMBOL], false)
+	return {"purchased": true, "reason": "ok", "cost": total_cost}
+
+
 func is_inventory_open() -> bool:
 	return _inv_ui != null and is_instance_valid(_inv_ui) and bool(_inv_ui.get("is_open"))
 
@@ -555,6 +655,32 @@ func is_inventory_open() -> bool:
 func close_inventory() -> void:
 	if _inv_ui != null and is_instance_valid(_inv_ui) and _inv_ui.has_method("close"):
 		_inv_ui.close()
+
+
+func open_shop(stock_items: Array, shop_title: String = "Warung Kelabu") -> bool:
+	if _shop_ui == null or not is_instance_valid(_shop_ui):
+		return false
+	if _shop_ui.has_method("open_shop"):
+		return bool(_shop_ui.open_shop(stock_items, shop_title))
+	return false
+
+
+func is_shop_open() -> bool:
+	return _shop_ui != null and is_instance_valid(_shop_ui) and bool(_shop_ui.get("is_open"))
+
+
+func close_shop() -> void:
+	if _shop_ui != null and is_instance_valid(_shop_ui) and _shop_ui.has_method("close"):
+		_shop_ui.close()
+
+
+func is_modal_open() -> bool:
+	return is_inventory_open() or is_shop_open()
+
+
+func close_all_modals() -> void:
+	close_inventory()
+	close_shop()
 
 
 func _init_inventory_slots() -> void:
@@ -590,3 +716,23 @@ func _mount_inv_ui() -> void:
 	_inv_ui = ui
 	_inv_hud_layer.add_child(_inv_ui)
 	add_child(_inv_hud_layer)
+
+
+func _mount_shop_ui() -> void:
+	if _shop_ui != null and is_instance_valid(_shop_ui):
+		return
+	if not ResourceLoader.exists(WARUNG_SHOP_UI_PATH):
+		return
+	var packed: PackedScene = load(WARUNG_SHOP_UI_PATH) as PackedScene
+	if packed == null:
+		return
+	var ui: Control = packed.instantiate() as Control
+	if ui == null:
+		return
+	_shop_hud_layer = CanvasLayer.new()
+	_shop_hud_layer.name = "WarungShopHud"
+	_shop_hud_layer.layer = 3
+	_shop_hud_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	_shop_ui = ui
+	_shop_hud_layer.add_child(_shop_ui)
+	add_child(_shop_hud_layer)

@@ -174,7 +174,7 @@ func apply_pending_spawn(scene_root: Node) -> void:
 	if player == null:
 		return
 
-	GameState.close_inventory()
+	GameState.close_all_modals()
 
 	if not marker_name.is_empty():
 		var marker: Marker2D = scene_root.find_child(marker_name, true, false) as Marker2D
@@ -197,7 +197,7 @@ func _capture_player_state() -> void:
 	if player == null:
 		return
 
-	GameState.close_inventory()
+	GameState.close_all_modals()
 
 	player.velocity = Vector2.ZERO
 	player.set_physics_process(false)

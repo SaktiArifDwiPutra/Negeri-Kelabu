@@ -73,8 +73,8 @@ func open() -> void:
 		return
 	if SceneTransition.is_transitioning():
 		return
-	# Never stack over active NPC dialogue or another SceneTree pause owner.
-	if get_tree().paused:
+	# Never stack over active NPC dialogue, WarungShopUI, or another SceneTree pause owner.
+	if get_tree().paused or GameState.is_shop_open():
 		return
 
 	_owns_tree_pause = true

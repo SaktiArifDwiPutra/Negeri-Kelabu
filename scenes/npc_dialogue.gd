@@ -14,7 +14,12 @@ func _ready() -> void:
 
 
 func _can_start_dialogue() -> bool:
-	return _dialogue != null and not bool(_dialogue.get("d_active"))
+	return (
+		_dialogue != null
+		and not bool(_dialogue.get("d_active"))
+		and not GameState.is_modal_open()
+		and not get_tree().paused
+	)
 
 
 func _on_interacted(_actor: Node2D) -> void:
