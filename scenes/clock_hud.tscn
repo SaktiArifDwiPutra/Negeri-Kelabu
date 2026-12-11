@@ -55,3 +55,33 @@ theme_override_colors/font_color = Color(0.22, 0.25, 0.28, 1)
 theme_override_font_sizes/font_size = 7
 text = "Pagi"
 horizontal_alignment = 1
+
+[node name="WalletPanel" type="NinePatchRect" parent="." unique_id=1051309163]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -82.0
+offset_top = 44.0
+offset_right = -6.0
+offset_bottom = 60.0
+grow_horizontal = 0
+texture = ExtResource("2_d7rib")
+region_rect = Rect2(0, 0, 32, 32)
+patch_margin_left = 4
+patch_margin_top = 4
+patch_margin_right = 4
+patch_margin_bottom = 4
+
+[node name="WalletLabel" type="Label" parent="WalletPanel" unique_id=1460762807]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 4.0
+offset_top = 1.0
+offset_right = -4.0
+offset_bottom = -1.0
+theme_override_colors/font_color = Color(0.14, 0.16, 0.12, 1)
+theme_override_font_sizes/font_size = 7
+text = "150 RCH"
+horizontal_alignment = 1
+vertical_alignment = 1

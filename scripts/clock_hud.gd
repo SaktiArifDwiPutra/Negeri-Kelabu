@@ -5,6 +5,7 @@ extends CanvasLayer
 @onready var _date_label: Label = $Panel/VBoxContainer/DateLabel
 @onready var _time_label: Label = $Panel/VBoxContainer/TimeLabel
 @onready var _phase_label: Label = $Panel/VBoxContainer/PhaseLabel
+@onready var _wallet_label: Label = $WalletPanel/WalletLabel
 
 
 func _ready() -> void:
@@ -12,6 +13,7 @@ func _ready() -> void:
 	GameClock.time_changed.connect(_on_time_changed)
 	GameClock.day_phase_changed.connect(_on_day_phase_changed)
 	GameClock.date_changed.connect(_on_date_changed)
+	GameState.money_changed.connect(_on_money_changed)
 	_refresh_display()
 
 
@@ -27,6 +29,10 @@ func _on_date_changed(_day: int, _month: int, _year: int) -> void:
 	_refresh_display()
 
 
+func _on_money_changed(_new_amount: int) -> void:
+	_refresh_display()
+
+
 func _refresh_display() -> void:
 	if _date_label != null:
 		_date_label.text = GameClock.get_formatted_date()
@@ -34,4 +40,6 @@ func _refresh_display() -> void:
 		_time_label.text = GameClock.get_formatted_time()
 	if _phase_label != null:
 		_phase_label.text = GameClock.get_day_phase_name()
+	if _wallet_label != null:
+		_wallet_label.text = GameState.get_formatted_money()
 
