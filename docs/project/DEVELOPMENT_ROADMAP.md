@@ -269,7 +269,7 @@ flowchart TD
 ---
 
 ### GOAL 08 — Calendar & Normal Sleep Cycle
-**Status:** TESTING *(Implemented 2026-12-10; awaiting owner review & commit)*
+**Status:** VERIFIED / COMPLETED *(Approved by project owner on 2026-12-11)*
 **Feature Condition:** BUILD
 **Objective:** Track calendar dates and implement the normal daytime sleep cycle (<23:00 bedtime rule and >23:00 fainting fallback).
 **Current Condition:** Persistent `30 days/month × 12 months/year` calendar, `ClockHud` date display (`"1 Jan, Thn 1"`), MC *kasur lipat* bed `Interactable` (`[E] Sleep`), and outdoor `23:00` fainting recovery implemented and tested in Godot 4.7.

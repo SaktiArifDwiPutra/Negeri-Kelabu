@@ -9,7 +9,7 @@ Per [`../DEVELOPMENT_RULESET.md`](../DEVELOPMENT_RULESET.md) §8, historical ent
 
 ## [Unreleased]
 
-### Added / Changed (GOAL 08 — Calendar & Normal Sleep Cycle — `TESTING`)
+### Added / Changed (GOAL 08 — Calendar & Normal Sleep Cycle — `VERIFIED` / `COMPLETED`)
 - **2026-12-10:** Implemented persistent calendar tracking, HUD date display, manual room bed sleep (`[E] Sleep`), and outdoor `23:00` fainting recovery:
   - Extended `GameClock` (`scripts/game_clock.gd`) with `30` days/month × `12` months/year calendar tracking (`Jan–Des`, `"1 Jan, Thn 1"`), `date_changed` and `faint_triggered` signals, `00:00` rollover (`day_wrapped`), duplicate-safe `advance_to_next_morning()`, and outdoor-only `23:00` faint gating (`night_cycle_unlocked = false`; indoor scenes immune).
   - Updated top-right `ClockHud` (`scenes/clock_hud.tscn`, `scripts/clock_hud.gd`) with `DateLabel` above `TimeLabel` and adjusted panel margins (`76×36` px).

@@ -1,7 +1,7 @@
 # GOAL-008 — Calendar & Normal Sleep Cycle
 
 **Goal ID:** `GOAL 08`  
-**Completion Status:** `TESTING` (Pending owner review before marking `VERIFIED` and committing)  
+**Completion Status:** `VERIFIED` / `COMPLETED` (Approved by project owner on 2026-12-11)  
 **Feature Condition:** `BUILD`
 
 ---
