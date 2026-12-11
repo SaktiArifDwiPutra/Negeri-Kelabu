@@ -21,6 +21,7 @@ const DEFAULT_MAX_STACK: int = 10
 @export var retain_in_world_if_inventory_full: bool = false
 @export var hunger_restore: float = 0.0
 @export var stamina_restore: float = 0.0
+@export_range(0, 999999, 1) var buy_price: int = 0
 @export_multiline var description: String = ""
 
 
