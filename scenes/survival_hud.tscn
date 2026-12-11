@@ -1,0 +1,137 @@
+[gd_scene format=3 uid="uid://bmgugjhiq5mnu"]
+
+[ext_resource type="Script" uid="uid://dfi4k5wk1hmlq" path="res://scripts/survival_hud.gd" id="1_y8q6h"]
+[ext_resource type="Texture2D" uid="uid://oc2hsh442qgs" path="res://arts/dialogue_box.png" id="2_lt82a"]
+
+[node name="SurvivalHud" type="CanvasLayer" unique_id=668008842]
+layer = 2
+script = ExtResource("1_y8q6h")
+
+[node name="Panel" type="NinePatchRect" parent="." unique_id=102288110]
+offset_left = 6.0
+offset_top = 6.0
+offset_right = 102.0
+offset_bottom = 44.0
+texture = ExtResource("2_lt82a")
+region_rect = Rect2(0, 0, 32, 32)
+patch_margin_left = 4
+patch_margin_top = 4
+patch_margin_right = 4
+patch_margin_bottom = 4
+
+[node name="Rows" type="VBoxContainer" parent="Panel" unique_id=1795648418]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 5.0
+offset_top = 4.0
+offset_right = -5.0
+offset_bottom = -4.0
+mouse_filter = 2
+theme_override_constants/separation = 0
+alignment = 1
+
+[node name="HpRow" type="HBoxContainer" parent="Panel/Rows" unique_id=1419682008]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+alignment = 1
+
+[node name="HpTag" type="Label" parent="Panel/Rows/HpRow" unique_id=2104588816]
+custom_minimum_size = Vector2(18, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.12, 0.14, 0.16, 1)
+theme_override_font_sizes/font_size = 7
+text = "HP"
+
+[node name="HpTrack" type="ColorRect" parent="Panel/Rows/HpRow" unique_id=2061543064]
+custom_minimum_size = Vector2(48, 5)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+color = Color(0.18, 0.2, 0.22, 1)
+
+[node name="HpFill" type="ColorRect" parent="Panel/Rows/HpRow/HpTrack" unique_id=1006167966]
+layout_mode = 0
+offset_right = 48.0
+offset_bottom = 5.0
+mouse_filter = 2
+color = Color(0.82, 0.22, 0.22, 1)
+
+[node name="HpValue" type="Label" parent="Panel/Rows/HpRow" unique_id=1978312170]
+custom_minimum_size = Vector2(16, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.12, 0.14, 0.16, 1)
+theme_override_font_sizes/font_size = 7
+text = "100"
+horizontal_alignment = 2
+
+[node name="StmRow" type="HBoxContainer" parent="Panel/Rows" unique_id=75871684]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+alignment = 1
+
+[node name="StmTag" type="Label" parent="Panel/Rows/StmRow" unique_id=106982555]
+custom_minimum_size = Vector2(18, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.12, 0.14, 0.16, 1)
+theme_override_font_sizes/font_size = 7
+text = "STM"
+
+[node name="StmTrack" type="ColorRect" parent="Panel/Rows/StmRow" unique_id=211973655]
+custom_minimum_size = Vector2(48, 5)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+color = Color(0.18, 0.2, 0.22, 1)
+
+[node name="StmFill" type="ColorRect" parent="Panel/Rows/StmRow/StmTrack" unique_id=1583362026]
+layout_mode = 0
+offset_right = 48.0
+offset_bottom = 5.0
+mouse_filter = 2
+color = Color(0.24, 0.72, 0.34, 1)
+
+[node name="StmValue" type="Label" parent="Panel/Rows/StmRow" unique_id=963477183]
+custom_minimum_size = Vector2(16, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.12, 0.14, 0.16, 1)
+theme_override_font_sizes/font_size = 7
+text = "100"
+horizontal_alignment = 2
+
+[node name="HngRow" type="HBoxContainer" parent="Panel/Rows" unique_id=887780198]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+alignment = 1
+
+[node name="HngTag" type="Label" parent="Panel/Rows/HngRow" unique_id=513158368]
+custom_minimum_size = Vector2(18, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.12, 0.14, 0.16, 1)
+theme_override_font_sizes/font_size = 7
+text = "HNG"
+
+[node name="HngTrack" type="ColorRect" parent="Panel/Rows/HngRow" unique_id=1768579050]
+custom_minimum_size = Vector2(48, 5)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+color = Color(0.18, 0.2, 0.22, 1)
+
+[node name="HngFill" type="ColorRect" parent="Panel/Rows/HngRow/HngTrack" unique_id=2098951918]
+layout_mode = 0
+offset_right = 48.0
+offset_bottom = 5.0
+mouse_filter = 2
+color = Color(0.88, 0.62, 0.16, 1)
+
+[node name="HngValue" type="Label" parent="Panel/Rows/HngRow" unique_id=508321317]
+custom_minimum_size = Vector2(16, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.12, 0.14, 0.16, 1)
+theme_override_font_sizes/font_size = 7
+text = "100"
+horizontal_alignment = 2
