@@ -11,6 +11,9 @@ signal item_added(item: ItemData, amount: int)
 signal item_removed(item: ItemData, amount: int)
 signal pickup_feedback(message: String, is_warning: bool)
 signal money_changed(new_amount: int)
+signal debt_changed(total_debt: int)
+signal debt_added(record: Dictionary)
+signal debt_cleared(debt_id: StringName, source: StringName)
 
 enum RecoveryReason {
 	NORMAL_SLEEP,
@@ -35,10 +38,20 @@ const EMERGENCY_SAFEGUARD_HP: float = 30.0
 const DEFAULT_RECOVERY_SCENE: String = "res://scenes/kos_mc_room.tscn"
 const DEFAULT_RECOVERY_MARKER: String = "McRoomSpawn"
 const DEFAULT_RECOVERY_FACING: String = "f"
+const CLINIC_INTERIOR_SCENE: String = "res://scenes/clinic_interior.tscn"
+const CLINIC_RECOVERY_MARKER: String = "ClinicRecoverySpawn"
+const CLINIC_RECOVERY_FACING: String = "f"
+const CLINIC_EMERGENCY_FEE: int = 25
+const MEDICAL_DEBT_SOURCE: StringName = &"clinic_emergency"
+const MEDICAL_DEBT_LABEL: String = "Clinic Emergency Fee"
+const MEDICAL_DEBT_GRACE_DAYS: int = 5
+const CLINIC_MANUAL_HEAL_RATE: float = 0.25
+const CLINIC_MANUAL_HEAL_MIN_FEE: int = 5
 
 const SURVIVAL_HUD_PATH: String = "res://scenes/survival_hud.tscn"
 const INV_UI_PATH: String = "res://inventory/inv_ui.tscn"
 const WARUNG_SHOP_UI_PATH: String = "res://scenes/warung_shop_ui.tscn"
+const CLINIC_UI_PATH: String = "res://scenes/clinic_doctor_ui.tscn"
 const INVENTORY_SIZE: int = 12
 const STARTING_MONEY: int = 150
 const CURRENCY_NAME: String = "Receh"
@@ -67,7 +80,10 @@ var _inv_hud_layer: CanvasLayer = null
 var _inv_ui: Control = null
 var _shop_hud_layer: CanvasLayer = null
 var _shop_ui: Control = null
+var _clinic_hud_layer: CanvasLayer = null
+var _clinic_ui: Control = null
 var _money: int = STARTING_MONEY
+var _debts: Array[Dictionary] = []
 var _health_recovery_pending: bool = false
 var _suppress_depletion_signal: bool = false
 var _inventory_slots: Array[Dictionary] = []
@@ -103,13 +119,13 @@ var _recovery_profiles: Dictionary = {
 	},
 	RecoveryReason.HEALTH_FAINT: {
 		"reason": RecoveryReason.HEALTH_FAINT,
-		"target_scene": DEFAULT_RECOVERY_SCENE,
-		"spawn_marker": DEFAULT_RECOVERY_MARKER,
-		"facing": DEFAULT_RECOVERY_FACING,
+		"target_scene": CLINIC_INTERIOR_SCENE,
+		"spawn_marker": CLINIC_RECOVERY_MARKER,
+		"facing": CLINIC_RECOVERY_FACING,
 		"wake_hour": GameClock.FAINT_WAKE_HOUR,
 		"wake_minute": GameClock.FAINT_WAKE_MINUTE,
 		"fade_out_duration": 0.45,
-		"recovery_cost": 0,
+		"recovery_cost": CLINIC_EMERGENCY_FEE,
 		"stamina_set": HEALTH_FAINT_STAMINA,
 		"health_set": HEALTH_FAINT_HP_RECOVERY,
 	},
@@ -124,6 +140,7 @@ func _ready() -> void:
 	_mount_hud()
 	_mount_inv_ui()
 	_mount_shop_ui()
+	_mount_clinic_ui()
 
 
 func _process(delta: float) -> void:
@@ -272,7 +289,7 @@ func set_recovery_destination(
 	profile["recovery_cost"] = maxi(0, recovery_cost)
 
 
-func apply_sleep_recovery(reason: RecoveryReason, sleep_minutes: int) -> void:
+func apply_sleep_recovery(reason: RecoveryReason, sleep_minutes: int, effective_day_index: int = -1) -> void:
 	var profile: Dictionary = get_recovery_profile(reason)
 	_survival_accumulator = 0.0
 	_suppress_depletion_signal = true
@@ -292,6 +309,24 @@ func apply_sleep_recovery(reason: RecoveryReason, sleep_minutes: int) -> void:
 		if target_hp <= 0.0 and profile.has("health_min_safeguard"):
 			target_hp = float(profile["health_min_safeguard"])
 		_set_health_exact(target_hp)
+
+	var recovery_cost: int = int(profile.get("recovery_cost", 0))
+	if recovery_cost > 0:
+		var paid: int = mini(_money, recovery_cost)
+		var unpaid: int = recovery_cost - paid
+		if paid > 0:
+			spend(paid)
+		if unpaid > 0 and reason == RecoveryReason.HEALTH_FAINT:
+			var debt_day: int = effective_day_index if effective_day_index >= 1 else get_current_day_index()
+			add_debt(
+				MEDICAL_DEBT_SOURCE,
+				MEDICAL_DEBT_LABEL,
+				unpaid,
+				MEDICAL_DEBT_GRACE_DAYS,
+				debt_day,
+				true,
+				1.0
+			)
 
 	_health_recovery_pending = false
 	_suppress_depletion_signal = false
@@ -603,6 +638,219 @@ func reset_wallet() -> void:
 	set_money(STARTING_MONEY)
 
 
+func get_current_day_index() -> int:
+	return GameClock.get_calendar_day_index()
+
+
+## Creates or merges an unpaid debt under `source` (one active merged record per source in GOAL 13).
+## Merging keeps the original deadline so an already-overdue debt immediately reflects added charges.
+func add_debt(
+	source: StringName,
+	label: String,
+	amount: int,
+	grace_days: int = 0,
+	created_day_override: int = -1,
+	affects_reputation: bool = true,
+	reputation_weight: float = 1.0
+) -> Dictionary:
+	if source.is_empty() or amount <= 0:
+		return {}
+
+	var current_day: int = get_current_day_index()
+	var created_day: int = created_day_override if created_day_override >= 1 else current_day
+	var idx: int = _find_active_debt_index_by_source(source)
+	var record_ref: Dictionary
+	if idx >= 0:
+		record_ref = _debts[idx]
+		record_ref["amount"] = int(record_ref["amount"]) + amount
+		if String(record_ref.get("label", "")).is_empty() and not label.is_empty():
+			record_ref["label"] = label
+	else:
+		var due_day: int = created_day + maxi(0, grace_days)
+		record_ref = {
+			"id": source,
+			"source": source,
+			"label": label if not label.is_empty() else String(source),
+			"amount": amount,
+			"created_day_index": created_day,
+			"due_day_index": due_day,
+			"overdue_days": 0,
+			"affects_reputation": affects_reputation,
+			"reputation_weight": reputation_weight,
+		}
+		_debts.append(record_ref)
+
+	var safe_copy: Dictionary = _serialize_debt_record(record_ref, current_day)
+	debt_added.emit(safe_copy.duplicate(true))
+	debt_changed.emit(get_total_debt())
+	return safe_copy
+
+
+## Strictly validates payment amount without clamping, atomically deducts wallet, and reduces debt.
+func pay_debt(debt_id: StringName, amount: int) -> Dictionary:
+	if amount <= 0:
+		return {"ok": false, "reason": "invalid_amount", "paid": 0, "remaining": 0}
+
+	var idx: int = _find_active_debt_index_by_id(debt_id)
+	if idx < 0:
+		return {"ok": false, "reason": "not_found", "paid": 0, "remaining": 0}
+
+	var entry: Dictionary = _debts[idx]
+	var remaining_debt: int = int(entry.get("amount", 0))
+	if amount > remaining_debt:
+		return {"ok": false, "reason": "exceeds_debt", "paid": 0, "remaining": remaining_debt}
+	if not can_afford(amount):
+		return {"ok": false, "reason": "insufficient_funds", "paid": 0, "remaining": remaining_debt}
+	if not spend(amount):
+		return {"ok": false, "reason": "insufficient_funds", "paid": 0, "remaining": remaining_debt}
+
+	var new_remaining: int = remaining_debt - amount
+	entry["amount"] = new_remaining
+	var source: StringName = StringName(entry.get("source", &""))
+	if new_remaining <= 0:
+		_debts.remove_at(idx)
+		debt_cleared.emit(debt_id, source)
+
+	debt_changed.emit(get_total_debt())
+	return {"ok": true, "reason": "ok", "paid": amount, "remaining": maxi(0, new_remaining)}
+
+
+## Resolves the active merged debt for `source` and delegates directly to `pay_debt()`.
+func pay_debt_by_source(source: StringName, amount: int) -> Dictionary:
+	if amount <= 0:
+		return pay_debt(source, amount)
+	var idx: int = _find_active_debt_index_by_source(source)
+	if idx < 0:
+		return pay_debt(&"", amount)
+	return pay_debt(StringName(_debts[idx]["id"]), amount)
+
+
+func get_total_debt() -> int:
+	var total: int = 0
+	for entry: Dictionary in _debts:
+		var amt: int = int(entry.get("amount", 0))
+		if amt > 0:
+			total += amt
+	return total
+
+
+func get_debt_by_source(source: StringName) -> int:
+	var total: int = 0
+	for entry: Dictionary in _debts:
+		if StringName(entry.get("source", &"")) == source:
+			var amt: int = int(entry.get("amount", 0))
+			if amt > 0:
+				total += amt
+	return total
+
+
+func get_debts(day_index_override: int = -1) -> Array[Dictionary]:
+	var current_day: int = day_index_override if day_index_override >= 1 else get_current_day_index()
+	var result: Array[Dictionary] = []
+	for entry: Dictionary in _debts:
+		if int(entry.get("amount", 0)) > 0:
+			result.append(_serialize_debt_record(entry, current_day))
+	return result
+
+
+func get_overdue_debts(day_index_override: int = -1) -> Array[Dictionary]:
+	var current_day: int = day_index_override if day_index_override >= 1 else get_current_day_index()
+	var result: Array[Dictionary] = []
+	for entry: Dictionary in _debts:
+		var amt: int = int(entry.get("amount", 0))
+		var due_day: int = int(entry.get("due_day_index", 0))
+		if amt > 0 and current_day > due_day:
+			result.append(_serialize_debt_record(entry, current_day))
+	return result
+
+
+func get_debt_record(debt_id: StringName, day_index_override: int = -1) -> Dictionary:
+	var idx: int = _find_active_debt_index_by_id(debt_id)
+	if idx < 0:
+		return {}
+	var current_day: int = day_index_override if day_index_override >= 1 else get_current_day_index()
+	return _serialize_debt_record(_debts[idx], current_day)
+
+
+func get_debt_record_by_source(source: StringName, day_index_override: int = -1) -> Dictionary:
+	var idx: int = _find_active_debt_index_by_source(source)
+	if idx < 0:
+		return {}
+	var current_day: int = day_index_override if day_index_override >= 1 else get_current_day_index()
+	return _serialize_debt_record(_debts[idx], current_day)
+
+
+func has_overdue_debt(day_index_override: int = -1) -> bool:
+	return not get_overdue_debts(day_index_override).is_empty()
+
+
+func clear_all_debts() -> void:
+	if _debts.is_empty():
+		return
+	_debts.clear()
+	debt_changed.emit(0)
+
+
+func calculate_clinic_heal_cost() -> int:
+	var missing_hp: float = maxf(0.0, max_health - _health)
+	if missing_hp <= 0.0 or is_equal_approx(missing_hp, 0.0):
+		return 0
+	return maxi(CLINIC_MANUAL_HEAL_MIN_FEE, ceili(missing_hp * CLINIC_MANUAL_HEAL_RATE))
+
+
+func heal_at_clinic() -> Dictionary:
+	var cost: int = calculate_clinic_heal_cost()
+	if cost <= 0:
+		return {"healed": false, "reason": "already_full", "cost": 0}
+	if not can_afford(cost):
+		pickup_feedback.emit("Not enough %s!" % CURRENCY_SYMBOL, true)
+		return {"healed": false, "reason": "insufficient_funds", "cost": cost}
+	if not spend(cost):
+		return {"healed": false, "reason": "insufficient_funds", "cost": cost}
+
+	_suppress_depletion_signal = true
+	_set_health_exact(max_health)
+	_suppress_depletion_signal = false
+	pickup_feedback.emit("Healed to full HP (-%d %s)" % [cost, CURRENCY_SYMBOL], false)
+	return {"healed": true, "reason": "ok", "cost": cost}
+
+
+func _find_active_debt_index_by_id(debt_id: StringName) -> int:
+	if debt_id.is_empty():
+		return -1
+	for i: int in range(_debts.size()):
+		if StringName(_debts[i].get("id", &"")) == debt_id and int(_debts[i].get("amount", 0)) > 0:
+			return i
+	return -1
+
+
+func _find_active_debt_index_by_source(source: StringName) -> int:
+	if source.is_empty():
+		return -1
+	for i: int in range(_debts.size()):
+		if StringName(_debts[i].get("source", &"")) == source and int(_debts[i].get("amount", 0)) > 0:
+			return i
+	return -1
+
+
+func _serialize_debt_record(entry: Dictionary, current_day: int) -> Dictionary:
+	var due_day: int = int(entry.get("due_day_index", 0))
+	var amt: int = int(entry.get("amount", 0))
+	var overdue: int = maxi(0, current_day - due_day) if amt > 0 else 0
+	return {
+		"id": StringName(entry.get("id", &"")),
+		"source": StringName(entry.get("source", &"")),
+		"label": String(entry.get("label", "")),
+		"amount": amt,
+		"created_day_index": int(entry.get("created_day_index", 0)),
+		"due_day_index": due_day,
+		"overdue_days": overdue,
+		"is_overdue": amt > 0 and current_day > due_day,
+		"affects_reputation": bool(entry.get("affects_reputation", true)),
+		"reputation_weight": float(entry.get("reputation_weight", 1.0)),
+	}
+
+
 func can_add_item(item_or_id: Variant, amount: int = 1) -> bool:
 	if amount <= 0:
 		return true
@@ -674,13 +922,31 @@ func close_shop() -> void:
 		_shop_ui.close()
 
 
+func open_clinic_ui() -> bool:
+	if _clinic_ui == null or not is_instance_valid(_clinic_ui):
+		return false
+	if _clinic_ui.has_method("open_clinic"):
+		return bool(_clinic_ui.open_clinic())
+	return false
+
+
+func is_clinic_open() -> bool:
+	return _clinic_ui != null and is_instance_valid(_clinic_ui) and bool(_clinic_ui.get("is_open"))
+
+
+func close_clinic_ui() -> void:
+	if _clinic_ui != null and is_instance_valid(_clinic_ui) and _clinic_ui.has_method("close"):
+		_clinic_ui.close()
+
+
 func is_modal_open() -> bool:
-	return is_inventory_open() or is_shop_open()
+	return is_inventory_open() or is_shop_open() or is_clinic_open()
 
 
 func close_all_modals() -> void:
 	close_inventory()
 	close_shop()
+	close_clinic_ui()
 
 
 func _init_inventory_slots() -> void:
@@ -736,3 +1002,23 @@ func _mount_shop_ui() -> void:
 	_shop_ui = ui
 	_shop_hud_layer.add_child(_shop_ui)
 	add_child(_shop_hud_layer)
+
+
+func _mount_clinic_ui() -> void:
+	if _clinic_ui != null and is_instance_valid(_clinic_ui):
+		return
+	if not ResourceLoader.exists(CLINIC_UI_PATH):
+		return
+	var packed: PackedScene = load(CLINIC_UI_PATH) as PackedScene
+	if packed == null:
+		return
+	var ui: Control = packed.instantiate() as Control
+	if ui == null:
+		return
+	_clinic_hud_layer = CanvasLayer.new()
+	_clinic_hud_layer.name = "ClinicDoctorHud"
+	_clinic_hud_layer.layer = 3
+	_clinic_hud_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	_clinic_ui = ui
+	_clinic_hud_layer.add_child(_clinic_ui)
+	add_child(_clinic_hud_layer)

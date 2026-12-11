@@ -123,6 +123,26 @@ func get_formatted_date() -> String:
 	return "%d %s, Thn %d" % [_day, get_month_name(_month), _year]
 
 
+func get_calendar_day_index() -> int:
+	return ((_year - 1) * MONTHS_PER_YEAR * DAYS_PER_MONTH) + ((_month - 1) * DAYS_PER_MONTH) + _day
+
+
+func preview_next_morning_day_index() -> int:
+	var day_index: int = get_calendar_day_index()
+	if not _midnight_wrapped_in_cycle:
+		day_index += 1
+	return day_index
+
+
+func format_calendar_day_index(day_index: int) -> String:
+	var zero_based: int = maxi(0, day_index - 1)
+	var year_num: int = floori(float(zero_based) / float(MONTHS_PER_YEAR * DAYS_PER_MONTH)) + 1
+	var rem_year: int = zero_based % (MONTHS_PER_YEAR * DAYS_PER_MONTH)
+	var month_num: int = floori(float(rem_year) / float(DAYS_PER_MONTH)) + 1
+	var day_num: int = (rem_year % DAYS_PER_MONTH) + 1
+	return "%d %s, Thn %d" % [day_num, get_month_name(month_num), year_num]
+
+
 func set_date(new_day: int, new_month: int, new_year: int) -> void:
 	_day = clampi(new_day, 1, DAYS_PER_MONTH)
 	_month = clampi(new_month, 1, MONTHS_PER_YEAR)

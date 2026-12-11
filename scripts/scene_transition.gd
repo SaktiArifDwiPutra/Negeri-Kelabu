@@ -116,7 +116,8 @@ func transition_sleep(
 		wake_hour,
 		wake_minute
 	)
-	GameState.apply_sleep_recovery(recovery_reason, sleep_minutes)
+	var recovery_day_index: int = GameClock.preview_next_morning_day_index()
+	GameState.apply_sleep_recovery(recovery_reason, sleep_minutes, recovery_day_index)
 	GameClock.advance_to_next_morning(wake_hour, wake_minute)
 
 	var current_scene: Node = get_tree().current_scene
