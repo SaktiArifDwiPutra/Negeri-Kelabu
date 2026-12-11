@@ -1,10 +1,15 @@
-[gd_resource type="Resource" script_class="InvItem" format=3 uid="uid://bnvuk8v5aqxcp"]
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://bnvuk8v5aqxcp"]
 
-[ext_resource type="Script" uid="uid://cekfhy37rrj04" path="res://inventory/inventoy_item.gd" id="1_kx46v"]
+[ext_resource type="Script" path="res://inventory/item_data.gd" id="1_item"]
 [ext_resource type="Texture2D" uid="uid://clf0q08kinfmq" path="res://arts/object/item sample kayu.png" id="2_clb6w"]
 
 [resource]
-script = ExtResource("1_kx46v")
-name = "wood"
-texture = ExtResource("2_clb6w")
-metadata/_custom_type_script = "uid://cekfhy37rrj04"
+script = ExtResource("1_item")
+id = &"wood"
+display_name = "Wood"
+icon = ExtResource("2_clb6w")
+category = 4
+stackable = true
+max_stack = 10
+retain_in_world_if_inventory_full = false
+description = "Scrap wood plank useful for simple repairs."

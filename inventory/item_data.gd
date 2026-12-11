@@ -1,0 +1,43 @@
+class_name ItemData
+extends Resource
+## Metadata and stacking definition for backpack items across Negeri Kelabu (GOAL 10).
+
+enum Category {
+	FOOD,
+	GIFT,
+	CLOTHING,
+	KEY,
+	MATERIAL,
+}
+
+const DEFAULT_MAX_STACK: int = 10
+
+@export var id: StringName = &""
+@export var display_name: String = ""
+@export var icon: Texture2D
+@export var category: Category = Category.MATERIAL
+@export var stackable: bool = true
+@export_range(1, 99, 1) var max_stack: int = DEFAULT_MAX_STACK
+@export var retain_in_world_if_inventory_full: bool = false
+@export_multiline var description: String = ""
+
+
+func get_effective_max_stack() -> int:
+	if not stackable:
+		return 1
+	return maxi(1, max_stack)
+
+
+func get_category_name() -> String:
+	match category:
+		Category.FOOD:
+			return "Food"
+		Category.GIFT:
+			return "Gift"
+		Category.CLOTHING:
+			return "Clothing"
+		Category.KEY:
+			return "Key Item"
+		_:
+			return "Material"
+

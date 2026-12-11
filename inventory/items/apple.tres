@@ -1,10 +1,14 @@
-[gd_resource type="Resource" script_class="InvItem" format=3 uid="uid://couijj2f22mjx"]
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://couijj2f22mjx"]
 
-[ext_resource type="Script" uid="uid://cekfhy37rrj04" path="res://inventory/inventoy_item.gd" id="1_cd3v3"]
+[ext_resource type="Script" uid="uid://tm5n62r8x2jv" path="res://inventory/item_data.gd" id="1_item"]
 [ext_resource type="Texture2D" uid="uid://ysbc8px4kexg" path="res://arts/environment/apple-icon.png" id="2_cepck"]
 
 [resource]
-script = ExtResource("1_cd3v3")
-name = "apple"
-texture = ExtResource("2_cepck")
+script = ExtResource("1_item")
+id = &"apple"
+display_name = "Apple"
+icon = ExtResource("2_cepck")
+category = 0
+retain_in_world_if_inventory_full = false
+description = "Fresh red apple picked from a neighborhood tree."
 metadata/_custom_type_script = "uid://cekfhy37rrj04"
