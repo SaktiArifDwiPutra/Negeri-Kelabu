@@ -15,6 +15,9 @@ size = Vector2(56, 16)
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_4mrxx"]
 size = Vector2(64, 24)
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_7r4gi"]
+size = Vector2(56, 18)
+
 [node name="world" type="Node2D" unique_id=25193803]
 y_sort_enabled = true
 script = ExtResource("1_qfnet")
@@ -73,3 +76,20 @@ shape = SubResource("RectangleShape2D_4mrxx")
 
 [node name="DayPhaseLighting" type="CanvasModulate" parent="." unique_id=510925649]
 script = ExtResource("8_4mrxx")
+
+[node name="StreetClinicSpawn" type="Marker2D" parent="." unique_id=1678722958]
+position = Vector2(640, 212)
+
+[node name="ClinicEntranceDoor" type="Area2D" parent="." unique_id=1525979829]
+position = Vector2(640, 192)
+collision_layer = 32
+collision_mask = 0
+script = ExtResource("8_7r4gi")
+target_scene = "res://scenes/clinic_interior.tscn"
+target_spawn_marker = "ClinicEntrySpawn"
+exit_facing = "b"
+prompt_text = "Enter Clinic"
+prompt_offset = Vector2(0, -34)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ClinicEntranceDoor" unique_id=1818799941]
+shape = SubResource("RectangleShape2D_7r4gi")

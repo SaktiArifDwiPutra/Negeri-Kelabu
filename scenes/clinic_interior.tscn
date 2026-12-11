@@ -1,0 +1,82 @@
+[gd_scene format=4 uid="uid://qtqsqbx2tuh0"]
+
+[ext_resource type="Script" uid="uid://b2q7sjc44qmrs" path="res://scripts/clinic_interior.gd" id="1_1ey3b"]
+[ext_resource type="TileSet" uid="uid://qhsv26lmnuph" path="res://resources/tilesets/clinic_interior_tileset.tres" id="2_xekfr"]
+[ext_resource type="Texture2D" uid="uid://b5peirpm6n7ij" path="res://arts/characters/doctor/doctor_idle.png" id="3_ae8mk"]
+[ext_resource type="PackedScene" uid="uid://1crgcbl52nqg" path="res://scenes/player.tscn" id="4_4q2h3"]
+[ext_resource type="Script" uid="uid://dxowah2mr0gha" path="res://scripts/clinic_doctor.gd" id="5_xpsn8"]
+[ext_resource type="Script" uid="uid://cq2efib55gl5v" path="res://scripts/door_portal.gd" id="6_5wnfh"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_htp78"]
+radius = 5.0
+height = 10.0
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_q5e3d"]
+size = Vector2(56, 26)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_6lloj"]
+size = Vector2(44, 18)
+
+[node name="ClinicInterior" type="Node2D" unique_id=364983241]
+y_sort_enabled = true
+script = ExtResource("1_1ey3b")
+
+[node name="Backdrop" type="ColorRect" parent="." unique_id=1540996581]
+z_index = -10
+offset_left = -256.0
+offset_top = -192.0
+offset_right = 544.0
+offset_bottom = 448.0
+color = Color(0.09411765, 0.10980392, 0.13333334, 1)
+
+[node name="FloorLayer" type="TileMapLayer" parent="." unique_id=1965561487]
+z_index = -2
+tile_map_data = PackedByteArray("AAABAAIAAAAEAAEAAAACAAIAAAAEAAEAAAADAAIAAAAEAAEAAAAEAAIAAAAEAAEAAAAFAAIAAAAEAAEAAAAGAAIAAAAEAAEAAAAHAAIAAAAEAAEAAAABAAMAAAAEAAEAAAACAAMAAAAEAAEAAAADAAMAAAAEAAEAAAAEAAMAAAAEAAEAAAAFAAMAAAAEAAEAAAAGAAMAAAAEAAEAAAAHAAMAAAAEAAEAAAABAAQAAAAEAAEAAAACAAQAAAAEAAEAAAADAAQAAAAEAAEAAAAEAAQAAAAEAAEAAAAFAAQAAAAEAAEAAAAGAAQAAAAEAAEAAAAHAAQAAAAEAAEAAAABAAUAAAAEAAEAAAACAAUAAAAEAAEAAAADAAUAAAAEAAEAAAAEAAUAAAAFAAEAAAAFAAUAAAAEAAEAAAAGAAUAAAAEAAEAAAAHAAUAAAAEAAEAAAA=")
+tile_set = ExtResource("2_xekfr")
+
+[node name="StructureLayer" type="TileMapLayer" parent="." unique_id=373772688]
+y_sort_enabled = true
+tile_map_data = PackedByteArray("AAAAAAAAAAAAAAAAAAABAAAAAAABAAAAAAACAAAAAAABAAAAAAADAAAAAAABAAAAAAAEAAAAAAABAAAAAAAFAAAAAAABAAAAAAAGAAAAAAABAAAAAAAHAAAAAAABAAAAAAAIAAAAAAACAAAAAAAAAAEAAAADAAAAAAAAAAIAAAADAAAAAAAAAAMAAAADAAAAAAAAAAQAAAADAAAAAAAAAAUAAAADAAAAAAAIAAEAAAAEAAAAAAAIAAIAAAAEAAAAAAAIAAMAAAAEAAAAAAAIAAQAAAAEAAAAAAAIAAUAAAAEAAAAAAAAAAYAAAAFAAAAAAABAAYAAAAGAAAAAAACAAYAAAAGAAAAAAADAAYAAAAGAAAAAAAFAAYAAAAGAAAAAAAGAAYAAAAGAAAAAAAHAAYAAAAGAAAAAAAEAAYAAAAHAAIAAAAIAAYAAAAHAAAAAAABAAEAAAAAAAEAAAAHAAEAAAAAAAEAAAACAAEAAAADAAEAAAAGAAEAAAADAAEAAAADAAEAAAACAAEAAAAEAAEAAAABAAEAAAAFAAEAAAAHAAEAAAABAAIAAAAEAAIAAAABAAMAAAAEAAMAAAACAAIAAAAFAAIAAAAGAAIAAAAGAAEAAAAHAAIAAAABAAMAAAAHAAMAAAADAAMAAAAEAAMAAAAAAAIAAAAFAAMAAAABAAIAAAABAAUAAAACAAIAAAACAAUAAAACAAIAAAAGAAUAAAACAAIAAAAHAAQAAAADAAIAAAAHAAUAAAAGAAIAAAA=")
+tile_set = ExtResource("2_xekfr")
+
+[node name="DoctorNPC" type="StaticBody2D" parent="." unique_id=1948281379]
+position = Vector2(160, 82)
+
+[node name="Sprite2D" type="Sprite2D" parent="DoctorNPC" unique_id=779619384]
+texture = ExtResource("3_ae8mk")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="DoctorNPC" unique_id=469523779]
+shape = SubResource("CapsuleShape2D_htp78")
+
+[node name="ClinicEntrySpawn" type="Marker2D" parent="." unique_id=54959688]
+position = Vector2(144, 174)
+
+[node name="ClinicRecoverySpawn" type="Marker2D" parent="." unique_id=1022358087]
+position = Vector2(80, 114)
+
+[node name="player" parent="." unique_id=653555487 instance=ExtResource("4_4q2h3")]
+position = Vector2(144, 174)
+
+[node name="ClinicDoctorInteractable" type="Area2D" parent="." unique_id=979344271]
+position = Vector2(160, 126)
+collision_layer = 32
+collision_mask = 0
+script = ExtResource("5_xpsn8")
+prompt_text = "Clinic Doctor"
+prompt_offset = Vector2(0, -64)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ClinicDoctorInteractable" unique_id=275715087]
+shape = SubResource("RectangleShape2D_q5e3d")
+
+[node name="ExitToStreetDoor" type="Area2D" parent="." unique_id=824782390]
+position = Vector2(144, 188)
+collision_layer = 32
+collision_mask = 0
+script = ExtResource("6_5wnfh")
+target_scene = "res://scenes/world.tscn"
+target_spawn_marker = "StreetClinicSpawn"
+prompt_text = "Exit Clinic"
+prompt_offset = Vector2(0, -28)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ExitToStreetDoor" unique_id=1083833871]
+shape = SubResource("RectangleShape2D_6lloj")
