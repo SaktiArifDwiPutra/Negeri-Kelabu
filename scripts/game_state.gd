@@ -14,6 +14,18 @@ signal money_changed(new_amount: int)
 signal debt_changed(total_debt: int)
 signal debt_added(record: Dictionary)
 signal debt_cleared(debt_id: StringName, source: StringName)
+signal job_hired(job_id: StringName)
+signal job_state_changed(job_id: StringName)
+signal shift_started(job_id: StringName)
+signal shift_completed(result: Dictionary)
+
+enum ShiftOutcome {
+	FULL_PAY,
+	REDUCED_PAY,
+	NO_PAY,
+	WARNING,
+	FIRED,
+}
 
 enum RecoveryReason {
 	NORMAL_SLEEP,
@@ -52,6 +64,7 @@ const SURVIVAL_HUD_PATH: String = "res://scenes/survival_hud.tscn"
 const INV_UI_PATH: String = "res://inventory/inv_ui.tscn"
 const WARUNG_SHOP_UI_PATH: String = "res://scenes/warung_shop_ui.tscn"
 const CLINIC_UI_PATH: String = "res://scenes/clinic_doctor_ui.tscn"
+const JOB_UI_PATH: String = "res://scenes/job_application_ui.tscn"
 const INVENTORY_SIZE: int = 12
 const STARTING_MONEY: int = 150
 const CURRENCY_NAME: String = "Receh"
@@ -82,8 +95,14 @@ var _shop_hud_layer: CanvasLayer = null
 var _shop_ui: Control = null
 var _clinic_hud_layer: CanvasLayer = null
 var _clinic_ui: Control = null
+var _job_hud_layer: CanvasLayer = null
+var _job_ui: Control = null
 var _money: int = STARTING_MONEY
 var _debts: Array[Dictionary] = []
+var _employment_records: Dictionary = {}
+var _last_shift_day_index: int = -1
+var _active_shift: Dictionary = {}
+var equipped_outfit_id: StringName = &""
 var _health_recovery_pending: bool = false
 var _suppress_depletion_signal: bool = false
 var _inventory_slots: Array[Dictionary] = []
@@ -141,6 +160,7 @@ func _ready() -> void:
 	_mount_inv_ui()
 	_mount_shop_ui()
 	_mount_clinic_ui()
+	_mount_job_ui()
 
 
 func _process(delta: float) -> void:
@@ -939,14 +959,240 @@ func close_clinic_ui() -> void:
 		_clinic_ui.close()
 
 
+func open_job_ui(job: JobData) -> bool:
+	if job == null or _job_ui == null or not is_instance_valid(_job_ui):
+		return false
+	if _job_ui.has_method("open_job"):
+		return bool(_job_ui.open_job(job))
+	return false
+
+
+func is_job_open() -> bool:
+	return _job_ui != null and is_instance_valid(_job_ui) and bool(_job_ui.get("is_open"))
+
+
+func close_job_ui() -> void:
+	if _job_ui != null and is_instance_valid(_job_ui) and _job_ui.has_method("close"):
+		_job_ui.close()
+
+
 func is_modal_open() -> bool:
-	return is_inventory_open() or is_shop_open() or is_clinic_open()
+	return is_inventory_open() or is_shop_open() or is_clinic_open() or is_job_open()
 
 
 func close_all_modals() -> void:
 	close_inventory()
 	close_shop()
 	close_clinic_ui()
+	close_job_ui()
+
+
+func apply_for_job(job: JobData) -> Dictionary:
+	if job == null or job.job_id.is_empty():
+		return {"ok": false, "reason": "invalid_job"}
+	var rec: Dictionary = _employment_records.get(job.job_id, {})
+	if bool(rec.get("fired", false)):
+		return {"ok": false, "reason": "fired_permanently"}
+	if bool(rec.get("hired", false)):
+		return {"ok": false, "reason": "already_hired"}
+
+	_employment_records[job.job_id] = {
+		"job_id": job.job_id,
+		"hired": true,
+		"warnings": int(rec.get("warnings", 0)),
+		"fired": false,
+		"total_shifts": int(rec.get("total_shifts", 0)),
+		"last_worked_day_index": int(rec.get("last_worked_day_index", -1)),
+	}
+	job_hired.emit(job.job_id)
+	job_state_changed.emit(job.job_id)
+	return {"ok": true, "reason": "ok"}
+
+
+func is_hired(job_id: StringName) -> bool:
+	var rec: Dictionary = _employment_records.get(job_id, {})
+	return bool(rec.get("hired", false)) and not bool(rec.get("fired", false))
+
+
+func is_fired(job_id: StringName) -> bool:
+	var rec: Dictionary = _employment_records.get(job_id, {})
+	return bool(rec.get("fired", false))
+
+
+func get_job_warnings(job_id: StringName) -> int:
+	var rec: Dictionary = _employment_records.get(job_id, {})
+	return int(rec.get("warnings", 0))
+
+
+func get_job_record(job_id: StringName) -> Dictionary:
+	if not _employment_records.has(job_id):
+		return {}
+	return (_employment_records[job_id] as Dictionary).duplicate(true)
+
+
+func has_worked_today(day_index_override: int = -1) -> bool:
+	var current_day: int = day_index_override if day_index_override >= 1 else get_current_day_index()
+	return _last_shift_day_index == current_day
+
+
+func is_shift_active() -> bool:
+	return not _active_shift.is_empty() and not bool(_active_shift.get("completed", false))
+
+
+func get_active_shift_job() -> JobData:
+	if not is_shift_active():
+		return null
+	return _active_shift.get("job", null) as JobData
+
+
+func is_within_shift_hours(job: JobData) -> bool:
+	if job == null:
+		return false
+	var total_minutes: int = GameClock.get_hour() * 60 + GameClock.get_minute()
+	var start_minutes: int = job.shift_start_hour * 60
+	var end_hour: int = job.checkin_end_hour if job.checkin_end_hour >= 0 else job.shift_end_hour
+	var end_minutes: int = end_hour * 60
+	if start_minutes < end_minutes:
+		return total_minutes >= start_minutes and total_minutes < end_minutes
+	if start_minutes > end_minutes:
+		return total_minutes >= start_minutes or total_minutes < end_minutes
+	return false
+
+
+func can_start_shift(job: JobData, allow_job_modal: bool = false) -> Dictionary:
+	if job == null or job.job_id.is_empty():
+		return {"ok": false, "reason": "invalid_job", "message": "Invalid job."}
+	if SceneTransition.is_transitioning():
+		return {"ok": false, "reason": "transitioning", "message": "Scene transition in progress."}
+	if is_inventory_open() or is_shop_open() or is_clinic_open() or (not allow_job_modal and is_job_open()):
+		return {"ok": false, "reason": "modal_open", "message": "Close active menu first."}
+	if is_shift_active():
+		return {"ok": false, "reason": "shift_already_active", "message": "A shift is already active."}
+	if is_fired(job.job_id):
+		return {"ok": false, "reason": "fired", "message": "You were fired from this job."}
+	if not is_hired(job.job_id):
+		return {"ok": false, "reason": "not_hired", "message": "Apply for this job first."}
+	if has_worked_today():
+		return {"ok": false, "reason": "already_worked_today", "message": "Already worked a shift today."}
+	if not is_within_shift_hours(job):
+		var total_minutes: int = GameClock.get_hour() * 60 + GameClock.get_minute()
+		var start_minutes: int = job.shift_start_hour * 60
+		var end_hour: int = job.checkin_end_hour if job.checkin_end_hour >= 0 else job.shift_end_hour
+		var end_minutes: int = end_hour * 60
+		if start_minutes < end_minutes:
+			if total_minutes < start_minutes:
+				return {"ok": false, "reason": "too_early", "message": "Too early! Check-in: %s." % job.get_checkin_window_text()}
+			return {"ok": false, "reason": "too_late", "message": "Too late! Check-in was %s." % job.get_checkin_window_text()}
+		return {"ok": false, "reason": "outside_shift_hours", "message": "Check-in: %s." % job.get_checkin_window_text()}
+	if not job.required_outfit_id.is_empty() and equipped_outfit_id != job.required_outfit_id:
+		return {"ok": false, "reason": "missing_outfit", "message": "Requires outfit: %s." % String(job.required_outfit_id)}
+	if _stamina < job.stamina_cost:
+		return {"ok": false, "reason": "insufficient_stamina", "message": "Not enough Stamina (%d/%d STM)." % [roundi(_stamina), roundi(job.stamina_cost)]}
+	if job.minigame_scene.is_empty():
+		return {"ok": false, "reason": "missing_scene", "message": "Shift scene unavailable."}
+	return {"ok": true, "reason": "ok", "message": "Ready to start shift."}
+
+
+func start_shift(job: JobData, trigger_transition: bool = true) -> Dictionary:
+	var check_res: Dictionary = can_start_shift(job, true)
+	if not bool(check_res.get("ok", false)):
+		return check_res
+
+	var start_day: int = get_current_day_index()
+	_active_shift = {
+		"job": job,
+		"started_day_index": start_day,
+		"completed": false,
+	}
+	_last_shift_day_index = start_day
+
+	consume_stamina(job.stamina_cost)
+	close_all_modals()
+	shift_started.emit(job.job_id)
+
+	if trigger_transition:
+		SceneTransition.transition_to(job.minigame_scene, "", "")
+
+	return {"ok": true, "reason": "ok", "job_id": job.job_id}
+
+
+func complete_shift(outcome: ShiftOutcome, trigger_transition: bool = true) -> Dictionary:
+	if not is_shift_active():
+		return {"ok": false, "reason": "no_active_shift", "pay": 0}
+
+	_active_shift["completed"] = true
+	var job: JobData = _active_shift.get("job", null) as JobData
+	var started_day: int = int(_active_shift.get("started_day_index", get_current_day_index()))
+	_active_shift.clear()
+
+	if job == null or job.job_id.is_empty():
+		return {"ok": false, "reason": "invalid_job", "pay": 0}
+
+	var rec: Dictionary = _employment_records.get(job.job_id, {
+		"job_id": job.job_id,
+		"hired": true,
+		"warnings": 0,
+		"fired": false,
+		"total_shifts": 0,
+		"last_worked_day_index": -1,
+	})
+
+	var pay: int = 0
+	var warning_added: int = 0
+	var became_fired: bool = false
+
+	match outcome:
+		ShiftOutcome.FULL_PAY:
+			pay = job.base_pay
+		ShiftOutcome.REDUCED_PAY:
+			pay = floori(float(job.base_pay) * 0.5)
+		ShiftOutcome.NO_PAY:
+			pay = 0
+		ShiftOutcome.WARNING:
+			warning_added = 1
+			rec["warnings"] = int(rec.get("warnings", 0)) + 1
+			if int(rec["warnings"]) >= job.max_warnings:
+				became_fired = true
+		ShiftOutcome.FIRED:
+			became_fired = true
+
+	if became_fired:
+		rec["fired"] = true
+		rec["hired"] = false
+
+	rec["total_shifts"] = int(rec.get("total_shifts", 0)) + 1
+	rec["last_worked_day_index"] = started_day
+	_employment_records[job.job_id] = rec
+	_last_shift_day_index = maxi(_last_shift_day_index, started_day)
+
+	if pay > 0:
+		earn(pay)
+
+	GameClock.advance_to_time(job.shift_end_hour, 0, false)
+
+	var result: Dictionary = {
+		"ok": true,
+		"job_id": job.job_id,
+		"outcome": outcome,
+		"pay": pay,
+		"warning_added": warning_added,
+		"warnings": int(rec.get("warnings", 0)),
+		"fired": bool(rec.get("fired", false)),
+	}
+	job_state_changed.emit(job.job_id)
+	shift_completed.emit(result)
+
+	if trigger_transition and not job.return_scene.is_empty():
+		SceneTransition.transition_to(job.return_scene, job.return_spawn_marker, job.return_facing)
+
+	return result
+
+
+func reset_employment() -> void:
+	_employment_records.clear()
+	_last_shift_day_index = -1
+	_active_shift.clear()
+	equipped_outfit_id = &""
 
 
 func _init_inventory_slots() -> void:
@@ -1022,3 +1268,23 @@ func _mount_clinic_ui() -> void:
 	_clinic_ui = ui
 	_clinic_hud_layer.add_child(_clinic_ui)
 	add_child(_clinic_hud_layer)
+
+
+func _mount_job_ui() -> void:
+	if _job_ui != null and is_instance_valid(_job_ui):
+		return
+	if not ResourceLoader.exists(JOB_UI_PATH):
+		return
+	var packed: PackedScene = load(JOB_UI_PATH) as PackedScene
+	if packed == null:
+		return
+	var ui: Control = packed.instantiate() as Control
+	if ui == null:
+		return
+	_job_hud_layer = CanvasLayer.new()
+	_job_hud_layer.name = "JobApplicationHud"
+	_job_hud_layer.layer = 3
+	_job_hud_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	_job_ui = ui
+	_job_hud_layer.add_child(_job_ui)
+	add_child(_job_hud_layer)

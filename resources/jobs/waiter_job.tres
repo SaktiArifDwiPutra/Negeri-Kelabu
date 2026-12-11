@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="JobData" format=3]
+
+[ext_resource type="Script" path="res://scripts/job_data.gd" id="1_job"]
+
+[resource]
+script = ExtResource("1_job")
+job_id = &"restaurant_waiter"
+display_name = "Restaurant Waiter"
+workplace_name = "Restoran Kelabu"
+shift_start_hour = 8
+checkin_end_hour = 9
+shift_end_hour = 17
+stamina_cost = 20.0
+base_pay = 40
+required_outfit_id = &""
+min_reputation = 0
+max_warnings = 3
+minigame_scene = "res://scenes/job_shift_stub.tscn"
+return_scene = "res://scenes/world.tscn"
+return_spawn_marker = "WaiterWorkplaceSpawn"
+return_facing = "f"
+

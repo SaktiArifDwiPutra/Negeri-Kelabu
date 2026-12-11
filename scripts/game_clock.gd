@@ -98,6 +98,10 @@ func get_total_minutes() -> int:
 	return _total_minutes
 
 
+func get_accumulator() -> float:
+	return _accumulator
+
+
 func get_formatted_time() -> String:
 	return "%02d:%02d" % [get_hour(), get_minute()]
 
@@ -207,6 +211,7 @@ func advance_minutes(delta_minutes: int) -> void:
 	var prev_hour: int = get_hour()
 	var next_total: int = _total_minutes + delta_minutes
 	var wraps: int = floori(float(next_total) / float(MINUTES_PER_DAY))
+	_accumulator = 0.0
 	_total_minutes = next_total % MINUTES_PER_DAY
 
 	var current_hour: int = get_hour()
@@ -240,6 +245,43 @@ func advance_to_next_morning(wake_hour: int = NORMAL_WAKE_HOUR, wake_minute: int
 	_midnight_wrapped_in_cycle = false
 	_faint_emitted_for_cycle = false
 	set_time(wake_hour, wake_minute)
+
+
+func advance_to_time(target_hour: int, target_minute: int = 0, emit_faint: bool = false) -> void:
+	var clamped_hour: int = clampi(target_hour, 0, 23)
+	var clamped_minute: int = clampi(target_minute, 0, 59)
+	var target_total: int = clamped_hour * 60 + clamped_minute
+	var delta_minutes: int = (target_total - _total_minutes + MINUTES_PER_DAY) % MINUTES_PER_DAY
+	if delta_minutes == 0:
+		return
+
+	var prev_hour: int = get_hour()
+	var next_total: int = _total_minutes + delta_minutes
+	var wraps: int = floori(float(next_total) / float(MINUTES_PER_DAY))
+	_accumulator = 0.0
+	_total_minutes = next_total % MINUTES_PER_DAY
+
+	var current_hour: int = get_hour()
+	var new_phase: DayPhase = compute_phase(current_hour)
+	var phase_changed: bool = new_phase != _current_phase
+	_current_phase = new_phase
+
+	if wraps > 0:
+		_advance_calendar_days(wraps)
+		_faint_emitted_for_cycle = false
+		_midnight_wrapped_in_cycle = current_hour < 5
+	elif prev_hour < 5 and current_hour >= 5:
+		_midnight_wrapped_in_cycle = false
+
+	for _i: int in range(wraps):
+		day_wrapped.emit()
+
+	time_changed.emit(current_hour, get_minute())
+	if phase_changed:
+		day_phase_changed.emit(_current_phase)
+
+	if emit_faint:
+		_evaluate_faint_deadline()
 
 
 func _advance_calendar_days(days_to_add: int) -> void:
