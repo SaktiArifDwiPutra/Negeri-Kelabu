@@ -6,6 +6,10 @@ signal stamina_changed(current: float, maximum: float)
 signal hunger_changed(current: float, maximum: float)
 signal stats_changed()
 signal health_depleted()
+signal inventory_changed()
+signal item_added(item: ItemData, amount: int)
+signal item_removed(item: ItemData, amount: int)
+signal pickup_feedback(message: String, is_warning: bool)
 
 enum RecoveryReason {
 	NORMAL_SLEEP,
@@ -32,6 +36,12 @@ const DEFAULT_RECOVERY_MARKER: String = "McRoomSpawn"
 const DEFAULT_RECOVERY_FACING: String = "f"
 
 const SURVIVAL_HUD_PATH: String = "res://scenes/survival_hud.tscn"
+const INV_UI_PATH: String = "res://inventory/inv_ui.tscn"
+const INVENTORY_SIZE: int = 12
+const ITEM_RESOURCE_PATHS: Array[String] = [
+	"res://inventory/items/apple.tres",
+	"res://inventory/items/wood.tres",
+]
 
 var max_health: float = DEFAULT_MAX_STAT
 var max_stamina: float = DEFAULT_MAX_STAT
@@ -44,8 +54,12 @@ var _hunger: float = DEFAULT_MAX_STAT
 var _survival_accumulator: float = 0.0
 var _pause_sources: Dictionary = {}
 var _hud: CanvasLayer = null
+var _inv_hud_layer: CanvasLayer = null
+var _inv_ui: Control = null
 var _health_recovery_pending: bool = false
 var _suppress_depletion_signal: bool = false
+var _inventory_slots: Array[Dictionary] = []
+var _item_catalog: Dictionary = {}
 
 ## Modular recovery definitions keyed by RecoveryReason.
 ## Kept data-driven so GOAL 13 can redirect HEALTH_FAINT to a hospital with a fee.
@@ -93,7 +107,10 @@ var _recovery_profiles: Dictionary = {
 func _ready() -> void:
 	# Pausable so SceneTree pause (dialogue, menus) stops survival depletion automatically.
 	process_mode = Node.PROCESS_MODE_PAUSABLE
+	_init_inventory_slots()
+	_load_item_catalog()
 	_mount_hud()
+	_mount_inv_ui()
 
 
 func _process(delta: float) -> void:
@@ -315,3 +332,221 @@ func _mount_hud() -> void:
 	_hud = packed.instantiate() as CanvasLayer
 	if _hud != null:
 		add_child(_hud)
+
+
+func register_item(item: ItemData) -> void:
+	if item == null or item.id.is_empty():
+		return
+	_item_catalog[item.id] = item
+
+
+func resolve_item(item_or_id: Variant) -> ItemData:
+	if item_or_id is ItemData:
+		var item_res: ItemData = item_or_id as ItemData
+		register_item(item_res)
+		return item_res
+	if item_or_id is StringName or item_or_id is String:
+		var key: StringName = StringName(item_or_id)
+		return _item_catalog.get(key, null) as ItemData
+	return null
+
+
+func get_inventory_slots() -> Array[Dictionary]:
+	var copy: Array[Dictionary] = []
+	for slot: Dictionary in _inventory_slots:
+		copy.append(slot.duplicate())
+	return copy
+
+
+func get_inventory_slot(index: int) -> Dictionary:
+	if index < 0 or index >= _inventory_slots.size():
+		return {}
+	return _inventory_slots[index].duplicate()
+
+
+func add_item(item_or_id: Variant, amount: int = 1) -> int:
+	if amount <= 0:
+		return 0
+	var item: ItemData = resolve_item(item_or_id)
+	if item == null or item.id.is_empty():
+		push_warning("GameState: attempted to add invalid item '%s'." % [str(item_or_id)])
+		return amount
+
+	var remaining: int = amount
+	var max_stack: int = item.get_effective_max_stack()
+
+	if item.stackable and max_stack > 1:
+		for i: int in range(_inventory_slots.size()):
+			var slot: Dictionary = _inventory_slots[i]
+			if slot.is_empty():
+				continue
+			var slot_item: ItemData = slot.get("item", null) as ItemData
+			if slot_item == null or slot_item.id != item.id:
+				continue
+			var current_qty: int = int(slot.get("quantity", 0))
+			if current_qty >= max_stack:
+				continue
+			var add_now: int = mini(remaining, max_stack - current_qty)
+			slot["quantity"] = current_qty + add_now
+			_inventory_slots[i] = slot
+			remaining -= add_now
+			if remaining <= 0:
+				break
+
+	if remaining > 0:
+		for i: int in range(_inventory_slots.size()):
+			if not _inventory_slots[i].is_empty():
+				continue
+			var add_now: int = mini(remaining, max_stack)
+			_inventory_slots[i] = {
+				"item": item,
+				"quantity": add_now,
+			}
+			remaining -= add_now
+			if remaining <= 0:
+				break
+
+	var added: int = amount - remaining
+	if added > 0:
+		item_added.emit(item, added)
+		inventory_changed.emit()
+
+	return remaining
+
+
+func collect_item(item_or_id: Variant, amount: int = 1) -> bool:
+	return bool(try_collect_world_item(item_or_id, amount).get("collected", false))
+
+
+func try_collect_world_item(item_or_id: Variant, amount: int = 1) -> Dictionary:
+	if amount <= 0:
+		return {"collected": true, "retained": false, "remaining": 0}
+	var item: ItemData = resolve_item(item_or_id)
+	if item == null:
+		return {"collected": false, "retained": false, "remaining": amount}
+
+	var remaining: int = add_item(item, amount)
+	var added: int = amount - remaining
+	var item_label: String = item.display_name if not item.display_name.is_empty() else String(item.id)
+
+	if added > 0 and remaining == 0:
+		pickup_feedback.emit("+%d %s" % [added, item_label], false)
+		return {"collected": true, "retained": false, "remaining": 0}
+	if added > 0 and remaining > 0:
+		pickup_feedback.emit("+%d %s (Backpack Full!)" % [added, item_label], true)
+	else:
+		pickup_feedback.emit("Backpack Full!", true)
+
+	return {
+		"collected": false,
+		"retained": item.retain_in_world_if_inventory_full,
+		"remaining": remaining,
+	}
+
+
+func remove_item(item_or_id: Variant, amount: int = 1) -> bool:
+	if amount <= 0:
+		return true
+	var item: ItemData = resolve_item(item_or_id)
+	if item == null or item.id.is_empty():
+		return false
+	if get_item_count(item) < amount:
+		return false
+
+	var remaining: int = amount
+	for i: int in range(_inventory_slots.size()):
+		var slot: Dictionary = _inventory_slots[i]
+		if slot.is_empty():
+			continue
+		var slot_item: ItemData = slot.get("item", null) as ItemData
+		if slot_item == null or slot_item.id != item.id:
+			continue
+		var current_qty: int = int(slot.get("quantity", 0))
+		var take: int = mini(remaining, current_qty)
+		var next_qty: int = current_qty - take
+		if next_qty <= 0:
+			_inventory_slots[i] = {}
+		else:
+			slot["quantity"] = next_qty
+			_inventory_slots[i] = slot
+		remaining -= take
+		if remaining <= 0:
+			break
+
+	item_removed.emit(item, amount)
+	inventory_changed.emit()
+	return true
+
+
+func has_item(item_or_id: Variant, amount: int = 1) -> bool:
+	if amount <= 0:
+		return true
+	return get_item_count(item_or_id) >= amount
+
+
+func get_item_count(item_or_id: Variant) -> int:
+	var item: ItemData = resolve_item(item_or_id)
+	if item == null or item.id.is_empty():
+		return 0
+	var total: int = 0
+	for slot: Dictionary in _inventory_slots:
+		if slot.is_empty():
+			continue
+		var slot_item: ItemData = slot.get("item", null) as ItemData
+		if slot_item != null and slot_item.id == item.id:
+			total += int(slot.get("quantity", 0))
+	return total
+
+
+func clear_inventory() -> void:
+	var had_items: bool = false
+	for i: int in range(_inventory_slots.size()):
+		if not _inventory_slots[i].is_empty():
+			had_items = true
+		_inventory_slots[i] = {}
+	if had_items:
+		inventory_changed.emit()
+
+
+func is_inventory_open() -> bool:
+	return _inv_ui != null and is_instance_valid(_inv_ui) and bool(_inv_ui.get("is_open"))
+
+
+func close_inventory() -> void:
+	if _inv_ui != null and is_instance_valid(_inv_ui) and _inv_ui.has_method("close"):
+		_inv_ui.close()
+
+
+func _init_inventory_slots() -> void:
+	_inventory_slots.clear()
+	for _i: int in range(INVENTORY_SIZE):
+		_inventory_slots.append({})
+
+
+func _load_item_catalog() -> void:
+	for res_path: String in ITEM_RESOURCE_PATHS:
+		if not ResourceLoader.exists(res_path):
+			continue
+		var item_res: ItemData = load(res_path) as ItemData
+		if item_res != null:
+			register_item(item_res)
+
+
+func _mount_inv_ui() -> void:
+	if _inv_ui != null and is_instance_valid(_inv_ui):
+		return
+	if not ResourceLoader.exists(INV_UI_PATH):
+		return
+	var packed: PackedScene = load(INV_UI_PATH) as PackedScene
+	if packed == null:
+		return
+	var ui: Control = packed.instantiate() as Control
+	if ui == null:
+		return
+	_inv_hud_layer = CanvasLayer.new()
+	_inv_hud_layer.name = "InventoryHud"
+	_inv_hud_layer.layer = 3
+	_inv_hud_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	_inv_ui = ui
+	_inv_hud_layer.add_child(_inv_ui)
+	add_child(_inv_hud_layer)
