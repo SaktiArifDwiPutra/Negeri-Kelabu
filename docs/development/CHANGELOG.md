@@ -9,6 +9,14 @@ Per [`../DEVELOPMENT_RULESET.md`](../DEVELOPMENT_RULESET.md) §8, historical ent
 
 ## [Unreleased]
 
+### Added / Changed (GOAL 13 — Clinic Doctor Healing & Reusable Debt Ledger — `VERIFIED` / `COMPLETED`)
+- **2026-12-11:** Implemented neighborhood clinic interior, doctor healing service, `HEALTH_FAINT` emergency clinic recovery, and reusable `GameState` Debt Ledger foundation:
+  - Created custom `32×32` clinic interior sheet (`arts/environment/clinic_interior_sheet.png`), doctor sprite (`arts/characters/doctor/doctor_idle.png`), `resources/tilesets/clinic_interior_tileset.tres`, and `scenes/clinic_interior.tscn` (`TimeMode.INDOOR`) with reception, doctor NPC (`[E] Clinic Doctor`), exam bed (`ClinicRecoverySpawn`), waiting seats, medicine shelf, and street exit (`ExitToStreetDoor`), wired to `ClinicEntranceDoor` / `StreetClinicSpawn` in `scenes/world.tscn`.
+  - Redirected `RecoveryReason.HEALTH_FAINT` in `scripts/game_state.gd` to `clinic_interior.tscn` (`07:00`, `30` HP, `50` Stamina, `25 RCH` emergency fee) using `GameClock.preview_next_morning_day_index()` in `scripts/scene_transition.gd` to preserve `transition_sleep()` call order while assigning exact wake-up `created_day_index` and `5`-day grace period.
+  - Implemented reusable Debt Ledger in `scripts/game_state.gd` (`add_debt`, strict non-clamping `pay_debt` / `pay_debt_by_source`, safe-copy queries `get_debts` / `get_overdue_debts` / `get_debt_record*`, live overdue evaluation, single active merged record per source preserving original due date), plus manual `calculate_clinic_heal_cost()` / `heal_at_clinic()`.
+  - Built centered `scenes/clinic_doctor_ui.tscn` / `scripts/clinic_doctor_ui.gd` (`ClinicDoctorHud`) with HP/cost readout, Treat button, medical debt status/due date, UI-clamped `mini(debt, wallet)` Pay Debt button, and mutual modal/pause guards across `InvUI`, `WarungShopUI`, `NPC1` dialogue, and `SceneTransition`.
+  - Documented in [`features/GOAL-013-Clinic-Healing-and-Debt-Ledger.md`](features/GOAL-013-Clinic-Healing-and-Debt-Ledger.md) (`TESTING`).
+
 ### Added / Changed (GOAL 12 — Currency Wallet & Starter *Warung* Shop — `VERIFIED` / `COMPLETED`)
 - **2026-12-11:** Implemented **Receh (`RCH`)** currency wallet, HUD cash display, and starter neighborhood *Warung Kelabu* Buy shop:
   - Added wallet state (`STARTING_MONEY = 150`, `can_afford`, `spend`, `earn`, `set_money`, `reset_wallet` for new game only), non-mutating `can_add_item()`, atomic `purchase_item()`, and modal/shop orchestration to `scripts/game_state.gd`.

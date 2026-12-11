@@ -378,24 +378,27 @@ flowchart TD
 
 ---
 
-### GOAL 13 — Clinic Doctor Healing Service
-**Status:** NOT STARTED
+### GOAL 13 — Clinic Doctor Healing & Reusable Debt Ledger
+**Status:** VERIFIED / COMPLETED *(Approved by project owner on 2026-12-11)*
 **Feature Condition:** BUILD
-**Objective:** Provide full Health recovery at the clinic/hospital for a fee scaled to missing Health.
-**Current Condition:** No clinic location or doctor healing interaction exists.
+**Objective:** Provide a neighborhood clinic interior with manual doctor healing, redirect `HEALTH_FAINT` emergency recovery to the clinic with partial/unpaid fee billing, and establish a reusable `GameState` Debt Ledger foundation.
+**Current Condition:** `scenes/clinic_interior.tscn` (`TimeMode.INDOOR`), `world.tscn` clinic entrance (`ClinicEntranceDoor` / `StreetClinicSpawn`), `ClinicDoctorInteractable`, `ClinicDoctorUI` (healing + medical debt repayment), `HEALTH_FAINT` clinic recovery + `25 RCH` billing, and reusable `GameState` Debt Ledger (`add_debt`, strict `pay_debt` / `pay_debt_by_source`, safe-copy queries, live overdue checks) implemented and tested in Godot 4.7. See [`GOAL-013-Clinic-Healing-and-Debt-Ledger.md`](../development/features/GOAL-013-Clinic-Healing-and-Debt-Ledger.md).
 **Scope:**
-- Clinic exterior/interior or doctor `Interactable` calculating healing fee proportional to `(max_health - current_health)`.
-- Payment restores Health to full with confirmation feedback.
-**Out of Scope:** Hospital night-cycle service (GOAL 24).
+- Dedicated neighborhood clinic interior (`scenes/clinic_interior.tscn`) + `ClinicEntranceDoor` in `world.tscn` with doctor reception, examination bed, medicine cabinet, waiting seats, and exit back to street.
+- Manual doctor healing (`[E] Clinic Doctor`, fee `max(5, ceil((max_health - current_health) * 0.25))`, `0` when full) and `ClinicDoctorUI` modal with **Treat**, **Pay Medical Debt**, and **Close**.
+- `HEALTH_FAINT` redirected to `clinic_interior.tscn` (`ClinicRecoverySpawn`, `07:00`, `30` HP, `50` Stamina, `25 RCH` emergency fee paid up to available cash with unpaid remainder recorded as `clinic_emergency` debt with a `5`-day grace period).
+- Reusable `GameState` Debt Ledger with single active merged record per source, strict non-clamping atomic `pay_debt()` / `pay_debt_by_source()`, safe-copy queries, and live overdue calculation compatible with future Reputation systems.
+**Out of Scope:** Public Reputation, Friendship, Employment, NPC Personality, debt interest, and hospital night-cycle service (GOAL 24).
 **Dependencies:** GOAL 09, GOAL 12.
 **Implementation Tasks:**
-1. Confirm doctor heal cost formula (`UNDECIDED`).
-2. Add clinic doctor `Interactable` and simple confirmation prompt.
+1. Create clinic interior art/TileSet, `scenes/clinic_interior.tscn`, `ClinicDoctorInteractable`, and `world.tscn` clinic entrance.
+2. Implement reusable Debt Ledger, `GameClock` day-index helpers, and `HEALTH_FAINT` clinic recovery + emergency billing in `GameState` & `SceneTransition`.
+3. Build `ClinicDoctorUI` modal (`Treat` + `Pay Medical Debt`) with mutual modal exclusion and run full runtime/regression tests.
 **Acceptance Criteria:**
-- At full Health, doctor reports no treatment needed; when injured, paying scaled fee restores Health to 100%.
-**Testing Requirements:** Test partial HP, full HP, and insufficient cash cases in Godot 4.7.
-**Deliverables:** Clinic doctor healing interaction, feature doc, `CHANGELOG.md`.
-**Estimated Complexity:** LOW
+- Manual healing charges exact scaled fee (`min 5 RCH`), rejects insufficient cash without mutating state, `HEALTH_FAINT` always recovers MC to clinic at `07:00` and records unpaid balance as 5-day grace medical debt, and `pay_debt()` validates strictly and updates live overdue status atomically.
+**Testing Requirements:** Test manual healing, insufficient cash, `HEALTH_FAINT` pre/post-midnight recovery & billing, strict `pay_debt` / `pay_debt_by_source`, safe-copy immutability, live overdue/merge semantics, and `NORMAL_SLEEP` / `LATE_FAINT` / modal regressions in Godot 4.7.
+**Deliverables:** [`scenes/clinic_interior.tscn`](../../scenes/clinic_interior.tscn), [`scripts/clinic_interior.gd`](../../scripts/clinic_interior.gd), [`scripts/clinic_doctor.gd`](../../scripts/clinic_doctor.gd), [`scenes/clinic_doctor_ui.tscn`](../../scenes/clinic_doctor_ui.tscn), [`scripts/clinic_doctor_ui.gd`](../../scripts/clinic_doctor_ui.gd), [`resources/tilesets/clinic_interior_tileset.tres`](../../resources/tilesets/clinic_interior_tileset.tres), `arts/environment/clinic_interior_sheet.png`, `arts/characters/doctor/doctor_idle.png`, [`scripts/game_state.gd`](../../scripts/game_state.gd), [`scripts/game_clock.gd`](../../scripts/game_clock.gd), [`scripts/scene_transition.gd`](../../scripts/scene_transition.gd), [`GOAL-013-Clinic-Healing-and-Debt-Ledger.md`](../development/features/GOAL-013-Clinic-Healing-and-Debt-Ledger.md), `CHANGELOG.md`.
+**Estimated Complexity:** MEDIUM
 
 ---
 
