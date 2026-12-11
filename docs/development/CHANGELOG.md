@@ -9,6 +9,15 @@ Per [`../DEVELOPMENT_RULESET.md`](../DEVELOPMENT_RULESET.md) §8, historical ent
 
 ## [Unreleased]
 
+### Added / Changed (GOAL 09 — Health, Stamina & Hunger Survival System — `VERIFIED` / `COMPLETED`)
+- **2026-12-11:** Implemented `GameState` survival autoload, independent indoor/outdoor survival timer, stamina-shortage Health conversion, modular sleep/faint recovery profiles, and top-left `SurvivalHud`:
+  - Created `scripts/game_state.gd` and registered `GameState` autoload in `project.godot` tracking `health`, `stamina`, and `hunger` (`0–100`, initial `100`), emitting `health_changed`, `stamina_changed`, `hunger_changed`, `stats_changed`, and `health_depleted`.
+  - Implemented independent `_survival_accumulator` (`7.0s` / `10` survival min, `PROCESS_MODE_PAUSABLE`) draining Hunger `-1` per `10` min both indoors and outdoors while pausing on dialogue, tree pause, and `"scene_transition"`; drains Health `-2` per `10` min while Hunger is `0`; converts Stamina shortages (`amount - remaining`) `1:1` into Health damage.
+  - Added modular `RecoveryProfile`s and configurable `SLEEP_HUNGER_DRAIN_MULTIPLIER = 0.25` across actual sleep duration for `NORMAL_SLEEP` (`06:00`, `100` STM, `+20` HP), `LATE_FAINT` (`23:00` → `07:00`, `50` STM, `-10` HP w/ `30` emergency floor), and `HEALTH_FAINT` (`0` HP → `07:00`, `30` HP, `50` STM, temporarily returning to `kos_mc_room.tscn`).
+  - Created persistent top-left pixel-art HUD (`scenes/survival_hud.tscn`, `scripts/survival_hud.gd`) displaying red `HP`, green `STM`, amber `HNG` bars, numeric readouts, and `0!` warning highlights.
+  - Integrated `"scene_transition"` pause locking, sleep duration math, and guarded recovery triggers in `scripts/scene_transition.gd` and `scripts/sleep_bed.gd`.
+  - Documented in [`features/GOAL-009-HEALTH-STAMINA-HUNGER.md`](features/GOAL-009-HEALTH-STAMINA-HUNGER.md) (`TESTING`).
+
 ### Added / Changed (GOAL 08 — Calendar & Normal Sleep Cycle — `VERIFIED` / `COMPLETED`)
 - **2026-12-10:** Implemented persistent calendar tracking, HUD date display, manual room bed sleep (`[E] Sleep`), and outdoor `23:00` fainting recovery:
   - Extended `GameClock` (`scripts/game_clock.gd`) with `30` days/month × `12` months/year calendar tracking (`Jan–Des`, `"1 Jan, Thn 1"`), `date_changed` and `faint_triggered` signals, `00:00` rollover (`day_wrapped`), duplicate-safe `advance_to_next_morning()`, and outdoor-only `23:00` faint gating (`night_cycle_unlocked = false`; indoor scenes immune).

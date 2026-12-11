@@ -293,23 +293,24 @@ flowchart TD
 ---
 
 ### GOAL 09 — Health, Stamina & Hunger Survival System
-**Status:** NOT STARTED
+**Status:** VERIFIED / COMPLETED *(Approved by project owner on 2026-12-11)*
 **Feature Condition:** BUILD
-**Objective:** Implement the three survival stats (Health, Stamina, Hunger) with HUD bars and confirmed drain/recovery rules.
-**Current Condition:** No survival stats exist.
+**Objective:** Implement the three survival stats (Health, Stamina, Hunger) with an independent survival timer, HUD bars, and confirmed drain/recovery rules.
+**Current Condition:** `GameState` autoload, independent survival timer, stamina-shortage HP conversion, configurable sleep hunger depletion, modular `RecoveryProfile`s, and top-left `SurvivalHud` implemented and tested in Godot 4.7.
 **Scope:**
-- Approved `GameState` player survival data (`health`, `stamina`, `hunger`) + HUD bars.
-- Daily Hunger drain (~1 bar per day), gradual Health drain at `0` Hunger, Health drain when forcing Stamina actions at `0` Stamina.
-- Sleep recovery integration: full Stamina + partial Health recovery on sleep (Hunger unaffected by sleep).
-**Out of Scope:** Eating food items (GOAL 11), doctor healing (GOAL 13), 0-Health Game Over/hospitalization if still `UNDECIDED` (clamp/log or confirm rule first).
+- Approved `GameState` autoload (`scripts/game_state.gd`) tracking `health`, `stamina`, and `hunger` (`0–100`, initial `100`) + `SurvivalHud` (`scenes/survival_hud.tscn`).
+- Independent survival timer (ticks indoors and outdoors, pauses during dialogue/game pause and `scene_transition`): `-1.0` Hunger per `10` min, `-2.0` Health per `10` min at `0` Hunger, and `1:1` shortage HP conversion when exceeding Stamina.
+- Modular `RecoveryProfile` recovery (`NORMAL_SLEEP`: `06:00` wake, `100` STM, `+20` HP; `LATE_FAINT` at `23:00`: `07:00` wake, `50` STM, `-10` HP w/ `30` safeguard; `HEALTH_FAINT` at `0` HP: `07:00` wake in `kos_mc_room.tscn`, `30` HP, `50` STM) + `0.25x` reduced Hunger depletion over actual sleep duration.
+**Out of Scope:** Eating food items (GOAL 11), doctor/hospital healing destination & fees (GOAL 13), hygiene (excluded).
 **Dependencies:** GOAL 08.
 **Implementation Tasks:**
-1. Obtain approval for `GameState` autoload and confirm 0-Health / fainting numeric penalties.
-2. Implement stat clamping, drain hooks, sleep recovery hooks, and HUD meters.
+1. Register approved `GameState` autoload in [`project.godot`](../../project.godot) with stat APIs, independent timer, and modular `RecoveryProfile`s.
+2. Create top-left [`scenes/survival_hud.tscn`](../../scenes/survival_hud.tscn) / [`scripts/survival_hud.gd`](../../scripts/survival_hud.gd) with `0` warning states.
+3. Integrate `SceneTransition` pause/sleep duration calculation and [`scripts/sleep_bed.gd`](../../scripts/sleep_bed.gd).
 **Acceptance Criteria:**
-- Hunger depletes over the day and triggers Health drain at 0; sleep restores Stamina fully and Health partially without restoring Hunger.
-**Testing Requirements:** Verify stat math and HUD updates across sleep and 0-Hunger edge cases in Godot 4.7.
-**Deliverables:** `GameState` survival module, HUD status bars, feature doc, `CHANGELOG.md`.
+- Hunger depletes indoors and outdoors independently of `GameClock`, pauses on dialogue/transitions, triggers `-2` Health/10m at `0`, converts Stamina shortages `1:1` into Health loss, and applies sleep/faint recovery cleanly without double-drain or recursive triggers.
+**Testing Requirements:** Verify independent indoor/outdoor ticking, dialogue pause, Stamina shortage math, `0`-Hunger HP drain, normal sleep, `23:00` faint + safeguard, and `0`-HP faint re-entrancy in Godot 4.7.
+**Deliverables:** [`scripts/game_state.gd`](../../scripts/game_state.gd), [`scenes/survival_hud.tscn`](../../scenes/survival_hud.tscn), [`scripts/survival_hud.gd`](../../scripts/survival_hud.gd), [`scripts/scene_transition.gd`](../../scripts/scene_transition.gd), [`scripts/sleep_bed.gd`](../../scripts/sleep_bed.gd), [`GOAL-009-HEALTH-STAMINA-HUNGER.md`](../development/features/GOAL-009-HEALTH-STAMINA-HUNGER.md), `CHANGELOG.md`.
 **Estimated Complexity:** MEDIUM
 
 ---
