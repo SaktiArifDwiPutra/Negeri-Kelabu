@@ -136,6 +136,19 @@ theme_override_font_sizes/font_size = 6
 text = "Select an item to inspect details."
 autowrap_mode = 3
 
+[node name="EatButton" type="Button" parent="BackpackRoot/Panel/DetailPanel" unique_id=787793763]
+visible = false
+layout_mode = 0
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -30.0
+offset_top = 2.0
+offset_right = -2.0
+offset_bottom = 14.0
+focus_mode = 0
+theme_override_font_sizes/font_size = 7
+text = "Eat"
+
 [node name="PickupToast" type="NinePatchRect" parent="." unique_id=963118149]
 visible = false
 layout_mode = 0

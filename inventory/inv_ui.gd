@@ -18,6 +18,7 @@ var _slots: Array[Node] = []
 @onready var _pickup_toast: NinePatchRect = $PickupToast
 @onready var _toast_label: Label = $PickupToast/ToastLabel
 @onready var _toast_timer: Timer = $ToastTimer
+@onready var _eat_button: Button = $BackpackRoot/Panel/DetailPanel/EatButton
 
 
 func _ready() -> void:
@@ -32,6 +33,9 @@ func _ready() -> void:
 			if slot.has_signal("slot_selected"):
 				slot.slot_selected.connect(_on_slot_selected)
 
+	if _eat_button != null:
+		_eat_button.pressed.connect(_on_eat_pressed)
+		_eat_button.visible = false
 	if _toast_timer != null:
 		_toast_timer.timeout.connect(_on_toast_timer_timeout)
 	if _pickup_toast != null:
@@ -57,6 +61,10 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif is_open and event.is_action_pressed("ui_cancel"):
 		close()
+		get_viewport().set_input_as_handled()
+	elif is_open and (event.is_action_pressed("interact") or event.is_action_pressed("ui_accept")):
+		if _selected_slot_is_consumable():
+			_on_eat_pressed()
 		get_viewport().set_input_as_handled()
 
 
@@ -102,6 +110,7 @@ func select_slot(index: int) -> void:
 	for i: int in range(_slots.size()):
 		if _slots[i].has_method("set_selected"):
 			_slots[i].set_selected(i == index)
+	_update_eat_button()
 
 	var slot_data: Dictionary = GameState.get_inventory_slot(index)
 	var item: ItemData = slot_data.get("item", null) as ItemData
@@ -117,10 +126,27 @@ func select_slot(index: int) -> void:
 	_set_detail_text(title, desc)
 
 
+func _selected_slot_is_consumable() -> bool:
+	if _selected_index < 0:
+		return false
+	var item: ItemData = GameState.get_inventory_slot(_selected_index).get("item", null) as ItemData
+	return item != null and item.can_consume()
+
+
+func _on_eat_pressed() -> void:
+	if not is_open or not _selected_slot_is_consumable():
+		return
+	GameState.consume_food_at_slot(_selected_index)
+
+
 func _on_inventory_changed() -> void:
 	_refresh_slots()
 	if is_open and _selected_index >= 0:
-		select_slot(_selected_index)
+		var slot_data: Dictionary = GameState.get_inventory_slot(_selected_index)
+		if slot_data.is_empty():
+			_clear_selection()
+		else:
+			select_slot(_selected_index)
 
 
 func _on_slot_selected(slot_index: int) -> void:
@@ -166,6 +192,12 @@ func _clear_selection() -> void:
 		if slot.has_method("set_selected"):
 			slot.set_selected(false)
 	_set_detail_text(DEFAULT_HINT_TITLE, DEFAULT_HINT_DESC)
+	_update_eat_button()
+
+
+func _update_eat_button() -> void:
+	if _eat_button != null:
+		_eat_button.visible = is_open and _selected_slot_is_consumable()
 
 
 func _set_detail_text(title_text: String, desc_text: String) -> void:
