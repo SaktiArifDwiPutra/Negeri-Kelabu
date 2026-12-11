@@ -316,24 +316,24 @@ flowchart TD
 ---
 
 ### GOAL 10 — Backpack Inventory & Item Stacking
-**Status:** NOT STARTED
+**Status:** VERIFIED / COMPLETED *(Approved by project owner on 2026-12-11)*
 **Feature Condition:** REFACTOR
-**Objective:** Upgrade the existing `inventory/` prototype into a dynamic, stackable inventory system bound to `GameState` and displayed in the HUD `CanvasLayer`.
-**Current Condition:** `inventory/inv_ui.gd` preloads static `playerinv.tres`, has no stack counts, no categories, and no add/remove methods; `inventoy_item.gd` has a typo.
+**Objective:** Upgrade the existing `inventory/` prototype into a dynamic, stackable inventory system bound to `GameState` and displayed in a centered HUD `CanvasLayer`.
+**Current Condition:** `ItemData` resource, `GameState` `12`-slot inventory (`max_stack = 10` + non-stackable slot isolation), Citampi-style `"Backpack Full!"` pickup toast, and centered `4×3` `Inv_UI` HUD implemented and tested in Godot 4.7.
 **Scope:**
-- Clean `ItemData` resource (ID, name, icon, category: food/gift/clothing/key/material, stackable flag).
-- `GameState` inventory slot array with `add_item()`, `remove_item()`, `has_item()` and stack count labels in `InvUI`.
-- Move `InvUI` into the HUD `CanvasLayer` toggled by `inventory` action (`I`).
-**Out of Scope:** Eating/equipping item effects (GOAL 11 / GOAL 16), shop UI (GOAL 12).
+- `ItemData` resource ([`inventory/item_data.gd`](../../inventory/item_data.gd): `id`, `display_name`, `icon`, `category` Food/Gift/Clothing/Key/Material, `stackable`, `max_stack = 10`, `description`) with migrated [`apple.tres`](../../inventory/items/apple.tres) and [`wood.tres`](../../inventory/items/wood.tres).
+- `GameState` `12`-slot backpack container with `add_item()`, `collect_item()`, `remove_item()`, `has_item()`, `get_item_count()`, non-stackable slot isolation, and stack merging up to `max_stack`.
+- Centered `4×3` HUD `InvUI` inside `GameState`'s `InventoryHud` `CanvasLayer` (`layer = 3`) toggled by `"inventory"` (`I`) or `Escape`, showing stack counts, selection name/description, gameplay pause ownership (respecting dialogue/transition locks), and pickup/`"Backpack Full!"` toasts wired to [`scripts/apple_collectable.gd`](../../scripts/apple_collectable.gd).
+**Out of Scope:** Eating/equipping item effects (GOAL 11 / GOAL 16), shop UI (GOAL 12), deletion of legacy `inventoy_item.gd` / `playerinv.tres` files.
 **Dependencies:** GOAL 05, GOAL 09 (`GameState` container).
 **Implementation Tasks:**
-1. Refactor `Inv` / `InvItem` into stack-capable `ItemData` + slot state in `GameState`.
-2. Bind `InvUI` to signals from `GameState` and display stack counts.
-3. Add a simple pickup test item or debug grant to verify add/remove.
+1. Create `ItemData` resource and migrate `apple.tres` / `wood.tres` while moving inventory state into `GameState`.
+2. Detach `Inv_UI` from `player.tscn` into `InventoryHud` `CanvasLayer` with stack counts, selection details, pause ownership, and pickup toast feedback.
+3. Wire `apple_collectable.gd` to `GameState.collect_item()` including Citampi-style full-backpack item removal + `"Backpack Full!"` warning.
 **Acceptance Criteria:**
-- Adding duplicate stackable items increments stack count; toggling `I` shows current runtime inventory accurately across scene transitions.
-**Testing Requirements:** Test add/stack/remove and district-transition persistence in Godot 4.7.
-**Deliverables:** Refactored `inventory/` resources & HUD `InvUI`, feature doc, `CHANGELOG.md`.
+- Adding duplicate stackable items merges up to `10` per slot; non-stackable items use separate slots; toggling `I`/`Escape` pauses safely without colliding with dialogue/transitions; world items trigger pickup/`"Backpack Full!"` feedback and persist across scenes.
+**Testing Requirements:** Verify stack overflow, non-stackable isolation, atomic remove, `I`/`Escape` pause ownership, dialogue/transition guards, world pickup/`"Backpack Full!"`, and scene persistence in Godot 4.7.
+**Deliverables:** [`inventory/item_data.gd`](../../inventory/item_data.gd), [`scripts/game_state.gd`](../../scripts/game_state.gd), [`inventory/inv_ui.tscn`](../../inventory/inv_ui.tscn), [`inventory/inv_ui.gd`](../../inventory/inv_ui.gd), [`inventory/inv_ui_slot.tscn`](../../inventory/inv_ui_slot.tscn), [`inventory/inv_ui_slot.gd`](../../inventory/inv_ui_slot.gd), [`scripts/apple_collectable.gd`](../../scripts/apple_collectable.gd), [`GOAL-010-BACKPACK-INVENTORY.md`](../development/features/GOAL-010-BACKPACK-INVENTORY.md), `CHANGELOG.md`.
 **Estimated Complexity:** MEDIUM
 
 ---

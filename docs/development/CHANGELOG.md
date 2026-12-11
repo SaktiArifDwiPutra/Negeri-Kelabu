@@ -9,6 +9,14 @@ Per [`../DEVELOPMENT_RULESET.md`](../DEVELOPMENT_RULESET.md) §8, historical ent
 
 ## [Unreleased]
 
+### Added / Changed (GOAL 10 — Backpack Inventory & Item Stacking — `TESTING`)
+- **2026-12-11:** Refactored prototype backpack inventory onto `GameState`, `ItemData`, and centered HUD `CanvasLayer` UI:
+  - Created `ItemData` resource (`inventory/item_data.gd`) supporting `id`, `display_name`, `icon`, `category` (`FOOD`, `GIFT`, `CLOTHING`, `KEY`, `MATERIAL`), `stackable`, `max_stack = 10`, and `description`, migrating `inventory/items/apple.tres` and `inventory/items/wood.tres`.
+  - Extended `GameState` (`scripts/game_state.gd`) with `12`-slot backpack storage (`max_stack = 10` stack merging, separate `qty = 1` slot isolation for non-stackable items), `add_item()`, `collect_item()`, atomic `remove_item()`, `has_item()`, `get_item_count()`, `clear_inventory()`, and `pickup_feedback` signals.
+  - Detached `Inv_UI` from `scenes/player.tscn` (cleaning legacy `inv` references in `player.gd`, `scene_transition.gd`, `world.tscn`, `kos_courtyard.tscn`, `kos_mc_room.tscn`), renamed input action `"i"` to `"inventory"` in `project.godot`, and rebuilt `inventory/inv_ui.tscn/.gd` + `inventory/inv_ui_slot.tscn/.gd` as a centered `4×3` HUD (`InventoryHud` `CanvasLayer`, `layer = 3`) with `I`/`Escape` pause-safe toggle, slot selection name/description display, auto-fitted icons, stack count badges, and bottom-center `PickupToast` notifications.
+  - Wired `scripts/apple_collectable.gd` to `GameState.collect_item(&"apple", 1)` with Citampi-style `"Backpack Full!"` warning and world item removal (`queue_free()`); left legacy `inventoy_item.gd`, `inventory.gd`, and `playerinv.tres` untouched on disk.
+  - Documented in [`features/GOAL-010-BACKPACK-INVENTORY.md`](features/GOAL-010-BACKPACK-INVENTORY.md) (`TESTING`).
+
 ### Added / Changed (GOAL 09 — Health, Stamina & Hunger Survival System — `VERIFIED` / `COMPLETED`)
 - **2026-12-11:** Implemented `GameState` survival autoload, independent indoor/outdoor survival timer, stamina-shortage Health conversion, modular sleep/faint recovery profiles, and top-left `SurvivalHud`:
   - Created `scripts/game_state.gd` and registered `GameState` autoload in `project.godot` tracking `health`, `stamina`, and `hunger` (`0–100`, initial `100`), emitting `health_changed`, `stamina_changed`, `hunger_changed`, `stats_changed`, and `health_depleted`.
