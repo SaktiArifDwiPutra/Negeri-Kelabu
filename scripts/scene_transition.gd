@@ -4,11 +4,7 @@ extends CanvasLayer
 const FADE_OUT_DURATION: float = 0.16
 const FADE_IN_DURATION: float = 0.16
 const SLEEP_FADE_OUT_DURATION: float = 0.28
-const FAINT_FADE_OUT_DURATION: float = 0.45
 const SLEEP_FADE_IN_DURATION: float = 0.28
-const FAINT_TARGET_SCENE: String = "res://scenes/kos_mc_room.tscn"
-const FAINT_SPAWN_MARKER: String = "McRoomSpawn"
-const FAINT_FACING: String = "f"
 
 var _fade_rect: ColorRect
 var _is_transitioning: bool = false
@@ -29,6 +25,7 @@ func _ready() -> void:
 	_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_fade_rect)
 	GameClock.faint_triggered.connect(_on_faint_triggered)
+	GameState.health_depleted.connect(_on_health_depleted)
 
 
 func is_transitioning() -> bool:
@@ -48,6 +45,7 @@ func transition_to(target_scene: String, spawn_marker_name: String = "", facing_
 
 	_is_transitioning = true
 	GameClock.set_pause_source("scene_transition", true)
+	GameState.set_pause_source("scene_transition", true)
 	_fade_rect.mouse_filter = Control.MOUSE_FILTER_STOP
 
 	_capture_player_state()
@@ -71,13 +69,29 @@ func transition_to(target_scene: String, spawn_marker_name: String = "", facing_
 	await _finish_transition()
 
 
+func recover_by_reason(reason: GameState.RecoveryReason) -> void:
+	if _is_transitioning:
+		return
+	var profile: Dictionary = GameState.get_recovery_profile(reason)
+	transition_sleep(
+		int(profile.get("wake_hour", GameClock.FAINT_WAKE_HOUR)),
+		int(profile.get("wake_minute", GameClock.FAINT_WAKE_MINUTE)),
+		String(profile.get("target_scene", "res://scenes/kos_mc_room.tscn")),
+		String(profile.get("spawn_marker", "McRoomSpawn")),
+		String(profile.get("facing", "f")),
+		float(profile.get("fade_out_duration", SLEEP_FADE_OUT_DURATION)),
+		reason
+	)
+
+
 func transition_sleep(
 	wake_hour: int,
 	wake_minute: int,
 	target_scene: String,
 	spawn_marker_name: String = "",
 	facing_dir: String = "f",
-	fade_out_duration: float = SLEEP_FADE_OUT_DURATION
+	fade_out_duration: float = SLEEP_FADE_OUT_DURATION,
+	recovery_reason: GameState.RecoveryReason = GameState.RecoveryReason.NORMAL_SLEEP
 ) -> void:
 	if _is_transitioning:
 		return
@@ -87,6 +101,7 @@ func transition_sleep(
 
 	_is_transitioning = true
 	GameClock.set_pause_source("scene_transition", true)
+	GameState.set_pause_source("scene_transition", true)
 	_fade_rect.mouse_filter = Control.MOUSE_FILTER_STOP
 
 	_capture_player_state()
@@ -96,6 +111,13 @@ func transition_sleep(
 
 	await _fade_to(1.0, fade_out_duration)
 
+	var sleep_minutes: int = GameState.compute_sleep_duration_minutes(
+		GameClock.get_hour(),
+		GameClock.get_minute(),
+		wake_hour,
+		wake_minute
+	)
+	GameState.apply_sleep_recovery(recovery_reason, sleep_minutes)
 	GameClock.advance_to_next_morning(wake_hour, wake_minute)
 
 	var current_scene: Node = get_tree().current_scene
@@ -122,22 +144,18 @@ func transition_sleep(
 
 
 func _on_faint_triggered() -> void:
-	if _is_transitioning:
-		return
-	transition_sleep(
-		GameClock.FAINT_WAKE_HOUR,
-		GameClock.FAINT_WAKE_MINUTE,
-		FAINT_TARGET_SCENE,
-		FAINT_SPAWN_MARKER,
-		FAINT_FACING,
-		FAINT_FADE_OUT_DURATION
-	)
+	recover_by_reason(GameState.RecoveryReason.LATE_FAINT)
+
+
+func _on_health_depleted() -> void:
+	recover_by_reason(GameState.RecoveryReason.HEALTH_FAINT)
 
 
 func _finish_transition(fade_in_duration: float = FADE_IN_DURATION) -> void:
 	await _fade_to(0.0, fade_in_duration)
 	_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	GameClock.set_pause_source("scene_transition", false)
+	GameState.set_pause_source("scene_transition", false)
 	_is_transitioning = false
 
 

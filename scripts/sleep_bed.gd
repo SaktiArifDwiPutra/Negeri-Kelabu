@@ -22,11 +22,14 @@ func _can_sleep() -> bool:
 func _on_bed_interacted(_actor: Node2D) -> void:
 	if not _can_sleep():
 		return
+	var profile: Dictionary = GameState.get_recovery_profile(GameState.RecoveryReason.NORMAL_SLEEP)
 	SceneTransition.transition_sleep(
-		GameClock.NORMAL_WAKE_HOUR,
-		GameClock.NORMAL_WAKE_MINUTE,
+		int(profile.get("wake_hour", GameClock.NORMAL_WAKE_HOUR)),
+		int(profile.get("wake_minute", GameClock.NORMAL_WAKE_MINUTE)),
 		target_scene,
 		wake_spawn_marker,
-		wake_facing
+		wake_facing,
+		float(profile.get("fade_out_duration", SceneTransition.SLEEP_FADE_OUT_DURATION)),
+		GameState.RecoveryReason.NORMAL_SLEEP
 	)
 
