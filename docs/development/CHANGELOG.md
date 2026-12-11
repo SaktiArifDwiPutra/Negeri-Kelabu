@@ -9,7 +9,7 @@ Per [`../DEVELOPMENT_RULESET.md`](../DEVELOPMENT_RULESET.md) §8, historical ent
 
 ## [Unreleased]
 
-### Added / Changed (GOAL 11 — Food Consumption — `TESTING`)
+### Added / Changed (GOAL 11 — Food Consumption — `VERIFIED` / `COMPLETED`)
 - **2026-12-11:** Added eating from the backpack. `ItemData` gained `hunger_restore`, `stamina_restore`, and `can_consume()`; the apple is configured at +15 Hunger / +5 Stamina. `GameState.consume_food_at_slot()` removes one unit and applies the restore, or blocks with "Already Full!" when nothing would be restored. `InvUI` has an `Eat` button plus `E`/`Enter` hotkey for selected food. Fridge and automatic breakfast are deferred to the Kontrakan goal by owner decision. Documented in [`features/GOAL-011-FOOD-CONSUMPTION.md`](features/GOAL-011-FOOD-CONSUMPTION.md).
 
 ### Added / Changed (GOAL 10 — Backpack Inventory & Item Stacking — `VERIFIED` / `COMPLETED`)
