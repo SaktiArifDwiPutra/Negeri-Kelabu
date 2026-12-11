@@ -444,6 +444,46 @@ func try_collect_world_item(item_or_id: Variant, amount: int = 1) -> Dictionary:
 	}
 
 
+func consume_food_at_slot(slot_index: int) -> Dictionary:
+	if slot_index < 0 or slot_index >= _inventory_slots.size():
+		return {"consumed": false, "reason": "invalid_slot"}
+	var slot: Dictionary = _inventory_slots[slot_index]
+	if slot.is_empty():
+		return {"consumed": false, "reason": "empty_slot"}
+	var item: ItemData = slot.get("item", null) as ItemData
+	if item == null or not item.can_consume():
+		return {"consumed": false, "reason": "not_consumable"}
+
+	var needs_hunger: bool = item.hunger_restore > 0.0 and _hunger < max_hunger
+	var needs_stamina: bool = item.stamina_restore > 0.0 and _stamina < max_stamina
+	if not needs_hunger and not needs_stamina:
+		pickup_feedback.emit("Already Full!", true)
+		return {"consumed": false, "reason": "already_full"}
+
+	var qty: int = int(slot.get("quantity", 0))
+	if qty <= 1:
+		_inventory_slots[slot_index] = {}
+	else:
+		slot["quantity"] = qty - 1
+		_inventory_slots[slot_index] = slot
+
+	if item.hunger_restore > 0.0:
+		modify_hunger(item.hunger_restore)
+	if item.stamina_restore > 0.0:
+		modify_stamina(item.stamina_restore)
+
+	var parts: Array[String] = []
+	if item.hunger_restore > 0.0:
+		parts.append("+%d HNG" % roundi(item.hunger_restore))
+	if item.stamina_restore > 0.0:
+		parts.append("+%d STM" % roundi(item.stamina_restore))
+	pickup_feedback.emit("Ate %s (%s)" % [item.display_name, ", ".join(parts)], false)
+
+	item_removed.emit(item, 1)
+	inventory_changed.emit()
+	return {"consumed": true, "reason": "ok"}
+
+
 func remove_item(item_or_id: Variant, amount: int = 1) -> bool:
 	if amount <= 0:
 		return true
