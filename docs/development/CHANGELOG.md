@@ -9,6 +9,14 @@ Per [`../DEVELOPMENT_RULESET.md`](../DEVELOPMENT_RULESET.md) §8, historical ent
 
 ## [Unreleased]
 
+### Added / Changed (GOAL 12 — Currency Wallet & Starter *Warung* Shop — `VERIFIED` / `COMPLETED`)
+- **2026-12-11:** Implemented **Receh (`RCH`)** currency wallet, HUD cash display, and starter neighborhood *Warung Kelabu* Buy shop:
+  - Added wallet state (`STARTING_MONEY = 150`, `can_afford`, `spend`, `earn`, `set_money`, `reset_wallet` for new game only), non-mutating `can_add_item()`, atomic `purchase_item()`, and modal/shop orchestration to `scripts/game_state.gd`.
+  - Added `WalletPanel` (`"150 RCH"`) beneath the top-right clock in `scenes/clock_hud.tscn` / `scripts/clock_hud.gd` synced via `GameState.money_changed`.
+  - Added `buy_price` to `inventory/item_data.gd`, priced `apple.tres` (`15 RCH`), and created four `16×16` pixel-art food/drink icons (`arts/items/`) + `ItemData` resources (`air_mineral.tres` `15`, `kopi_hitam.tres` `20`, `mie_instan.tres` `25`, `nasi_bungkus.tres` `35 RCH`).
+  - Added `WarungShopInteractable` (`scripts/warung_shop.gd`, `[E] Buy Warung`) to the *Warung Kelontong* storefront in `scenes/world.tscn` opening centered `scenes/warung_shop_ui.tscn` / `scripts/warung_shop_ui.gd` (`WarungShopHud` `CanvasLayer`, `1` item per Buy click, overlap/pause guards with `InvUI`, `NPC1` dialogue, and `SceneTransition`).
+  - Documented in [`features/GOAL-012-CURRENCY-AND-WARUNG-SHOP.md`](features/GOAL-012-CURRENCY-AND-WARUNG-SHOP.md) (`TESTING`).
+
 ### Added / Changed (GOAL 11 — Food Consumption — `VERIFIED` / `COMPLETED`)
 - **2026-12-11:** Added eating from the backpack. `ItemData` gained `hunger_restore`, `stamina_restore`, and `can_consume()`; the apple is configured at +15 Hunger / +5 Stamina. `GameState.consume_food_at_slot()` removes one unit and applies the restore, or blocks with "Already Full!" when nothing would be restored. `InvUI` has an `Eat` button plus `E`/`Enter` hotkey for selected food. Fridge and automatic breakfast are deferred to the Kontrakan goal by owner decision. Documented in [`features/GOAL-011-FOOD-CONSUMPTION.md`](features/GOAL-011-FOOD-CONSUMPTION.md).
 

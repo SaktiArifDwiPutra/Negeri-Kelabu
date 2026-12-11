@@ -245,6 +245,7 @@ flowchart TD
 
 ## 6. Ordered Feature Goals — Daily Life & Survival
 
+
 ### GOAL 07 — In-Game Clock & Day-Phase System
 **Status:** VERIFIED / COMPLETED
 **Feature Condition:** BUILD
@@ -359,23 +360,20 @@ flowchart TD
 ## 7. Ordered Feature Goals — Economy & Progression
 
 ### GOAL 12 — Currency Wallet & Starter *Warung* Shop
-**Status:** NOT STARTED
+**Status:** VERIFIED / COMPLETED *(Approved by project owner on 2026-12-11)*
 **Feature Condition:** BUILD
-**Objective:** Introduce the fictional currency wallet, HUD cash display, and a functional *warung* shop to purchase food and drinks.
-**Current Condition:** No currency or shop system exists; currency name/symbol/scale is `UNDECIDED`.
+**Objective:** Introduce the fictional currency wallet (**Receh / `RCH`**), HUD cash display, and a functional *warung* shop to purchase food and drinks.
+**Current Condition:** `GameState` wallet (`150 RCH` initial, `can_afford`, `spend`, `earn`, `set_money`, atomic `purchase_item`), top-right `WalletPanel`, `4` custom `16×16` *warung* items (`Air Mineral`, `Kopi Hitam`, `Mie Instan`, `Nasi Bungkus` + `Apple`), `WarungShopInteractable`, and `WarungShopUI` implemented and tested in Godot 4.7.
 **Scope:**
-- Currency storage and transaction helper (`can_afford`, `spend`, `earn`) in `GameState` + HUD wallet display.
-- Starter *warung* NPC/stall `Interactable` opening a simple Buy UI populated from shop stock `ItemData` resources.
-**Out of Scope:** Event-driven inflation (GOAL 27), selling items, clothing shop (GOAL 16).
-**Dependencies:** GOAL 10, GOAL 11 (requires confirmed currency name/baseline).
-**Implementation Tasks:**
-1. Confirm currency name/symbol/starting cash with owner.
-2. Add wallet methods + HUD cash readout.
-3. Build *warung* shop UI and place starter *warung* in starter street.
+- Persistent `Receh (RCH)` currency wallet in [`scripts/game_state.gd`](../../scripts/game_state.gd) (`set_money` / `reset_wallet` save-ready, atomic `purchase_item` checking affordability + `can_add_item` capacity) + top-right `WalletPanel` in [`scenes/clock_hud.tscn`](../../scenes/clock_hud.tscn).
+- `buy_price` metadata on `ItemData` + five *warung* food/drink items (`Air Mineral 15`, `Apple 15`, `Kopi Hitam 20`, `Mie Instan 25`, `Nasi Bungkus 35 RCH`).
+- Starter *warung* storefront `Interactable` in [`scenes/world.tscn`](../../scenes/world.tscn) opening centered `WarungShopUI` (`1` item per Buy click, mutually guarded against Backpack/Dialogue/Transition overlap).
+**Out of Scope:** Event-driven inflation (GOAL 27), selling items, quantity selector, clothing shop (GOAL 16).
+**Dependencies:** GOAL 10, GOAL 11.
 **Acceptance Criteria:**
-- Player cannot buy items without sufficient funds; valid purchases deduct cash and add items to backpack.
-**Testing Requirements:** Verify insufficient-funds guard, exact cash deduction, and backpack item addition in Godot 4.7.
-**Deliverables:** Currency wallet, HUD display, *warung* shop UI, feature doc, `CHANGELOG.md`.
+- Purchases validate affordability and backpack capacity atomically (`Buy` × 1), wallet updates HUD and persists across scenes, and Shop/Inventory/Dialogue never open over each other.
+**Testing Requirements:** Verify atomic purchase guards, live Buy flow, modal/pause guards, and cross-scene wallet persistence in Godot 4.7.
+**Deliverables:** [`scripts/game_state.gd`](../../scripts/game_state.gd), [`scenes/clock_hud.tscn`](../../scenes/clock_hud.tscn), [`scripts/clock_hud.gd`](../../scripts/clock_hud.gd), [`scripts/warung_shop.gd`](../../scripts/warung_shop.gd), [`scenes/warung_shop_ui.tscn`](../../scenes/warung_shop_ui.tscn), [`scripts/warung_shop_ui.gd`](../../scripts/warung_shop_ui.gd), `arts/items/*.png`, `inventory/items/*.tres`, [`GOAL-012-CURRENCY-AND-WARUNG-SHOP.md`](../development/features/GOAL-012-CURRENCY-AND-WARUNG-SHOP.md), `CHANGELOG.md`.
 **Estimated Complexity:** MEDIUM
 
 ---

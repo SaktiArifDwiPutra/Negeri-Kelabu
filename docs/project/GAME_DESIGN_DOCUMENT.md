@@ -121,7 +121,7 @@ Work is active gameplay rather than a skip button (`CONFIRMED`).
 ## 8. Economy & Inflation
 
 - **Fictional Currency (`CONFIRMED`):** Uses a fictional currency rather than Rupiah to avoid unwieldy numbers and simplify balancing while preserving Indonesian purchasing-power proportions (`CONFIRMED`).
-- **Currency Name, Symbol, & Scale:** `UNDECIDED`.
+- **Currency Name, Symbol, & Scale (`CONFIRMED`):** **Receh (`RCH`)** with `150 RCH` starting cash and grounded *warung* prices (`15–35 RCH` per drink/meal).
 - **Event-Driven Inflation (`CONFIRMED`):** Inflation does **not** tick randomly or automatically every day/month. Price changes occur only through calendar-scheduled or world events (e.g., staple food hikes, transport fare increases, rent hikes, raw material costs, municipal policies), and not all prices move simultaneously (`CONFIRMED`).
 - **Investment System (`EXPLORATORY`):** Better devices/equipment could unlock investment options to counter inflation, carrying risk with no single guaranteed "solve-all" investment (`EXPLORATORY`; details `UNDECIDED`).
 
