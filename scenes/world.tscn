@@ -5,11 +5,15 @@
 [ext_resource type="PackedScene" uid="uid://1crgcbl52nqg" path="res://scenes/player.tscn" id="2_4wyf3"]
 [ext_resource type="TileSet" uid="uid://blvyqwieqx3p3" path="res://resources/tilesets/starter_city_tileset.tres" id="2_i7141"]
 [ext_resource type="PackedScene" uid="uid://bcertb1adyl58" path="res://scenes/apple_tree.tscn" id="6_qfnet"]
+[ext_resource type="Script" uid="uid://crusk35t8u5i1" path="res://scripts/warung_shop.gd" id="7_4mrxx"]
 [ext_resource type="Script" uid="uid://dxc0jls6acl45" path="res://scripts/day_phase_lighting.gd" id="8_4mrxx"]
 [ext_resource type="Script" uid="uid://cq2efib55gl5v" path="res://scripts/door_portal.gd" id="8_7r4gi"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_i7141"]
 size = Vector2(56, 16)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_4mrxx"]
+size = Vector2(64, 24)
 
 [node name="world" type="Node2D" unique_id=25193803]
 y_sort_enabled = true
@@ -55,6 +59,17 @@ prompt_offset = Vector2(0, -34)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="KosEntranceDoor" unique_id=1163645977]
 shape = SubResource("RectangleShape2D_i7141")
+
+[node name="WarungShopInteractable" type="Area2D" parent="." unique_id=1400466096]
+position = Vector2(360, 198)
+collision_layer = 32
+collision_mask = 0
+script = ExtResource("7_4mrxx")
+prompt_text = "Buy Warung"
+prompt_offset = Vector2(0, -28)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="WarungShopInteractable" unique_id=431484686]
+shape = SubResource("RectangleShape2D_4mrxx")
 
 [node name="DayPhaseLighting" type="CanvasModulate" parent="." unique_id=510925649]
 script = ExtResource("8_4mrxx")
