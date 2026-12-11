@@ -10,5 +10,6 @@ display_name = "Apple"
 icon = ExtResource("2_cepck")
 category = 0
 retain_in_world_if_inventory_full = false
+hunger_restore = 15.0
+stamina_restore = 5.0
 description = "Fresh red apple picked from a neighborhood tree."
-metadata/_custom_type_script = "uid://cekfhy37rrj04"

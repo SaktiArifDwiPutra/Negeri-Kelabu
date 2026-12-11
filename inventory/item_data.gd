@@ -19,7 +19,13 @@ const DEFAULT_MAX_STACK: int = 10
 @export var stackable: bool = true
 @export_range(1, 99, 1) var max_stack: int = DEFAULT_MAX_STACK
 @export var retain_in_world_if_inventory_full: bool = false
+@export var hunger_restore: float = 0.0
+@export var stamina_restore: float = 0.0
 @export_multiline var description: String = ""
+
+
+func can_consume() -> bool:
+	return category == Category.FOOD and (hunger_restore > 0.0 or stamina_restore > 0.0)
 
 
 func get_effective_max_stack() -> int:
