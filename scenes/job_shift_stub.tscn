@@ -1,0 +1,87 @@
+[gd_scene format=3 uid="uid://cc7cmeryhuqf1"]
+
+[ext_resource type="Script" path="res://scripts/job_shift_stub.gd" id="1_6rl2h"]
+[ext_resource type="Texture2D" uid="uid://cn6irpstbfu71" path="res://arts/inventory_art/inventory-background (1).png" id="2_xktgc"]
+
+[node name="JobShiftStub" type="Control" unique_id=1351879434]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1_6rl2h")
+
+[node name="Backdrop" type="ColorRect" parent="." unique_id=528496042]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.1, 0.12, 0.15, 1)
+
+[node name="Panel" type="NinePatchRect" parent="." unique_id=1554699065]
+layout_mode = 0
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -84.0
+offset_top = -54.0
+offset_right = 84.0
+offset_bottom = 66.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2_xktgc")
+patch_margin_left = 6
+patch_margin_top = 6
+patch_margin_right = 6
+patch_margin_bottom = 6
+
+[node name="VBox" type="VBoxContainer" parent="Panel" unique_id=1279973882]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = 8.0
+offset_right = -8.0
+offset_bottom = -8.0
+theme_override_constants/separation = 3
+
+[node name="JobLabel" type="Label" parent="Panel/VBox" unique_id=1364785752]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.12, 0.14, 0.16, 1)
+theme_override_font_sizes/font_size = 6
+text = "Restaurant Waiter (08:00 - 17:00)"
+horizontal_alignment = 1
+
+[node name="FullPayButton" type="Button" parent="Panel/VBox" unique_id=2130357312]
+custom_minimum_size = Vector2(0, 16)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 6
+text = "Full Pay (40 RCH)"
+
+[node name="ReducedPayButton" type="Button" parent="Panel/VBox" unique_id=285727905]
+custom_minimum_size = Vector2(0, 16)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 6
+text = "Reduced Pay (20 RCH)"
+
+[node name="NoPayButton" type="Button" parent="Panel/VBox" unique_id=1783849847]
+custom_minimum_size = Vector2(0, 16)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 6
+text = "No Pay (0 RCH)"
+
+[node name="WarningButton" type="Button" parent="Panel/VBox" unique_id=178914290]
+custom_minimum_size = Vector2(0, 16)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 6
+text = "Warning (+1 Warning)"
+
+[node name="FiredButton" type="Button" parent="Panel/VBox" unique_id=1565984494]
+custom_minimum_size = Vector2(0, 16)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 6
+text = "Fired (Terminate)"

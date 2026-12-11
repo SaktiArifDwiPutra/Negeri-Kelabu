@@ -1,0 +1,156 @@
+[gd_scene format=3 uid="uid://bqmoplc412wq4"]
+
+[ext_resource type="Script" uid="uid://dx4gjtucyienj" path="res://scripts/job_application_ui.gd" id="1_ua4eh"]
+[ext_resource type="Texture2D" uid="uid://cn6irpstbfu71" path="res://arts/inventory_art/inventory-background (1).png" id="2_2xslh"]
+
+[node name="JobApplicationUI" type="Control" unique_id=1887997315]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("1_ua4eh")
+
+[node name="JobRoot" type="Control" parent="." unique_id=83831209]
+visible = false
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Panel" type="NinePatchRect" parent="JobRoot" unique_id=256400057]
+layout_mode = 0
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -92.0
+offset_top = -54.0
+offset_right = 92.0
+offset_bottom = 66.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+texture = ExtResource("2_2xslh")
+patch_margin_left = 6
+patch_margin_top = 6
+patch_margin_right = 6
+patch_margin_bottom = 6
+
+[node name="HeaderRow" type="HBoxContainer" parent="JobRoot/Panel" unique_id=1744145637]
+layout_mode = 0
+anchor_right = 1.0
+offset_left = 8.0
+offset_top = 6.0
+offset_right = -8.0
+offset_bottom = 20.0
+theme_override_constants/separation = 4
+
+[node name="TitleLabel" type="Label" parent="JobRoot/Panel/HeaderRow" unique_id=2099974946]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.12, 0.14, 0.16, 1)
+theme_override_font_sizes/font_size = 7
+text = "Restoran Kelabu"
+
+[node name="CloseButton" type="Button" parent="JobRoot/Panel/HeaderRow" unique_id=786473974]
+custom_minimum_size = Vector2(14, 11)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+theme_override_font_sizes/font_size = 6
+text = "X"
+
+[node name="BodyVBox" type="VBoxContainer" parent="JobRoot/Panel" unique_id=148542983]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = 21.0
+offset_right = -8.0
+offset_bottom = -22.0
+theme_override_constants/separation = 4
+
+[node name="InfoCard" type="ColorRect" parent="JobRoot/Panel/BodyVBox" unique_id=1815093821]
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+color = Color(0.92, 0.88, 0.82, 0.92)
+
+[node name="InfoVBox" type="VBoxContainer" parent="JobRoot/Panel/BodyVBox/InfoCard" unique_id=803423757]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 5.0
+offset_top = 3.0
+offset_right = -5.0
+offset_bottom = -3.0
+theme_override_constants/separation = 1
+
+[node name="JobNameLabel" type="Label" parent="JobRoot/Panel/BodyVBox/InfoCard/InfoVBox" unique_id=2100191737]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.12, 0.14, 0.16, 1)
+theme_override_font_sizes/font_size = 6
+text = "Role: Restaurant Waiter"
+
+[node name="ShiftHoursLabel" type="Label" parent="JobRoot/Panel/BodyVBox/InfoCard/InfoVBox" unique_id=367958133]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.12, 0.14, 0.16, 1)
+theme_override_font_sizes/font_size = 6
+text = "Shift: 08:00 - 17:00"
+
+[node name="PayStaminaLabel" type="Label" parent="JobRoot/Panel/BodyVBox/InfoCard/InfoVBox" unique_id=1597107079]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.12, 0.14, 0.16, 1)
+theme_override_font_sizes/font_size = 6
+text = "Pay: 40 RCH | Cost: 20 STM"
+
+[node name="EmploymentLabel" type="Label" parent="JobRoot/Panel/BodyVBox/InfoCard/InfoVBox" unique_id=1756562285]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.28, 0.3, 0.34, 1)
+theme_override_font_sizes/font_size = 6
+text = "Status: Open for Application"
+
+[node name="ActionRow" type="HBoxContainer" parent="JobRoot/Panel/BodyVBox" unique_id=993606978]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ActionButton" type="Button" parent="JobRoot/Panel/BodyVBox/ActionRow" unique_id=208985303]
+custom_minimum_size = Vector2(0, 16)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 6
+text = "Apply"
+
+[node name="CancelButton" type="Button" parent="JobRoot/Panel/BodyVBox/ActionRow" unique_id=379257355]
+custom_minimum_size = Vector2(46, 16)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 6
+text = "Close"
+
+[node name="StatusBar" type="ColorRect" parent="JobRoot/Panel" unique_id=1928204482]
+layout_mode = 0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = -20.0
+offset_right = -8.0
+offset_bottom = -6.0
+mouse_filter = 2
+color = Color(0.84, 0.8, 0.74, 0.92)
+
+[node name="StatusLabel" type="Label" parent="JobRoot/Panel/StatusBar" unique_id=565508268]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 4.0
+offset_top = 1.0
+offset_right = -4.0
+offset_bottom = -1.0
+theme_override_colors/font_color = Color(0.12, 0.14, 0.16, 1)
+theme_override_font_sizes/font_size = 6
+text = "Apply to start working here."
+vertical_alignment = 1

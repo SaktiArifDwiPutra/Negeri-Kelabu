@@ -8,6 +8,7 @@
 [ext_resource type="Script" uid="uid://crusk35t8u5i1" path="res://scripts/warung_shop.gd" id="7_4mrxx"]
 [ext_resource type="Script" uid="uid://dxc0jls6acl45" path="res://scripts/day_phase_lighting.gd" id="8_4mrxx"]
 [ext_resource type="Script" uid="uid://cq2efib55gl5v" path="res://scripts/door_portal.gd" id="8_7r4gi"]
+[ext_resource type="Script" path="res://scripts/workplace_interactable.gd" id="9_7r4gi"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_i7141"]
 size = Vector2(56, 16)
@@ -17,6 +18,9 @@ size = Vector2(64, 24)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_7r4gi"]
 size = Vector2(56, 18)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_w7kh3"]
+size = Vector2(44, 22)
 
 [node name="world" type="Node2D" unique_id=25193803]
 y_sort_enabled = true
@@ -93,3 +97,17 @@ prompt_offset = Vector2(0, -34)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="ClinicEntranceDoor" unique_id=1818799941]
 shape = SubResource("RectangleShape2D_7r4gi")
+
+[node name="WaiterWorkplaceSpawn" type="Marker2D" parent="." unique_id=1056297030]
+position = Vector2(176, 526)
+
+[node name="WaiterWorkplaceInteractable" type="Area2D" parent="." unique_id=1639549910]
+position = Vector2(176, 506)
+collision_layer = 32
+collision_mask = 0
+script = ExtResource("9_7r4gi")
+prompt_text = "Waiter Job"
+prompt_offset = Vector2(0, -30)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="WaiterWorkplaceInteractable" unique_id=1424399335]
+shape = SubResource("RectangleShape2D_w7kh3")
