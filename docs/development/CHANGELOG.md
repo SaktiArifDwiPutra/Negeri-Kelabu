@@ -9,6 +9,13 @@ Per [`../DEVELOPMENT_RULESET.md`](../DEVELOPMENT_RULESET.md) §8, historical ent
 
 ## [Unreleased]
 
+### Added / Changed (GOAL 14 — Job Application & Shift Trigger Framework — `VERIFIED` / `COMPLETED`)
+- **2026-12-11:** Implemented data-driven job application, shift validation, and five-outcome shift evaluator:
+  - Added `JobData` resource (`scripts/job_data.gd`) and `resources/jobs/waiter_job.tres` (`08:00–17:00` scheduled shift, `08:00–09:00` punctuality check-in window, `40 RCH`, `20 STM`, `max_warnings = 3`, outfit/reputation compatibility hooks).
+  - Extended `GameState` (`scripts/game_state.gd`) with employment records, permanent firing, global 1-shift-per-calendar-day limit, pre-shift validation (`can_start_shift`), duplicate-start/duplicate-completion guards (`start_shift`, `complete_shift`), and five outcomes (`FULL_PAY`, `REDUCED_PAY`, `NO_PAY`, `WARNING`, `FIRED`), plus `GameClock.advance_to_time()` (`scripts/game_clock.gd`) handling daytime and cross-midnight shift completions cleanly.
+  - Added `WorkplaceInteractable` (`scripts/workplace_interactable.gd`) and `WaiterWorkplaceSpawn` to the empty teal storefront in `scenes/world.tscn`, centered `scenes/job_application_ui.tscn` / `scripts/job_application_ui.gd` (`JobApplicationHud`), and `TimeMode.INDOOR` test stub `scenes/job_shift_stub.tscn` / `scripts/job_shift_stub.gd`.
+  - Documented in [`features/GOAL-014-JOB-APPLICATION-AND-SHIFT-FRAMEWORK.md`](features/GOAL-014-JOB-APPLICATION-AND-SHIFT-FRAMEWORK.md) (`TESTING`).
+
 ### Added / Changed (GOAL 13 — Clinic Doctor Healing & Reusable Debt Ledger — `VERIFIED` / `COMPLETED`)
 - **2026-12-11:** Implemented neighborhood clinic interior, doctor healing service, `HEALTH_FAINT` emergency clinic recovery, and reusable `GameState` Debt Ledger foundation:
   - Created custom `32×32` clinic interior sheet (`arts/environment/clinic_interior_sheet.png`), doctor sprite (`arts/characters/doctor/doctor_idle.png`), `resources/tilesets/clinic_interior_tileset.tres`, and `scenes/clinic_interior.tscn` (`TimeMode.INDOOR`) with reception, doctor NPC (`[E] Clinic Doctor`), exam bed (`ClinicRecoverySpawn`), waiting seats, medicine shelf, and street exit (`ExitToStreetDoor`), wired to `ClinicEntranceDoor` / `StreetClinicSpawn` in `scenes/world.tscn`.

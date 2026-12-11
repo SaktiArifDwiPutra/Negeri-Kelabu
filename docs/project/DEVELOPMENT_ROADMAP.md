@@ -403,23 +403,23 @@ flowchart TD
 ---
 
 ### GOAL 14 — Job Application & Shift Trigger Framework
-**Status:** NOT STARTED
+**Status:** VERIFIED / COMPLETED *(Approved by project owner on 2026-12-11)*
 **Feature Condition:** BUILD
-**Objective:** Create the data-driven job structure (`JobData`), hiring state, and workplace shift-entry checks (open hours, outfit gate, firing status).
-**Current Condition:** No job data or shift management exists.
+**Objective:** Create the data-driven job structure (`JobData`), hiring state, and workplace shift-entry checks (open hours, stamina, global daily shift limit, firing status, and outfit compatibility hook).
+**Current Condition:** `JobData`, `resources/jobs/waiter_job.tres` (`08:00–17:00` shift, `08:00–09:00` check-in window, `40 RCH`, `20 STM`), `GameState` employment/shift APIs (global 1-shift/day limit, permanent firing, 5 outcomes, duplicate-start/completion guards), `GameClock.advance_to_time()`, `WorkplaceInteractable` at the empty teal storefront in `world.tscn`, `JobApplicationUI`, and `job_shift_stub.tscn` implemented and tested in Godot 4.7. See [`GOAL-014-JOB-APPLICATION-AND-SHIFT-FRAMEWORK.md`](../development/features/GOAL-014-JOB-APPLICATION-AND-SHIFT-FRAMEWORK.md).
 **Scope:**
-- `JobData` resource (`job_id`, shift hours, required outfit ID, base pay, minigame scene path).
-- Workplace `Interactable` checking employment, shift window, stamina/outfit requirements, and firing/warning status.
-- Shared minigame result contract advancing clock to shift end and paying salary.
-**Out of Scope:** Actual playable minigame mechanics (GOAL 15), outfit shop (GOAL 16).
+- `JobData` resource (`job_id`, shift hours, `stamina_cost`, `base_pay`, `required_outfit_id` / `min_reputation` compatibility hooks, `max_warnings`, `minigame_scene`, return marker).
+- Workplace `Interactable` & compact `JobApplicationUI` modal checking employment, global 1-shift/day limit, shift window, stamina requirement, and permanent firing status.
+- Shared shift evaluator advancing clock cleanly to shift end (`GameClock.advance_to_time`) and resolving Full Pay, Reduced Pay, No Pay, Warning, and Fired via `job_shift_stub.tscn`.
+**Out of Scope:** Actual playable minigame mechanics (GOAL 15), outfit shop (GOAL 16), Reputation/Friendship systems, job reinstatement.
 **Dependencies:** GOAL 07, GOAL 09, GOAL 12.
 **Implementation Tasks:**
-1. Define `JobData` resource and employment state in `GameState`.
-2. Build shift launcher & post-shift outcome processor (full pay, reduced pay, no pay, warning, fired) tested with a simple stub.
+1. Define `JobData` resource, `waiter_job.tres`, `GameClock.advance_to_time()`, and employment/shift state in `GameState`.
+2. Build `WorkplaceInteractable` in `world.tscn`, `JobApplicationUI` modal, and `job_shift_stub.tscn` outcome tester.
 **Acceptance Criteria:**
-- Shift entry rejects wrong hours, fired status, or missing outfit; valid completion advances clock and pays currency.
-**Testing Requirements:** Test valid shift, out-of-hours rejection, and outcome branches in Godot 4.7.
-**Deliverables:** `JobData`, shift launcher/evaluator, feature doc, `CHANGELOG.md`.
+- Shift entry rejects wrong hours, insufficient stamina, daily repeat shifts, or fired status before mutating state; valid completion advances clock cleanly (including across midnight) and applies exact salary/warnings without double payouts.
+**Testing Requirements:** Test valid shift, out-of-hours rejection, insufficient stamina, global 1-shift/day limit, all 5 outcomes, midnight rollover, duplicate guards, and regressions in Godot 4.7.
+**Deliverables:** [`scripts/job_data.gd`](../../scripts/job_data.gd), [`resources/jobs/waiter_job.tres`](../../resources/jobs/waiter_job.tres), [`scripts/workplace_interactable.gd`](../../scripts/workplace_interactable.gd), [`scenes/job_application_ui.tscn`](../../scenes/job_application_ui.tscn), [`scripts/job_application_ui.gd`](../../scripts/job_application_ui.gd), [`scenes/job_shift_stub.tscn`](../../scenes/job_shift_stub.tscn), [`scripts/job_shift_stub.gd`](../../scripts/job_shift_stub.gd), [`scripts/game_state.gd`](../../scripts/game_state.gd), [`scripts/game_clock.gd`](../../scripts/game_clock.gd), [`scenes/world.tscn`](../../scenes/world.tscn), [`GOAL-014-JOB-APPLICATION-AND-SHIFT-FRAMEWORK.md`](../development/features/GOAL-014-JOB-APPLICATION-AND-SHIFT-FRAMEWORK.md), `CHANGELOG.md`.
 **Estimated Complexity:** MEDIUM
 
 ---
