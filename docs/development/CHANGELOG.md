@@ -9,6 +9,13 @@ Per [`../DEVELOPMENT_RULESET.md`](../DEVELOPMENT_RULESET.md) §8, historical ent
 
 ## [Unreleased]
 
+### Added / Changed (GOAL 15 — First Job Minigame: Restaurant Waiter — `VERIFIED` / `COMPLETED`)
+- **2026-12-14:** Implemented playable real-time **Restaurant Waiter** minigame inside *Restoran Kelabu* and wired it to `waiter_job.tres`:
+  - Created custom `32×32` restaurant pixel-art sheet (`arts/environment/restaurant_interior_sheet.png`), `resources/tilesets/restaurant_interior_tileset.tres`, and `scenes/waiter_minigame.tscn` (`TimeMode.INDOOR`) with 4 numbered tables (`scripts/waiter_table.gd`), `KitchenPassStation` & `TrashBinStation` (`scripts/waiter_station.gd`), `WaiterHud`, and `SummaryHud`.
+  - Implemented 4-step waiter loop (`scripts/waiter_minigame.gd`): customer arrivals (*Nasi Goreng*, *Mie Goreng*, *Soto Ayam*, *Es Teh*), `28s` green/yellow/red patience meters, order queue & `2.8s` kitchen cooking, `1`-dish carry limit, non-destructive wrong-table warning, trash bin disposal, walkout penalties, `90s` shift timer, pause-locked summary, and performance mapping to all 5 GOAL 14 outcomes (`75/45/25/10/<10%`) via `GameState.complete_shift()`.
+  - Updated `resources/jobs/waiter_job.tres` (`minigame_scene = "res://scenes/waiter_minigame.tscn"`) while keeping `job_shift_stub.tscn/.gd` untouched.
+  - Documented in [`features/GOAL-015-WAITER-MINIGAME.md`](features/GOAL-015-WAITER-MINIGAME.md) (`TESTING`).
+
 ### Added / Changed (GOAL 14 — Job Application & Shift Trigger Framework — `VERIFIED` / `COMPLETED`)
 - **2026-12-11:** Implemented data-driven job application, shift validation, and five-outcome shift evaluator:
   - Added `JobData` resource (`scripts/job_data.gd`) and `resources/jobs/waiter_job.tres` (`08:00–17:00` scheduled shift, `08:00–09:00` punctuality check-in window, `40 RCH`, `20 STM`, `max_warnings = 3`, outfit/reputation compatibility hooks).

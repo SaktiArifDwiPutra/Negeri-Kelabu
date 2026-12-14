@@ -425,22 +425,22 @@ flowchart TD
 ---
 
 ### GOAL 15 — First Job Minigame (Restaurant Waiter)
-**Status:** NOT STARTED
+**Status:** VERIFIED / COMPLETED *(Approved by project owner on 2026-12-14)*
 **Feature Condition:** BUILD
 **Objective:** Implement Negeri Kelabu's first real-time profession minigame—Restaurant Waiter—following the approved GDD workflow.
-**Current Condition:** No job minigames exist.
+**Current Condition:** Self-contained `32×32` `Restoran Kelabu` interior (`scenes/waiter_minigame.tscn`, `TimeMode.INDOOR`), 4 numbered tables (`WaiterTable`), `KitchenPassStation`, `TrashBinStation`, 4 menu dishes (*Nasi Goreng*, *Mie Goreng*, *Soto Ayam*, *Es Teh*), `28s` patience meters, `90s` shift countdown, `SummaryHud`, and GOAL 14 outcome evaluation (`waiter_job.tres`) implemented and tested in Godot 4.7. See [`GOAL-015-WAITER-MINIGAME.md`](../development/features/GOAL-015-WAITER-MINIGAME.md).
 **Scope:**
-- Self-contained Waiter minigame scene (lasts a few real-time minutes or configured shift length): take customer orders, route to kitchen, deliver to matching table, prioritize by customer patience.
-- Outputs performance score to GOAL 14's evaluator for full/reduced/zero pay, warnings, or firing, then jumps in-game clock to shift end.
-**Out of Scope:** Chef minigame, factory minigame, illegal jobs (deferred to Goals 25–26).
+- Self-contained Waiter minigame scene (`90` real-time seconds, `TimeMode.INDOOR`): take customer orders (`E`), submit to Kitchen Pass (`2.8s` cook), pick up `1` dish at a time, deliver to matching table (or discard at Trash Bin), and prioritize by green/yellow/red customer patience.
+- Maps `(served_count / total_orders_generated)` performance % to GOAL 14's `complete_shift()` evaluator (`75–100%` Full Pay, `45–74%` Reduced Pay, `25–44%` No Pay, `10–24%` Warning, `<10%` Fired) and returns MC to `WaiterWorkplaceSpawn` at `17:00`.
+**Out of Scope:** Chef minigame, factory minigame, illegal jobs (deferred to Goals 25–26), outfit gating (`GOAL 16`).
 **Dependencies:** GOAL 14.
 **Implementation Tasks:**
-1. Build isolated Waiter minigame scene (tables, patience meters, order carry state, kitchen counter).
-2. Connect score thresholds to `JobRunner` shift evaluation.
+1. Create restaurant pixel-art sheet/TileSet (`restaurant_interior_sheet.png`, `restaurant_interior_tileset.tres`) and isolated `waiter_minigame.tscn` (`WaiterTable`, `WaiterStation`, `WaiterHud`, `SummaryHud`).
+2. Wire `waiter_job.tres` (`minigame_scene`) to `waiter_minigame.tscn` while preserving `job_shift_stub.tscn` and verify all outcomes & regressions.
 **Acceptance Criteria:**
-- Player can play a complete Waiter shift from start to finish; high vs. poor performance produces distinct salary/warning results and advances time to shift end.
-**Testing Requirements:** Playtest full winning, mediocre, and failing shifts in Godot 4.7 checking clock jump and wallet payout.
-**Deliverables:** Waiter minigame scene & scripts, feature doc, `CHANGELOG.md`.
+- Player can play a complete 90-second Waiter shift from start to finish; performance % produces distinct salary/warning/fired outcomes via GOAL 14 and advances time cleanly to `17:00`.
+**Testing Requirements:** Test customer arrivals, duplicate order guard, kitchen cooking, 1-dish carry limit, wrong-table/trash handling, walkouts, all 5 thresholds, 90s summary pause, single `complete_shift()` return, and GOAL 13–14 regressions in Godot 4.7.
+**Deliverables:** [`scenes/waiter_minigame.tscn`](../../scenes/waiter_minigame.tscn), [`scripts/waiter_minigame.gd`](../../scripts/waiter_minigame.gd), [`scripts/waiter_table.gd`](../../scripts/waiter_table.gd), [`scripts/waiter_station.gd`](../../scripts/waiter_station.gd), [`resources/tilesets/restaurant_interior_tileset.tres`](../../resources/tilesets/restaurant_interior_tileset.tres), `arts/environment/restaurant_interior_sheet.png`, [`resources/jobs/waiter_job.tres`](../../resources/jobs/waiter_job.tres), [`GOAL-015-WAITER-MINIGAME.md`](../development/features/GOAL-015-WAITER-MINIGAME.md), `CHANGELOG.md`.
 **Estimated Complexity:** HIGH
 
 ---
