@@ -446,23 +446,23 @@ flowchart TD
 ---
 
 ### GOAL 16 — Clothing & Costume Shop
-**Status:** NOT STARTED
+**Status:** VERIFIED / COMPLETED *(Approved by project owner on 2026-12-14)*
 **Feature Condition:** BUILD
 **Objective:** Allow the MC to buy outfits and change clothing, fulfilling job outfit prerequisites.
-**Current Condition:** MC has one fixed outfit in `arts/characters/NPC/`; no outfit data or shop exists.
+**Current Condition:** Separate 40-frame pixel-art outfit sprite sets (`waiter_uniform`, `dark_jacket`), `ItemData.outfit_id`, `GameState` central outfit API (`equip_outfit`, `unequip_outfit`, `outfit_changed`), `Player` dynamic `SpriteFrames` swapping across transitions, **Toko Baju Kelabu** (`ClothingShopInteractable` in `world.tscn` reusing `WarungShopUI`), Backpack `Equip`/`Unequip`, room `WardrobeInteractable` + `WardrobeUI` in `kos_mc_room.tscn`, and `waiter_job.tres` (`required_outfit_id = &"waiter_uniform"`) implemented and tested in Godot 4.7. See [`GOAL-016-CLOTHING-AND-COSTUME-SHOP.md`](../development/features/GOAL-016-CLOTHING-AND-COSTUME-SHOP.md).
 **Scope:**
-- Outfit `ItemData` / visual swap support on `player.tscn` (`equipped_outfit_id` in `GameState`).
-- Clothing shop `Interactable` + wardrobe/equip UI in *kontrakan* or inventory.
-- Wire 1 job (`JobData.required_outfit_id`) to require a purchased work outfit.
-**Out of Scope:** Full character creator, dozens of cosmetic outfits.
+- Outfit `ItemData` (`outfit_id`, `CLOTHING`, `stackable = false`) + separate `4`-dir `idle`/`walk` pixel-art sprite sets on `player.tscn` (`equipped_outfit_id` in `GameState`).
+- **Toko Baju Kelabu** storefront in `world.tscn` reusing `WarungShopUI` (`Waiter Uniform 45 RCH`, `Dark Jacket 60 RCH`, no auto-equip on purchase) + equip/unequip via both **Backpack (`InvUI`)** and **Wardrobe (`WardrobeUI` in `kos_mc_room.tscn`)**.
+- Wired `waiter_job.tres` (`required_outfit_id = &"waiter_uniform"`) using existing GOAL 14 `can_start_shift()` validation.
+**Out of Scope:** Full character creator, clothing durability/stats, large clothing catalogs, save/load disk persistence.
 **Dependencies:** GOAL 01, GOAL 10, GOAL 12, GOAL 14.
 **Implementation Tasks:**
-1. Prepare/color-variant or second work-outfit sprite set (with owner art approval per Ruleset §7).
-2. Add outfit purchase & equip flow and verify job-gate enforcement.
+1. Create pixel-art `waiter_uniform` and `dark_jacket` 4-direction sprite variants + `16×16` icons and `ItemData` resources.
+2. Implement `GameState` outfit API, `Player` `SpriteFrames` swap, Backpack `Equip`/`Unequip`, `WardrobeUI` in `kos_mc_room.tscn`, **Toko Baju Kelabu** in `world.tscn`, and `waiter_job.tres` uniform gate.
 **Acceptance Criteria:**
-- Equipping a purchased outfit updates MC visuals and unlocks the outfit-gated shift.
-**Testing Requirements:** Verify visual change, save state in `GameState`, and job entry before vs. after equipping in Godot 4.7.
-**Deliverables:** Outfit equip system, clothing shop, feature doc, `CHANGELOG.md`.
+- Buying clothing leaves it unequipped in inventory; equipping via Backpack or Wardrobe updates MC visuals across all 4 directions and scene transitions; `waiter_job` rejects shifts without `waiter_uniform` equipped and accepts shifts once worn.
+**Testing Requirements:** Verify purchases, non-stackable slots, Backpack & Wardrobe equip/unequip, invalid/unowned rejections, all-direction animations, scene-transition persistence, waiter outfit gate, and GOAL 13–15 regressions in Godot 4.7.
+**Deliverables:** `arts/characters/outfits/*`, `arts/items/{waiter_uniform,dark_jacket}.png`, `inventory/items/{waiter_uniform,dark_jacket}.tres`, [`scripts/player.gd`](../../scripts/player.gd), [`scripts/game_state.gd`](../../scripts/game_state.gd), [`inventory/inv_ui.gd`](../../inventory/inv_ui.gd), [`scripts/wardrobe_interactable.gd`](../../scripts/wardrobe_interactable.gd), [`scenes/wardrobe_ui.tscn`](../../scenes/wardrobe_ui.tscn), [`scripts/wardrobe_ui.gd`](../../scripts/wardrobe_ui.gd), [`scenes/world.tscn`](../../scenes/world.tscn), [`scenes/kos_mc_room.tscn`](../../scenes/kos_mc_room.tscn), [`resources/jobs/waiter_job.tres`](../../resources/jobs/waiter_job.tres), [`GOAL-016-CLOTHING-AND-COSTUME-SHOP.md`](../development/features/GOAL-016-CLOTHING-AND-COSTUME-SHOP.md), `CHANGELOG.md`.
 **Estimated Complexity:** MEDIUM
 
 ---

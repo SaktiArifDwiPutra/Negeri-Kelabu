@@ -9,6 +9,13 @@ Per [`../DEVELOPMENT_RULESET.md`](../DEVELOPMENT_RULESET.md) §8, historical ent
 
 ## [Unreleased]
 
+### Added / Changed (GOAL 16 — Clothing & Costume Shop — `VERIFIED / COMPLETED`)
+- **2026-12-14:** Implemented purchasable outfits, `Player` sprite variant swapping, Backpack/Wardrobe equipping, **Toko Baju Kelabu**, and Restaurant Waiter uniform gating:
+  - Generated 4-direction `Idle`/`Walk` pixel-art sprite sets (`arts/characters/outfits/{waiter_uniform,dark_jacket}/`), `16×16` icons (`arts/items/{waiter_uniform,dark_jacket}.png`), `ItemData.outfit_id` (`inventory/item_data.gd`), and non-stackable `Category.CLOTHING` resources (`waiter_uniform.tres` `45 RCH`, `dark_jacket.tres` `60 RCH`).
+  - Added central outfit API in `scripts/game_state.gd` (`get_equipped_outfit`, `has_outfit_item`, `get_owned_outfits`, `equip_outfit`, `unequip_outfit`, `equip_clothing_at_slot`, `outfit_changed`), dynamic `SpriteFrames` swapping + cross-scene persistence in `scripts/player.gd`, and `Equip`/`Unequip` action support in `inventory/inv_ui.gd`.
+  - Added `ClothingShopInteractable` (**Toko Baju Kelabu**) at `(496, 194)` in `scenes/world.tscn` reusing `WarungShopUI`, `WardrobeInteractable` (`scripts/wardrobe_interactable.gd`) + `scenes/wardrobe_ui.tscn` / `scripts/wardrobe_ui.gd` in `scenes/kos_mc_room.tscn`, and wired `resources/jobs/waiter_job.tres` (`required_outfit_id = &"waiter_uniform"`).
+  - Documented in [`features/GOAL-016-CLOTHING-AND-COSTUME-SHOP.md`](features/GOAL-016-CLOTHING-AND-COSTUME-SHOP.md) (`TESTING`).
+
 ### Added / Changed (GOAL 15 — First Job Minigame: Restaurant Waiter — `VERIFIED` / `COMPLETED`)
 - **2026-12-14:** Implemented playable real-time **Restaurant Waiter** minigame inside *Restoran Kelabu* and wired it to `waiter_job.tres`:
   - Created custom `32×32` restaurant pixel-art sheet (`arts/environment/restaurant_interior_sheet.png`), `resources/tilesets/restaurant_interior_tileset.tres`, and `scenes/waiter_minigame.tscn` (`TimeMode.INDOOR`) with 4 numbered tables (`scripts/waiter_table.gd`), `KitchenPassStation` & `TrashBinStation` (`scripts/waiter_station.gd`), `WaiterHud`, and `SummaryHud`.
