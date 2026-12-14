@@ -43,6 +43,7 @@ func _ready() -> void:
 
 	GameState.inventory_changed.connect(_on_inventory_changed)
 	GameState.pickup_feedback.connect(_on_pickup_feedback)
+	GameState.outfit_changed.connect(_on_outfit_changed)
 
 	is_open = false
 	_owns_tree_pause = false
@@ -63,7 +64,7 @@ func _input(event: InputEvent) -> void:
 		close()
 		get_viewport().set_input_as_handled()
 	elif is_open and (event.is_action_pressed("interact") or event.is_action_pressed("ui_accept")):
-		if _selected_slot_is_consumable():
+		if _selected_slot_can_act():
 			_on_eat_pressed()
 		get_viewport().set_input_as_handled()
 
@@ -133,10 +134,30 @@ func _selected_slot_is_consumable() -> bool:
 	return item != null and item.can_consume()
 
 
+func _selected_slot_is_equippable() -> bool:
+	if _selected_index < 0:
+		return false
+	var item: ItemData = GameState.get_inventory_slot(_selected_index).get("item", null) as ItemData
+	return item != null and item.can_equip()
+
+
+func _selected_slot_can_act() -> bool:
+	return _selected_slot_is_consumable() or _selected_slot_is_equippable()
+
+
 func _on_eat_pressed() -> void:
-	if not is_open or not _selected_slot_is_consumable():
+	if not is_open:
 		return
-	GameState.consume_food_at_slot(_selected_index)
+	if _selected_slot_is_consumable():
+		GameState.consume_food_at_slot(_selected_index)
+	elif _selected_slot_is_equippable():
+		GameState.equip_clothing_at_slot(_selected_index)
+		_update_eat_button()
+
+
+func _on_outfit_changed(_outfit_id: StringName) -> void:
+	if is_open:
+		_update_eat_button()
 
 
 func _on_inventory_changed() -> void:
@@ -196,8 +217,21 @@ func _clear_selection() -> void:
 
 
 func _update_eat_button() -> void:
-	if _eat_button != null:
-		_eat_button.visible = is_open and _selected_slot_is_consumable()
+	if _eat_button == null:
+		return
+	if not is_open:
+		_eat_button.visible = false
+		return
+	if _selected_slot_is_consumable():
+		_eat_button.visible = true
+		_eat_button.text = "Eat"
+	elif _selected_slot_is_equippable():
+		_eat_button.visible = true
+		var item: ItemData = GameState.get_inventory_slot(_selected_index).get("item", null) as ItemData
+		var is_equipped: bool = item != null and GameState.get_equipped_outfit() == item.outfit_id
+		_eat_button.text = "Unequip" if is_equipped else "Equip"
+	else:
+		_eat_button.visible = false
 
 
 func _set_detail_text(title_text: String, desc_text: String) -> void:

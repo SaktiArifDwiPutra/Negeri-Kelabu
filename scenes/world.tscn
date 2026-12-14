@@ -8,7 +8,10 @@
 [ext_resource type="Script" uid="uid://crusk35t8u5i1" path="res://scripts/warung_shop.gd" id="7_4mrxx"]
 [ext_resource type="Script" uid="uid://dxc0jls6acl45" path="res://scripts/day_phase_lighting.gd" id="8_4mrxx"]
 [ext_resource type="Script" uid="uid://cq2efib55gl5v" path="res://scripts/door_portal.gd" id="8_7r4gi"]
-[ext_resource type="Script" path="res://scripts/workplace_interactable.gd" id="9_7r4gi"]
+[ext_resource type="Script" uid="uid://yk2e4esoi56g" path="res://scripts/workplace_interactable.gd" id="9_7r4gi"]
+[ext_resource type="Script" uid="uid://tm5n62r8x2jv" path="res://inventory/item_data.gd" id="10_q5onr"]
+[ext_resource type="Resource" path="res://inventory/items/waiter_uniform.tres" id="11_jhx03"]
+[ext_resource type="Resource" path="res://inventory/items/dark_jacket.tres" id="12_o8fc1"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_i7141"]
 size = Vector2(56, 16)
@@ -21,6 +24,9 @@ size = Vector2(56, 18)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_w7kh3"]
 size = Vector2(44, 22)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_xo05s"]
+size = Vector2(36, 24)
 
 [node name="world" type="Node2D" unique_id=25193803]
 y_sort_enabled = true
@@ -111,3 +117,16 @@ prompt_offset = Vector2(0, -30)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="WaiterWorkplaceInteractable" unique_id=1424399335]
 shape = SubResource("RectangleShape2D_w7kh3")
+
+[node name="ClothingShopInteractable" type="Area2D" parent="." unique_id=1901740496]
+position = Vector2(496, 194)
+collision_layer = 32
+collision_mask = 0
+script = ExtResource("7_4mrxx")
+shop_title = "Toko Baju Kelabu"
+stock_items = Array[ExtResource("10_q5onr")]([ExtResource("11_jhx03"), ExtResource("12_o8fc1")])
+prompt_text = "Toko Baju"
+prompt_offset = Vector2(0, -30)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ClothingShopInteractable" unique_id=511741763]
+shape = SubResource("RectangleShape2D_xo05s")

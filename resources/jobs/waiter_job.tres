@@ -7,4 +7,5 @@ script = ExtResource("1_job")
 job_id = &"restaurant_waiter"
 display_name = "Restaurant Waiter"
 workplace_name = "Restoran Kelabu"
+required_outfit_id = &"waiter_uniform"
 minigame_scene = "res://scenes/waiter_minigame.tscn"

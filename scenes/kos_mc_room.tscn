@@ -5,12 +5,16 @@
 [ext_resource type="Script" uid="uid://cq2efib55gl5v" path="res://scripts/door_portal.gd" id="3_3qx4n"]
 [ext_resource type="PackedScene" uid="uid://1crgcbl52nqg" path="res://scenes/player.tscn" id="4_vgxks"]
 [ext_resource type="Script" uid="uid://bg6fowvqqegaq" path="res://scripts/sleep_bed.gd" id="4_wfqnj"]
+[ext_resource type="Script" path="res://scripts/wardrobe_interactable.gd" id="6_wfqnj"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_nqsug"]
 size = Vector2(18, 26)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_3qx4n"]
 size = Vector2(36, 52)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_vgxks"]
+size = Vector2(28, 44)
 
 [node name="KosMcRoom" type="Node2D" unique_id=1568826246]
 y_sort_enabled = true
@@ -73,3 +77,14 @@ shape = SubResource("RectangleShape2D_3qx4n")
 
 [node name="player" parent="." unique_id=653555487 instance=ExtResource("4_vgxks")]
 position = Vector2(104, 144)
+
+[node name="WardrobeInteractable" type="Area2D" parent="." unique_id=1815739208]
+position = Vector2(112, 96)
+collision_layer = 32
+collision_mask = 0
+script = ExtResource("6_wfqnj")
+prompt_text = "Wardrobe"
+prompt_offset = Vector2(-2, -26)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="WardrobeInteractable" unique_id=895192282]
+shape = SubResource("RectangleShape2D_vgxks")
