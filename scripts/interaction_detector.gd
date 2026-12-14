@@ -32,6 +32,11 @@ func _ready() -> void:
 		prompt_panel.visible = false
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PAUSED:
+		_clear_target()
+
+
 func _physics_process(_delta: float) -> void:
 	_refresh_target()
 

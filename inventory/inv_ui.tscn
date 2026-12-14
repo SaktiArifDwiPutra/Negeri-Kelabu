@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://dtuuct36jeoqg" path="res://inventory/inv_ui.gd" id="1_f2u1w"]
 [ext_resource type="Texture2D" uid="uid://cn6irpstbfu71" path="res://arts/inventory_art/inventory-background (1).png" id="2_dn3an"]
+[ext_resource type="PackedScene" uid="uid://dayseey5xwrli" path="res://inventory/equip_slot_ui.tscn" id="3_ars6i"]
 [ext_resource type="PackedScene" uid="uid://c8li6q15xj0go" path="res://inventory/inv_ui_slot.tscn" id="3_r1b7r"]
 [ext_resource type="Texture2D" uid="uid://oc2hsh442qgs" path="res://arts/dialogue_box.png" id="4_r1b7r"]
 
@@ -10,6 +11,8 @@ layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1_f2u1w")
 
@@ -19,16 +22,23 @@ anchors_preset = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 
+[node name="Dimmer" type="ColorRect" parent="BackpackRoot" unique_id=1840236772]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.05882353, 0.05882353, 0.078431375, 0.4509804)
+
 [node name="Panel" type="NinePatchRect" parent="BackpackRoot" unique_id=1974225670]
 layout_mode = 0
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -74.0
-offset_top = -46.0
-offset_right = 74.0
-offset_bottom = 70.0
+offset_left = -148.0
+offset_top = -88.0
+offset_right = 148.0
+offset_bottom = 68.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 0
@@ -38,116 +48,199 @@ patch_margin_top = 6
 patch_margin_right = 6
 patch_margin_bottom = 6
 
-[node name="GridContainer" type="GridContainer" parent="BackpackRoot/Panel" unique_id=1683359549]
-layout_mode = 1
-anchors_preset = 5
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -35.0
-offset_top = 18.0
-offset_right = 35.0
-offset_bottom = 72.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_constants/h_separation = 2
-theme_override_constants/v_separation = 2
-columns = 4
-
-[node name="inv_ui_slot" parent="BackpackRoot/Panel/GridContainer" unique_id=1281913881 instance=ExtResource("3_r1b7r")]
-layout_mode = 2
-
-[node name="inv_ui_slot2" parent="BackpackRoot/Panel/GridContainer" unique_id=743149780 instance=ExtResource("3_r1b7r")]
-layout_mode = 2
-
-[node name="inv_ui_slot3" parent="BackpackRoot/Panel/GridContainer" unique_id=31311079 instance=ExtResource("3_r1b7r")]
-layout_mode = 2
-
-[node name="inv_ui_slot4" parent="BackpackRoot/Panel/GridContainer" unique_id=1175419753 instance=ExtResource("3_r1b7r")]
-layout_mode = 2
-
-[node name="inv_ui_slot5" parent="BackpackRoot/Panel/GridContainer" unique_id=845920617 instance=ExtResource("3_r1b7r")]
-layout_mode = 2
-
-[node name="inv_ui_slot6" parent="BackpackRoot/Panel/GridContainer" unique_id=120349757 instance=ExtResource("3_r1b7r")]
-layout_mode = 2
-
-[node name="inv_ui_slot7" parent="BackpackRoot/Panel/GridContainer" unique_id=1647926622 instance=ExtResource("3_r1b7r")]
-layout_mode = 2
-
-[node name="inv_ui_slot8" parent="BackpackRoot/Panel/GridContainer" unique_id=1151544412 instance=ExtResource("3_r1b7r")]
-layout_mode = 2
-
-[node name="inv_ui_slot9" parent="BackpackRoot/Panel/GridContainer" unique_id=823055835 instance=ExtResource("3_r1b7r")]
-layout_mode = 2
-
-[node name="inv_ui_slot10" parent="BackpackRoot/Panel/GridContainer" unique_id=1834924788 instance=ExtResource("3_r1b7r")]
-layout_mode = 2
-
-[node name="inv_ui_slot11" parent="BackpackRoot/Panel/GridContainer" unique_id=2074922580 instance=ExtResource("3_r1b7r")]
-layout_mode = 2
-
-[node name="inv_ui_slot12" parent="BackpackRoot/Panel/GridContainer" unique_id=176260731 instance=ExtResource("3_r1b7r")]
-layout_mode = 2
-
 [node name="TitleLabel" type="Label" parent="BackpackRoot/Panel" unique_id=146343894]
 layout_mode = 0
-anchor_right = 1.0
-offset_left = 8.0
-offset_top = 5.0
-offset_right = -8.0
+offset_left = 10.0
+offset_top = 4.0
+offset_right = 268.0
 offset_bottom = 16.0
 theme_override_colors/font_color = Color(0.12, 0.14, 0.16, 1)
-theme_override_font_sizes/font_size = 8
-text = "Backpack"
-horizontal_alignment = 1
+theme_override_font_sizes/font_size = 7
+text = "Backpack & Equipment"
 
 [node name="DetailPanel" type="ColorRect" parent="BackpackRoot/Panel" unique_id=537839328]
 layout_mode = 0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 8.0
-offset_top = 74.0
-offset_right = -8.0
-offset_bottom = -7.0
-mouse_filter = 2
+offset_left = 108.0
+offset_top = 104.0
+offset_right = 288.0
+offset_bottom = 148.0
 color = Color(0.84, 0.8, 0.74, 0.92)
 
 [node name="DetailVBox" type="VBoxContainer" parent="BackpackRoot/Panel/DetailPanel" unique_id=1100395063]
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 4.0
+offset_left = 5.0
 offset_top = 3.0
-offset_right = -4.0
+offset_right = -5.0
 offset_bottom = -3.0
 mouse_filter = 2
-theme_override_constants/separation = 1
+theme_override_constants/separation = 2
 
-[node name="ItemNameLabel" type="Label" parent="BackpackRoot/Panel/DetailPanel/DetailVBox" unique_id=743146012]
+[node name="DetailTopRow" type="HBoxContainer" parent="BackpackRoot/Panel/DetailPanel/DetailVBox" unique_id=1671328730]
+custom_minimum_size = Vector2(0, 16)
 layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="DetailIcon" type="TextureRect" parent="BackpackRoot/Panel/DetailPanel/DetailVBox/DetailTopRow" unique_id=708460018]
+visible = false
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ItemNameLabel" type="Label" parent="BackpackRoot/Panel/DetailPanel/DetailVBox/DetailTopRow" unique_id=743146012]
+layout_mode = 2
+size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.1, 0.12, 0.15, 1)
 theme_override_font_sizes/font_size = 7
 text = "Backpack"
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="EatButton" type="Button" parent="BackpackRoot/Panel/DetailPanel/DetailVBox/DetailTopRow" unique_id=787793763]
+visible = false
+custom_minimum_size = Vector2(42, 14)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 6
+text = "Eat"
 
 [node name="ItemDescLabel" type="Label" parent="BackpackRoot/Panel/DetailPanel/DetailVBox" unique_id=950348857]
 layout_mode = 2
+size_flags_vertical = 3
 theme_override_colors/font_color = Color(0.24, 0.27, 0.3, 1)
 theme_override_font_sizes/font_size = 6
 text = "Select an item to inspect details."
 autowrap_mode = 3
 
-[node name="EatButton" type="Button" parent="BackpackRoot/Panel/DetailPanel" unique_id=787793763]
-visible = false
+[node name="CloseButton" type="Button" parent="BackpackRoot/Panel" unique_id=372649270]
 layout_mode = 0
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -30.0
+offset_left = 274.0
+offset_top = 4.0
+offset_right = 288.0
+offset_bottom = 15.0
+theme_override_font_sizes/font_size = 6
+text = "X"
+
+[node name="CharacterPane" type="ColorRect" parent="BackpackRoot/Panel" unique_id=1516731061]
+layout_mode = 0
+offset_left = 8.0
+offset_top = 18.0
+offset_right = 104.0
+offset_bottom = 148.0
+color = Color(0.8392157, 0.8, 0.7411765, 0.92156863)
+
+[node name="PreviewFrame" type="ColorRect" parent="BackpackRoot/Panel/CharacterPane" unique_id=637716524]
+clip_contents = true
+layout_mode = 0
+offset_left = 4.0
+offset_top = 4.0
+offset_right = 92.0
+offset_bottom = 66.0
+mouse_filter = 2
+color = Color(0.7411765, 0.69803923, 0.6313726, 0.91764706)
+
+[node name="PreviewSprite" type="AnimatedSprite2D" parent="BackpackRoot/Panel/CharacterPane/PreviewFrame" unique_id=513076096]
+position = Vector2(44, 31)
+
+[node name="EquipLabel" type="Label" parent="BackpackRoot/Panel/CharacterPane" unique_id=1515597687]
+layout_mode = 0
+offset_left = 4.0
+offset_top = 68.0
+offset_right = 92.0
+offset_bottom = 78.0
+theme_override_colors/font_color = Color(0.16078432, 0.18039216, 0.21176471, 1)
+theme_override_font_sizes/font_size = 6
+text = "Pakaian"
+horizontal_alignment = 1
+
+[node name="BodyEquipSlot" parent="BackpackRoot/Panel/CharacterPane" unique_id=595326758 instance=ExtResource("3_ars6i")]
+layout_mode = 0
+offset_left = 36.0
+offset_top = 80.0
+offset_right = 60.0
+offset_bottom = 104.0
+
+[node name="EquippedNameLabel" type="Label" parent="BackpackRoot/Panel/CharacterPane" unique_id=808629930]
+layout_mode = 0
+offset_left = 4.0
+offset_top = 107.0
+offset_right = 92.0
+offset_bottom = 128.0
+theme_override_colors/font_color = Color(0.23921569, 0.27058825, 0.3019608, 1)
+theme_override_font_sizes/font_size = 5
+text = "Default Outfit"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="BackpackCard" type="ColorRect" parent="BackpackRoot/Panel" unique_id=710189583]
+layout_mode = 0
+offset_left = 108.0
+offset_top = 18.0
+offset_right = 288.0
+offset_bottom = 101.0
+color = Color(0.8392157, 0.8, 0.7411765, 0.92156863)
+
+[node name="BackpackHeader" type="Label" parent="BackpackRoot/Panel/BackpackCard" unique_id=1233221815]
+layout_mode = 0
+offset_left = 6.0
 offset_top = 2.0
-offset_right = -2.0
-offset_bottom = 14.0
-focus_mode = 0
-theme_override_font_sizes/font_size = 7
-text = "Eat"
+offset_right = 174.0
+offset_bottom = 11.0
+theme_override_colors/font_color = Color(0.16078432, 0.18039216, 0.21176471, 1)
+theme_override_font_sizes/font_size = 6
+text = "Backpack (0/12)"
+
+[node name="GridContainer" type="GridContainer" parent="BackpackRoot/Panel/BackpackCard" unique_id=1683359549]
+layout_mode = 1
+offset_left = 37.0
+offset_top = 12.0
+offset_right = 143.0
+offset_bottom = 82.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 2
+columns = 4
+
+[node name="inv_ui_slot" parent="BackpackRoot/Panel/BackpackCard/GridContainer" unique_id=1281913881 instance=ExtResource("3_r1b7r")]
+layout_mode = 2
+
+[node name="inv_ui_slot2" parent="BackpackRoot/Panel/BackpackCard/GridContainer" unique_id=743149780 instance=ExtResource("3_r1b7r")]
+layout_mode = 2
+
+[node name="inv_ui_slot3" parent="BackpackRoot/Panel/BackpackCard/GridContainer" unique_id=31311079 instance=ExtResource("3_r1b7r")]
+layout_mode = 2
+
+[node name="inv_ui_slot4" parent="BackpackRoot/Panel/BackpackCard/GridContainer" unique_id=1175419753 instance=ExtResource("3_r1b7r")]
+layout_mode = 2
+
+[node name="inv_ui_slot5" parent="BackpackRoot/Panel/BackpackCard/GridContainer" unique_id=845920617 instance=ExtResource("3_r1b7r")]
+layout_mode = 2
+
+[node name="inv_ui_slot6" parent="BackpackRoot/Panel/BackpackCard/GridContainer" unique_id=120349757 instance=ExtResource("3_r1b7r")]
+layout_mode = 2
+
+[node name="inv_ui_slot7" parent="BackpackRoot/Panel/BackpackCard/GridContainer" unique_id=1647926622 instance=ExtResource("3_r1b7r")]
+layout_mode = 2
+
+[node name="inv_ui_slot8" parent="BackpackRoot/Panel/BackpackCard/GridContainer" unique_id=1151544412 instance=ExtResource("3_r1b7r")]
+layout_mode = 2
+
+[node name="inv_ui_slot9" parent="BackpackRoot/Panel/BackpackCard/GridContainer" unique_id=823055835 instance=ExtResource("3_r1b7r")]
+layout_mode = 2
+
+[node name="inv_ui_slot10" parent="BackpackRoot/Panel/BackpackCard/GridContainer" unique_id=1834924788 instance=ExtResource("3_r1b7r")]
+layout_mode = 2
+
+[node name="inv_ui_slot11" parent="BackpackRoot/Panel/BackpackCard/GridContainer" unique_id=2074922580 instance=ExtResource("3_r1b7r")]
+layout_mode = 2
+
+[node name="inv_ui_slot12" parent="BackpackRoot/Panel/BackpackCard/GridContainer" unique_id=176260731 instance=ExtResource("3_r1b7r")]
+layout_mode = 2
 
 [node name="PickupToast" type="NinePatchRect" parent="." unique_id=963118149]
 visible = false
@@ -157,9 +250,9 @@ anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
 offset_left = -72.0
-offset_top = -26.0
+offset_top = -20.0
 offset_right = 72.0
-offset_bottom = -8.0
+offset_bottom = -3.0
 grow_horizontal = 2
 grow_vertical = 0
 texture = ExtResource("4_r1b7r")

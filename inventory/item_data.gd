@@ -10,12 +10,21 @@ enum Category {
 	MATERIAL,
 }
 
+enum EquipSlot {
+	NONE,
+	HEAD,
+	BODY,
+	LEGS,
+	FOOTWEAR,
+}
+
 const DEFAULT_MAX_STACK: int = 10
 
 @export var id: StringName = &""
 @export var display_name: String = ""
 @export var icon: Texture2D
 @export var category: Category = Category.MATERIAL
+@export var equip_slot: EquipSlot = EquipSlot.NONE
 @export var stackable: bool = true
 @export_range(1, 99, 1) var max_stack: int = DEFAULT_MAX_STACK
 @export var retain_in_world_if_inventory_full: bool = false
@@ -31,7 +40,21 @@ func can_consume() -> bool:
 
 
 func can_equip() -> bool:
-	return category == Category.CLOTHING and not outfit_id.is_empty()
+	return category == Category.CLOTHING and not outfit_id.is_empty() and equip_slot != EquipSlot.NONE
+
+
+func get_equip_slot_name() -> String:
+	match equip_slot:
+		EquipSlot.HEAD:
+			return "Head"
+		EquipSlot.BODY:
+			return "Body"
+		EquipSlot.LEGS:
+			return "Legs"
+		EquipSlot.FOOTWEAR:
+			return "Footwear"
+		_:
+			return "None"
 
 
 func get_effective_max_stack() -> int:

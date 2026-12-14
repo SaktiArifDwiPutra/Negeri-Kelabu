@@ -5,20 +5,27 @@
 
 [node name="inv_ui_slot" type="Panel" unique_id=1281913881]
 self_modulate = Color(1, 1, 1, 0)
-custom_minimum_size = Vector2(16, 16)
-offset_right = 16.0
-offset_bottom = 16.0
+custom_minimum_size = Vector2(22, 22)
+offset_right = 22.0
+offset_bottom = 22.0
+focus_mode = 2
 script = ExtResource("1_fcwim")
 
-[node name="Sprite2D" type="Sprite2D" parent="." unique_id=749150173]
+[node name="SlotFrame" type="NinePatchRect" parent="." unique_id=752395086]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
 texture = ExtResource("1_dfngl")
-centered = false
+patch_margin_left = 4
+patch_margin_top = 4
+patch_margin_right = 4
+patch_margin_bottom = 4
 
 [node name="CenterContainer" type="CenterContainer" parent="." unique_id=415269790]
-custom_minimum_size = Vector2(16, 16)
+custom_minimum_size = Vector2(22, 22)
 layout_mode = 0
-offset_right = 16.0
-offset_bottom = 16.0
+anchor_right = 1.0
+anchor_bottom = 1.0
 mouse_filter = 2
 
 [node name="Panel" type="Panel" parent="CenterContainer" unique_id=874300546]
@@ -30,18 +37,20 @@ mouse_filter = 2
 [node name="SelectHighlight" type="ColorRect" parent="." unique_id=632668714]
 visible = false
 layout_mode = 0
-offset_right = 16.0
-offset_bottom = 16.0
+anchor_right = 1.0
+anchor_bottom = 1.0
 mouse_filter = 2
 color = Color(1, 0.85, 0.25, 0.28)
 
 [node name="CountLabel" type="Label" parent="." unique_id=2114962160]
 visible = false
 layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
 offset_left = 1.0
-offset_top = 6.0
-offset_right = 15.0
-offset_bottom = 17.0
+offset_top = 10.0
+offset_right = -2.0
+offset_bottom = -1.0
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 2

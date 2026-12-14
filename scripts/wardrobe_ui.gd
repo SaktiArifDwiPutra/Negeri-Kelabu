@@ -5,6 +5,7 @@ const DEFAULT_STATUS_TEXT: String = "Choose an outfit to wear."
 const NORMAL_TEXT_COLOR: Color = Color(0.12, 0.14, 0.16, 1.0)
 const EQUIPPED_TEXT_COLOR: Color = Color(0.14, 0.42, 0.22, 1.0)
 const SUBTLE_TEXT_COLOR: Color = Color(0.28, 0.30, 0.34, 1.0)
+const WARNING_TEXT_COLOR: Color = Color(0.76, 0.12, 0.12, 1.0)
 const ROW_BG_COLOR: Color = Color(0.92, 0.88, 0.82, 0.92)
 
 var is_open: bool = false
@@ -23,6 +24,7 @@ func _ready() -> void:
 	if _close_button != null:
 		_close_button.pressed.connect(close)
 	GameState.outfit_changed.connect(_on_outfit_changed)
+	GameState.equipment_changed.connect(_on_equipment_changed)
 	GameState.inventory_changed.connect(_on_inventory_changed)
 
 	is_open = false
@@ -76,8 +78,13 @@ func close() -> void:
 func _on_equip_default_pressed() -> void:
 	if not is_open:
 		return
-	GameState.unequip_outfit()
-	_set_status("Equipped Default Outfit.")
+	var res: Dictionary = GameState.unequip_outfit()
+	if bool(res.get("ok", false)):
+		_set_status("Equipped Default Outfit.", false)
+	elif String(res.get("reason", "")) == "backpack_full":
+		_set_status("Backpack Full! Free a slot to unequip.", true)
+	else:
+		_set_status("Cannot unequip outfit.", true)
 	_rebuild_rows()
 
 
@@ -85,16 +92,28 @@ func _on_equip_item_pressed(item: ItemData) -> void:
 	if not is_open or item == null:
 		return
 	if GameState.get_equipped_outfit() == item.outfit_id:
-		GameState.unequip_outfit()
-		_set_status("Unequipped %s." % item.display_name)
+		var unequip_res: Dictionary = GameState.unequip_slot(item.equip_slot)
+		if bool(unequip_res.get("ok", false)):
+			_set_status("Unequipped %s." % item.display_name, false)
+		elif String(unequip_res.get("reason", "")) == "backpack_full":
+			_set_status("Backpack Full! Free a slot to unequip.", true)
+		else:
+			_set_status("Cannot unequip %s." % item.display_name, true)
 	else:
 		var res: Dictionary = GameState.equip_outfit(item.outfit_id)
 		if bool(res.get("ok", false)):
-			_set_status("Equipped %s." % item.display_name)
+			_set_status("Equipped %s." % item.display_name, false)
+		else:
+			_set_status("Cannot equip %s." % item.display_name, true)
 	_rebuild_rows()
 
 
 func _on_outfit_changed(_outfit_id: StringName) -> void:
+	if is_open:
+		_rebuild_rows()
+
+
+func _on_equipment_changed(_equip_slot: ItemData.EquipSlot, _item: ItemData) -> void:
 	if is_open:
 		_rebuild_rows()
 
@@ -195,8 +214,9 @@ func _create_item_row(item: ItemData, is_equipped: bool) -> Control:
 	return row_bg
 
 
-func _set_status(message: String) -> void:
+func _set_status(message: String, is_warning: bool = false) -> void:
 	if _status_label != null:
 		_status_label.text = message
+		_status_label.add_theme_color_override("font_color", WARNING_TEXT_COLOR if is_warning else NORMAL_TEXT_COLOR)
 		_status_label.add_theme_color_override("font_color", SUBTLE_TEXT_COLOR)
 

@@ -34,12 +34,13 @@ func load_dialogue():
 		return []
 
 func _input(event):
-	if not d_active:
+	if not d_active or not $NinePatchRect.visible:
 		return
 	
 	# Ini mendeteksi tombol ui_accept atau klik kiri mouse di layar
 	if event.is_action_pressed("ui_accept") or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed):
 		next_script()
+		get_viewport().set_input_as_handled()
 
 func next_script():
 	current_dialogue_id += 1

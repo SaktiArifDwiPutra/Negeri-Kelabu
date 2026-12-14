@@ -4,6 +4,9 @@
 **Completion Status:** `VERIFIED / COMPLETED` *(Approved by project owner on 2026-12-14)*  
 **Feature Condition:** `BUILD`
 
+> [!NOTE]
+> **Superseded Equipment Storage Behavior (2026-12-14):** Historical Sections 2–3 below record the original GOAL 16 delivery where equipped outfits stayed inside their Backpack slot. That rule was subsequently superseded by the verified **[Inventory & Equipment Revamp](REVAMP-INVENTORY-AND-EQUIPMENT.md)** (Phases 2A–2C): equipped `BODY` clothing now moves out of Backpack into dedicated `GameState` equipment storage (`Pakaian` / `EquipSlot.BODY`) so it does not consume Backpack capacity, with `WardrobeUI` synchronized to the same storage.
+
 ---
 
 ## 1. Goal Objective

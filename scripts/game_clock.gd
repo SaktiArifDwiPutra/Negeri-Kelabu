@@ -102,6 +102,10 @@ func get_accumulator() -> float:
 	return _accumulator
 
 
+func get_hud() -> CanvasLayer:
+	return _hud
+
+
 func get_formatted_time() -> String:
 	return "%02d:%02d" % [get_hour(), get_minute()]
 

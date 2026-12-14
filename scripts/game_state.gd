@@ -19,6 +19,7 @@ signal job_state_changed(job_id: StringName)
 signal shift_started(job_id: StringName)
 signal shift_completed(result: Dictionary)
 signal outfit_changed(outfit_id: StringName)
+signal equipment_changed(equip_slot: ItemData.EquipSlot, item: ItemData)
 
 enum ShiftOutcome {
 	FULL_PAY,
@@ -68,6 +69,9 @@ const CLINIC_UI_PATH: String = "res://scenes/clinic_doctor_ui.tscn"
 const JOB_UI_PATH: String = "res://scenes/job_application_ui.tscn"
 const WARDROBE_UI_PATH: String = "res://scenes/wardrobe_ui.tscn"
 const INVENTORY_SIZE: int = 12
+const FUNCTIONAL_EQUIP_SLOTS: Array[ItemData.EquipSlot] = [
+	ItemData.EquipSlot.BODY,
+]
 const STARTING_MONEY: int = 150
 const CURRENCY_NAME: String = "Receh"
 const CURRENCY_SYMBOL: String = "RCH"
@@ -112,6 +116,12 @@ var equipped_outfit_id: StringName = &""
 var _health_recovery_pending: bool = false
 var _suppress_depletion_signal: bool = false
 var _inventory_slots: Array[Dictionary] = []
+var _equipment_slots: Dictionary = {
+	ItemData.EquipSlot.HEAD: null,
+	ItemData.EquipSlot.BODY: null,
+	ItemData.EquipSlot.LEGS: null,
+	ItemData.EquipSlot.FOOTWEAR: null,
+}
 var _item_catalog: Dictionary = {}
 
 ## Modular recovery definitions keyed by RecoveryReason.
@@ -394,6 +404,10 @@ func _set_hunger_exact(value: float) -> void:
 	if changed:
 		hunger_changed.emit(_hunger, max_hunger)
 		stats_changed.emit()
+
+
+func get_survival_hud() -> CanvasLayer:
+	return _hud
 
 
 func _mount_hud() -> void:
@@ -927,6 +941,13 @@ func is_inventory_open() -> bool:
 	return _inv_ui != null and is_instance_valid(_inv_ui) and bool(_inv_ui.get("is_open"))
 
 
+func is_waiter_minigame_active() -> bool:
+	if is_shift_active():
+		return true
+	var current_scene: Node = get_tree().current_scene
+	return current_scene is WaiterMinigameScene
+
+
 func close_inventory() -> void:
 	if _inv_ui != null and is_instance_valid(_inv_ui) and _inv_ui.has_method("close"):
 		_inv_ui.close()
@@ -1016,9 +1037,25 @@ func get_equipped_outfit() -> StringName:
 	return equipped_outfit_id
 
 
+func is_equip_slot_functional(equip_slot: ItemData.EquipSlot) -> bool:
+	return equip_slot in FUNCTIONAL_EQUIP_SLOTS
+
+
+func get_equipped_item(equip_slot: ItemData.EquipSlot) -> ItemData:
+	return _equipment_slots.get(equip_slot, null) as ItemData
+
+
+func get_equipment_slots() -> Dictionary:
+	return _equipment_slots.duplicate()
+
+
 func has_outfit_item(outfit_id: StringName) -> bool:
 	if outfit_id.is_empty():
 		return false
+	for equip_slot_key: Variant in _equipment_slots.keys():
+		var eq_item: ItemData = _equipment_slots[equip_slot_key] as ItemData
+		if eq_item != null and eq_item.can_equip() and eq_item.outfit_id == outfit_id:
+			return true
 	for slot: Dictionary in _inventory_slots:
 		if slot.is_empty():
 			continue
@@ -1032,6 +1069,11 @@ func has_outfit_item(outfit_id: StringName) -> bool:
 func get_owned_outfits() -> Array[ItemData]:
 	var owned: Array[ItemData] = []
 	var seen: Dictionary = {}
+	for equip_slot_key: Variant in _equipment_slots.keys():
+		var eq_item: ItemData = _equipment_slots[equip_slot_key] as ItemData
+		if eq_item != null and eq_item.can_equip() and not seen.has(eq_item.outfit_id):
+			seen[eq_item.outfit_id] = true
+			owned.append(eq_item)
 	for slot: Dictionary in _inventory_slots:
 		if slot.is_empty():
 			continue
@@ -1043,43 +1085,146 @@ func get_owned_outfits() -> Array[ItemData]:
 	return owned
 
 
+## Moves a clothing item from Backpack into its matching Equipment slot.
+## Performs an atomic in-place swap if that Equipment slot is already occupied.
+func equip_from_backpack(slot_index: int) -> Dictionary:
+	if slot_index < 0 or slot_index >= _inventory_slots.size():
+		return {"ok": false, "reason": "invalid_slot", "action": "none", "outfit_id": equipped_outfit_id}
+	var slot_data: Dictionary = _inventory_slots[slot_index]
+	if slot_data.is_empty():
+		return {"ok": false, "reason": "empty_slot", "action": "none", "outfit_id": equipped_outfit_id}
+
+	var item: ItemData = slot_data.get("item", null) as ItemData
+	var qty: int = int(slot_data.get("quantity", 0))
+	if item == null or qty <= 0 or not item.can_equip():
+		return {"ok": false, "reason": "not_clothing", "action": "none", "outfit_id": equipped_outfit_id}
+	if not is_equip_slot_functional(item.equip_slot):
+		return {"ok": false, "reason": "slot_not_functional", "action": "none", "outfit_id": equipped_outfit_id}
+
+	var target_slot: ItemData.EquipSlot = item.equip_slot
+	var previous_item: ItemData = get_equipped_item(target_slot)
+
+	if qty == 1:
+		if previous_item != null:
+			_inventory_slots[slot_index] = {"item": previous_item, "quantity": 1}
+		else:
+			_inventory_slots[slot_index] = {}
+	else:
+		if previous_item != null and not can_add_item(previous_item, 1):
+			pickup_feedback.emit("Backpack Full!", true)
+			return {"ok": false, "reason": "backpack_full", "action": "none", "outfit_id": equipped_outfit_id}
+		slot_data["quantity"] = qty - 1
+		_inventory_slots[slot_index] = slot_data
+		if previous_item != null:
+			for i: int in range(_inventory_slots.size()):
+				if _inventory_slots[i].is_empty():
+					_inventory_slots[i] = {"item": previous_item, "quantity": 1}
+					break
+
+	_equipment_slots[target_slot] = item
+	_sync_equipped_outfit_id()
+	equipment_changed.emit(target_slot, item)
+	inventory_changed.emit()
+	return {
+		"ok": true,
+		"reason": "ok",
+		"action": "swapped" if previous_item != null else "equipped",
+		"outfit_id": equipped_outfit_id,
+		"equip_slot": target_slot,
+		"item": item,
+		"swapped_item": previous_item,
+	}
+
+
+## Moves an equipped item back into Backpack (optionally to a specific empty slot).
+## Fails safely with `backpack_full` if no Backpack slot is available.
+func unequip_slot(equip_slot: ItemData.EquipSlot, target_backpack_index: int = -1) -> Dictionary:
+	if not is_equip_slot_functional(equip_slot):
+		return {"ok": false, "reason": "slot_not_functional", "action": "none", "outfit_id": equipped_outfit_id}
+
+	var equipped_item: ItemData = get_equipped_item(equip_slot)
+	if equipped_item == null:
+		return {"ok": true, "reason": "ok", "action": "already_empty", "outfit_id": equipped_outfit_id, "item": null}
+
+	var dest_index: int = -1
+	if target_backpack_index >= 0:
+		if target_backpack_index >= _inventory_slots.size():
+			return {"ok": false, "reason": "invalid_slot", "action": "none", "outfit_id": equipped_outfit_id}
+		if not _inventory_slots[target_backpack_index].is_empty():
+			return {"ok": false, "reason": "target_slot_occupied", "action": "none", "outfit_id": equipped_outfit_id}
+		dest_index = target_backpack_index
+	else:
+		for i: int in range(_inventory_slots.size()):
+			if _inventory_slots[i].is_empty():
+				dest_index = i
+				break
+		if dest_index < 0:
+			pickup_feedback.emit("Backpack Full!", true)
+			return {"ok": false, "reason": "backpack_full", "action": "none", "outfit_id": equipped_outfit_id}
+
+	_equipment_slots[equip_slot] = null
+	_inventory_slots[dest_index] = {"item": equipped_item, "quantity": 1}
+	_sync_equipped_outfit_id()
+	equipment_changed.emit(equip_slot, null)
+	inventory_changed.emit()
+	return {
+		"ok": true,
+		"reason": "ok",
+		"action": "unequipped",
+		"outfit_id": equipped_outfit_id,
+		"equip_slot": equip_slot,
+		"item": equipped_item,
+	}
+
+
 func equip_outfit(outfit_id: StringName) -> Dictionary:
 	if outfit_id.is_empty():
-		unequip_outfit()
-		return {"ok": true, "reason": "ok", "action": "unequipped", "outfit_id": &""}
-	if not has_outfit_item(outfit_id):
-		return {"ok": false, "reason": "not_owned", "action": "none", "outfit_id": equipped_outfit_id}
-	var changed: bool = equipped_outfit_id != outfit_id
-	equipped_outfit_id = outfit_id
-	if changed:
-		outfit_changed.emit(equipped_outfit_id)
-	return {"ok": true, "reason": "ok", "action": "equipped", "outfit_id": equipped_outfit_id}
+		return unequip_slot(ItemData.EquipSlot.BODY)
+	if equipped_outfit_id == outfit_id and get_equipped_item(ItemData.EquipSlot.BODY) != null:
+		return {"ok": true, "reason": "ok", "action": "equipped", "outfit_id": equipped_outfit_id}
+	for i: int in range(_inventory_slots.size()):
+		var slot_data: Dictionary = _inventory_slots[i]
+		if slot_data.is_empty():
+			continue
+		var item: ItemData = slot_data.get("item", null) as ItemData
+		var qty: int = int(slot_data.get("quantity", 0))
+		if item != null and qty > 0 and item.can_equip() and item.outfit_id == outfit_id:
+			return equip_from_backpack(i)
+	return {"ok": false, "reason": "not_owned", "action": "none", "outfit_id": equipped_outfit_id}
 
 
-func unequip_outfit() -> void:
-	var changed: bool = not equipped_outfit_id.is_empty()
-	equipped_outfit_id = &""
-	if changed:
-		outfit_changed.emit(&"")
+func unequip_outfit() -> Dictionary:
+	return unequip_slot(ItemData.EquipSlot.BODY)
 
 
 func equip_clothing_at_slot(slot_index: int) -> Dictionary:
-	if slot_index < 0 or slot_index >= _inventory_slots.size():
-		return {"ok": false, "reason": "invalid_slot"}
-	var slot_data: Dictionary = _inventory_slots[slot_index]
-	if slot_data.is_empty():
-		return {"ok": false, "reason": "empty_slot"}
-	var item: ItemData = slot_data.get("item", null) as ItemData
-	if item == null or not item.can_equip():
-		return {"ok": false, "reason": "not_clothing"}
-	if equipped_outfit_id == item.outfit_id:
-		unequip_outfit()
-		pickup_feedback.emit("Unequipped %s" % item.display_name, false)
-		return {"ok": true, "reason": "ok", "action": "unequipped", "outfit_id": &""}
-	var res: Dictionary = equip_outfit(item.outfit_id)
+	var res: Dictionary = equip_from_backpack(slot_index)
 	if bool(res.get("ok", false)):
-		pickup_feedback.emit("Equipped %s" % item.display_name, false)
+		var item: ItemData = res.get("item", null) as ItemData
+		if item != null:
+			pickup_feedback.emit("Equipped %s" % item.display_name, false)
 	return res
+
+
+func clear_equipment() -> void:
+	var any_cleared: bool = false
+	for equip_slot_key: Variant in _equipment_slots.keys():
+		if _equipment_slots[equip_slot_key] != null:
+			_equipment_slots[equip_slot_key] = null
+			any_cleared = true
+			equipment_changed.emit(equip_slot_key as ItemData.EquipSlot, null)
+	_sync_equipped_outfit_id()
+	if any_cleared:
+		inventory_changed.emit()
+
+
+func _sync_equipped_outfit_id() -> void:
+	var body_item: ItemData = _equipment_slots.get(ItemData.EquipSlot.BODY, null) as ItemData
+	var next_id: StringName = body_item.outfit_id if body_item != null else &""
+	var changed: bool = equipped_outfit_id != next_id
+	equipped_outfit_id = next_id
+	if changed:
+		outfit_changed.emit(equipped_outfit_id)
 
 
 func apply_for_job(job: JobData) -> Dictionary:
@@ -1287,7 +1432,7 @@ func reset_employment() -> void:
 	_employment_records.clear()
 	_last_shift_day_index = -1
 	_active_shift.clear()
-	equipped_outfit_id = &""
+	clear_equipment()
 
 
 func _init_inventory_slots() -> void:

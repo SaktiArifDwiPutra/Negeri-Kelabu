@@ -467,6 +467,21 @@ flowchart TD
 
 ---
 
+### Corrective Milestone (Post-GOAL 16) — Inventory & Equipment Revamp
+**Status:** VERIFIED / COMPLETED *(Approved by project owner on 2026-12-14)*
+**Feature Condition:** REFACTOR / REBUILD
+**Objective:** Fix Backpack input/selection defects, separate equipped clothing into dedicated `GameState` Equipment storage synchronized with `WardrobeUI`, and redesign `InvUI` into a Harvest Moon: Back to Nature–inspired split Backpack & Equipment screen with live Character Preview, `Pakaian` (`BODY`) slot, drag-and-drop, and HUD visibility management.
+**Current Condition:** Completed across Phases 2A–2D in Godot 4.7. Supersedes GOAL 16's original stay-in-Backpack rule (`EquipSlot.BODY` items now move out of the 12-slot Backpack into Equipment) and removes LMB from `ui_accept` so only explicit focused/clicked buttons or valid drag-and-drop execute item actions. See [`REVAMP-INVENTORY-AND-EQUIPMENT.md`](../development/features/REVAMP-INVENTORY-AND-EQUIPMENT.md).
+**Scope:**
+- **Phase 2A (Input & Selection):** Removed LMB from `ui_accept` (`project.godot`), preserved `dialogueNPC.gd` mouse/keyboard advance, enabled 12-slot click selection + `WASD`/Arrow grid navigation + `Tab` focus cycling, cleared button focus on empty/non-action clicks, hid world prompts on pause (`InteractionDetector`), and blocked Inventory opening during active `WaiterMinigameScene`.
+- **Phase 2B (Equipment Backend & Wardrobe Sync):** Added `ItemData.EquipSlot` (`HEAD`, `BODY`, `LEGS`, `FOOTWEAR`), dedicated `_equipment_slots` in `GameState` (`BODY` functional; other slots backend-only), atomic in-place swaps even at `12/12` Backpack capacity, `backpack_full` unequip protection, and `WardrobeUI` parity.
+- **Phase 2C (Redesigned Split UI, Drag-and-Drop & HUD Visibility):** Built `296×156` split `InvUI` with `1:1` live Character Preview, single `Pakaian` (`BODY`) `EquipSlotUI`, `22×22` `4×3` Backpack grid + unobstructed `PickupToast`, Backpack↔`Pakaian` drag-and-drop, and `ClockHud` / `SurvivalHud` visibility snapshotting across open/close/transitions.
+**Acceptance Criteria:**
+- All 12 Backpack slots select cleanly via mouse/WASD/Arrows without accidental `Eat`/`Equip` calls; drag-and-drop and explicit buttons move/swap clothing atomically while preserving 12-slot capacity; HUDs hide cleanly on open and restore on close/transition; UID cache and GOAL 10–16 regressions pass with 0 runtime errors/warnings.
+**Deliverables:** [`project.godot`](../../project.godot), [`inventory/item_data.gd`](../../inventory/item_data.gd), `inventory/items/{waiter_uniform,dark_jacket}.tres`, [`inventory/inv_ui.gd`](../../inventory/inv_ui.gd), [`inventory/inv_ui.tscn`](../../inventory/inv_ui.tscn), [`inventory/inv_ui_slot.gd`](../../inventory/inv_ui_slot.gd), [`inventory/inv_ui_slot.tscn`](../../inventory/inv_ui_slot.tscn), [`inventory/equip_slot_ui.gd`](../../inventory/equip_slot_ui.gd), [`inventory/equip_slot_ui.tscn`](../../inventory/equip_slot_ui.tscn), [`scripts/game_state.gd`](../../scripts/game_state.gd), [`scripts/game_clock.gd`](../../scripts/game_clock.gd), [`scripts/wardrobe_ui.gd`](../../scripts/wardrobe_ui.gd), [`scripts/interaction_detector.gd`](../../scripts/interaction_detector.gd), [`dialogues/dialogueNPC.gd`](../../dialogues/dialogueNPC.gd), [`REVAMP-INVENTORY-AND-EQUIPMENT.md`](../development/features/REVAMP-INVENTORY-AND-EQUIPMENT.md), `CHANGELOG.md`.
+
+---
+
 ## 8. Ordered Feature Goals — NPC & Social Life
 
 ### GOAL 17 — Ambient NPC System

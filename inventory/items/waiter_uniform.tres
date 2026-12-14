@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="ItemData" format=3]
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://de0iyy3rpmtmn"]
 
-[ext_resource type="Script" path="res://inventory/item_data.gd" id="1_item"]
-[ext_resource type="Texture2D" path="res://arts/items/waiter_uniform.png" id="2_icon"]
+[ext_resource type="Script" uid="uid://tm5n62r8x2jv" path="res://inventory/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" uid="uid://cvnni56e30ofy" path="res://arts/items/waiter_uniform.png" id="2_icon"]
 
 [resource]
 script = ExtResource("1_item")
@@ -9,9 +9,9 @@ id = &"waiter_uniform"
 display_name = "Waiter Uniform"
 icon = ExtResource("2_icon")
 category = 2
+equip_slot = 2
 stackable = false
 max_stack = 1
 buy_price = 45
 outfit_id = &"waiter_uniform"
 description = "Crisp white shirt with maroon apron. Required for Restaurant Waiter shifts."
-
