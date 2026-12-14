@@ -485,10 +485,10 @@ flowchart TD
 ## 8. Ordered Feature Goals — NPC & Social Life
 
 ### GOAL 17 — Ambient NPC System
-**Status:** NOT STARTED
+**Status:** VERIFIED / COMPLETED *(Approved by project owner on 2026-12-14)*
 **Feature Condition:** REBUILD
 **Objective:** Replace the `NPC1` random-wander prototype with lightweight, density-capped unnamed Ambient NPCs carrying 2–3 generic town lines.
-**Current Condition:** `NPC1.tscn` / `NPC1.gd` uses mismatched `Unarmed_*` sprites, has an `"idle down"` animation bug, and has no density control.
+**Current Condition:** Replaced `NPC1` instance in [`scenes/world.tscn`](../../scenes/world.tscn) with `AmbientNpcSpawner` (`max_npcs = 3`: 2 wandering + 1 standing) and 3 original `92×92` Indonesian citizen variants (`arts/characters/ambient/variant_01..03/`), rotating `1–2`-line `"Warga"` town dialogue (`dialogues/json/ambient_npc_chats.json`), walkable `roam_bounds` + doorway exclusion zones, and pause-safe behavior. Legacy `NPC1.*` files remain preserved on disk. See [`GOAL-017-AMBIENT-NPC-SYSTEM.md`](../development/features/GOAL-017-AMBIENT-NPC-SYSTEM.md).
 **Scope:**
 - `AmbientNPC` scene with clean walk/idle pathing, 2–3 random generic dialogue lines, and per-district spawn cap.
 - No character-roster entry or relationship tracking.
@@ -500,7 +500,7 @@ flowchart TD
 **Acceptance Criteria:**
 - Ambient NPCs roam naturally without animation errors and show rotating generic lines on interaction.
 **Testing Requirements:** Runtime check in starter district verifying animation names and non-crowded spawning.
-**Deliverables:** `AmbientNPC` scene/script, feature doc, `CHANGELOG.md`.
+**Deliverables:** `arts/characters/ambient/variant_01..03/`, `resources/npcs/ambient_variant_01..03.tres`, [`scenes/ambient_npc.tscn`](../../scenes/ambient_npc.tscn), [`scripts/ambient_npc.gd`](../../scripts/ambient_npc.gd), [`scripts/ambient_npc_spawner.gd`](../../scripts/ambient_npc_spawner.gd), [`scripts/ambient_npc_spawn_point.gd`](../../scripts/ambient_npc_spawn_point.gd), [`dialogues/json/ambient_npc_chats.json`](../../dialogues/json/ambient_npc_chats.json), [`dialogues/dialogueNPC.gd`](../../dialogues/dialogueNPC.gd), [`dialogues/dialogue.tscn`](../../dialogues/dialogue.tscn), [`scenes/npc_dialogue.gd`](../../scenes/npc_dialogue.gd), [`scenes/world.tscn`](../../scenes/world.tscn), [`GOAL-017-AMBIENT-NPC-SYSTEM.md`](../development/features/GOAL-017-AMBIENT-NPC-SYSTEM.md), `CHANGELOG.md`.
 **Estimated Complexity:** LOW
 
 ---

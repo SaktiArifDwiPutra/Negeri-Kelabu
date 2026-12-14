@@ -36,13 +36,14 @@ anchor_right = 0.5
 anchor_bottom = 1.0
 offset_left = -87.865776
 offset_top = -46.634575
-offset_right = -58.018547
-offset_bottom = -14.353325
+offset_right = -15.0
+offset_bottom = -32.0
 grow_horizontal = 2
 grow_vertical = 0
 theme_override_colors/default_color = Color(0, 0, 0, 1)
 theme_override_font_sizes/normal_font_size = 10
 text = "Name"
+autowrap_mode = 0
 
 [node name="chat" type="RichTextLabel" parent="NinePatchRect" unique_id=386648220]
 layout_mode = 1

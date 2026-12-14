@@ -1,5 +1,7 @@
 extends CanvasLayer
 
+signal dialogue_finished
+
 @export_file("*.json") var d_file
 var dialogue = []
 var current_dialogue_id = 0
@@ -13,13 +15,20 @@ func _ready():
 func start():
 	if d_active:
 		return
+	start_lines(load_dialogue())
+
+
+## Starts a linear dialogue directly from an array of `{ "name": String, "text": String }` entries.
+func start_lines(lines: Array) -> void:
+	if d_active or lines.is_empty():
+		return
 	d_active = true
 	$NinePatchRect.visible = true
-	
+
 	# Hentikan waktu dunia saat dialog baru mulai
-	get_tree().paused = true 
-	
-	dialogue = load_dialogue()
+	get_tree().paused = true
+
+	dialogue = lines.duplicate(true)
 	current_dialogue_id = -1
 	next_script()
 
@@ -50,6 +59,7 @@ func next_script():
 		
 		$Timer.start()
 		$NinePatchRect.visible = false
+		dialogue_finished.emit()
 		return
 	
 	$NinePatchRect/name.text = dialogue[current_dialogue_id]["name"]

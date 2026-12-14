@@ -22,8 +22,16 @@ func _can_start_dialogue() -> bool:
 	)
 
 
-func _on_interacted(_actor: Node2D) -> void:
-	if _dialogue != null:
-		_dialogue.start()
-	else:
+func _on_interacted(actor: Node2D) -> void:
+	if _dialogue == null:
 		push_warning("Node 'dialogue' not found on %s." % get_parent().name)
+		return
+	var npc_root: Node = get_parent()
+	if actor != null and npc_root.has_method("face_toward"):
+		npc_root.call("face_toward", actor.global_position)
+	if npc_root.has_method("get_next_dialogue_lines"):
+		var lines: Array = npc_root.call("get_next_dialogue_lines")
+		if not lines.is_empty() and _dialogue.has_method("start_lines"):
+			_dialogue.call("start_lines", lines)
+			return
+	_dialogue.start()
