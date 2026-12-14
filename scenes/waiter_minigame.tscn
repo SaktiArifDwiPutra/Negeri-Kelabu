@@ -1,0 +1,302 @@
+[gd_scene format=4 uid="uid://3fdvak571plg"]
+
+[ext_resource type="Script" uid="uid://tiuo03egciuq" path="res://scripts/waiter_minigame.gd" id="1_pxtga"]
+[ext_resource type="TileSet" uid="uid://d1pnfdwqkbeg4" path="res://resources/tilesets/restaurant_interior_tileset.tres" id="2_uvjdd"]
+[ext_resource type="PackedScene" uid="uid://1crgcbl52nqg" path="res://scenes/player.tscn" id="3_b4kgl"]
+[ext_resource type="Script" uid="uid://dgb8v0sglfomk" path="res://scripts/waiter_table.gd" id="4_7winr"]
+[ext_resource type="Script" uid="uid://db3s6wclu2yfk" path="res://scripts/waiter_station.gd" id="5_7sfqp"]
+[ext_resource type="Texture2D" uid="uid://cn6irpstbfu71" path="res://arts/inventory_art/inventory-background (1).png" id="6_y1s0f"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_2kcf7"]
+size = Vector2(44, 38)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_itnwk"]
+size = Vector2(44, 38)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_4w33k"]
+size = Vector2(44, 38)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_lkjxf"]
+size = Vector2(44, 38)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_pxtga"]
+size = Vector2(46, 22)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ugod3"]
+size = Vector2(28, 28)
+
+[node name="WaiterMinigame" type="Node2D" unique_id=1369785732]
+y_sort_enabled = true
+script = ExtResource("1_pxtga")
+
+[node name="Backdrop" type="ColorRect" parent="." unique_id=314935994]
+z_index = -10
+offset_left = -256.0
+offset_top = -192.0
+offset_right = 544.0
+offset_bottom = 448.0
+color = Color(0.094, 0.11, 0.133, 1)
+
+[node name="FloorLayer" type="TileMapLayer" parent="." unique_id=912799369]
+z_index = -2
+tile_map_data = PackedByteArray("AAABAAIAAAAEAAEAAAACAAIAAAAEAAEAAAADAAIAAAAEAAEAAAAEAAIAAAAEAAEAAAAFAAIAAAAEAAEAAAAGAAIAAAAEAAEAAAAHAAIAAAAEAAEAAAABAAMAAAAEAAEAAAACAAMAAAAEAAEAAAADAAMAAAAEAAEAAAAEAAMAAAAEAAEAAAAFAAMAAAAEAAEAAAAGAAMAAAAEAAEAAAAHAAMAAAAEAAEAAAABAAQAAAAEAAEAAAACAAQAAAAEAAEAAAADAAQAAAAEAAEAAAAEAAQAAAAEAAEAAAAFAAQAAAAEAAEAAAAGAAQAAAAEAAEAAAAHAAQAAAAEAAEAAAABAAUAAAAEAAEAAAACAAUAAAAEAAEAAAADAAUAAAAEAAEAAAAEAAUAAAAEAAEAAAAFAAUAAAAEAAEAAAAGAAUAAAAEAAEAAAAHAAUAAAAEAAEAAAA=")
+tile_set = ExtResource("2_uvjdd")
+
+[node name="StructureLayer" type="TileMapLayer" parent="." unique_id=53795372]
+y_sort_enabled = true
+tile_map_data = PackedByteArray("AAAAAAAAAAAAAAAAAAABAAAAAAABAAAAAAACAAAAAAABAAAAAAADAAAAAAABAAAAAAAEAAAAAAABAAAAAAAFAAAAAAABAAAAAAAGAAAAAAABAAAAAAAHAAAAAAABAAAAAAAIAAAAAAACAAAAAAAAAAEAAAADAAAAAAAAAAIAAAADAAAAAAAAAAMAAAADAAAAAAAAAAQAAAADAAAAAAAAAAUAAAADAAAAAAAIAAEAAAAEAAAAAAAIAAIAAAAEAAAAAAAIAAMAAAAEAAAAAAAIAAQAAAAEAAAAAAAIAAUAAAAEAAAAAAAAAAYAAAAFAAAAAAABAAYAAAAGAAAAAAACAAYAAAAGAAAAAAADAAYAAAAGAAAAAAAEAAYAAAAGAAAAAAAFAAYAAAAGAAAAAAAGAAYAAAAGAAAAAAAHAAYAAAAGAAAAAAAIAAYAAAAHAAAAAAABAAEAAAAAAAEAAAADAAEAAAAAAAEAAAAHAAEAAAAAAAEAAAACAAEAAAABAAEAAAAEAAEAAAADAAEAAAAFAAEAAAADAAEAAAAGAAEAAAACAAEAAAABAAIAAAAHAAEAAAAEAAIAAAAFAAEAAAAFAAIAAAAFAAEAAAAHAAIAAAAGAAEAAAABAAMAAAABAAIAAAAHAAMAAAABAAIAAAABAAUAAAABAAIAAAAHAAUAAAABAAIAAAACAAMAAAAAAAIAAAAGAAMAAAAAAAIAAAACAAUAAAAAAAIAAAAGAAUAAAAAAAIAAAA=")
+tile_set = ExtResource("2_uvjdd")
+
+[node name="WaiterSpawn" type="Marker2D" parent="." unique_id=174128438]
+position = Vector2(160, 144)
+
+[node name="player" parent="." unique_id=653555487 instance=ExtResource("3_b4kgl")]
+position = Vector2(160, 144)
+
+[node name="Table1" type="Area2D" parent="." unique_id=868101025]
+position = Vector2(80, 112)
+collision_layer = 32
+collision_mask = 0
+script = ExtResource("4_7winr")
+prompt_offset = Vector2(0, -22)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Table1" unique_id=1969470778]
+shape = SubResource("RectangleShape2D_2kcf7")
+
+[node name="Table2" type="Area2D" parent="." unique_id=1172323112]
+position = Vector2(208, 112)
+collision_layer = 32
+collision_mask = 0
+script = ExtResource("4_7winr")
+table_id = 2
+customer_offset = Vector2(32, -4)
+prompt_offset = Vector2(0, -22)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Table2" unique_id=147079695]
+shape = SubResource("RectangleShape2D_itnwk")
+
+[node name="Table3" type="Area2D" parent="." unique_id=1853996449]
+position = Vector2(80, 176)
+collision_layer = 32
+collision_mask = 0
+script = ExtResource("4_7winr")
+table_id = 3
+prompt_offset = Vector2(0, -22)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Table3" unique_id=755839555]
+shape = SubResource("RectangleShape2D_4w33k")
+
+[node name="Table4" type="Area2D" parent="." unique_id=1041037925]
+position = Vector2(208, 176)
+collision_layer = 32
+collision_mask = 0
+script = ExtResource("4_7winr")
+table_id = 4
+customer_offset = Vector2(32, -4)
+prompt_offset = Vector2(0, -22)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Table4" unique_id=344544382]
+shape = SubResource("RectangleShape2D_lkjxf")
+
+[node name="KitchenPassStation" type="Area2D" parent="." unique_id=95735147]
+position = Vector2(160, 100)
+collision_layer = 32
+collision_mask = 0
+script = ExtResource("5_7sfqp")
+prompt_text = "Kitchen Pass"
+prompt_offset = Vector2(0, -26)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="KitchenPassStation" unique_id=519650927]
+shape = SubResource("RectangleShape2D_pxtga")
+
+[node name="TrashBinStation" type="Area2D" parent="." unique_id=188160321]
+position = Vector2(240, 98)
+collision_layer = 32
+collision_mask = 0
+script = ExtResource("5_7sfqp")
+station_kind = 1
+prompt_text = "Discard Dish"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="TrashBinStation" unique_id=1881143406]
+shape = SubResource("RectangleShape2D_ugod3")
+
+[node name="WaiterHud" type="CanvasLayer" parent="." unique_id=285005514]
+layer = 2
+
+[node name="TopBar" type="ColorRect" parent="WaiterHud" unique_id=1126807133]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -54.0
+offset_top = 4.0
+offset_right = 54.0
+offset_bottom = 24.0
+color = Color(0.86, 0.82, 0.75, 0.92)
+
+[node name="TimerLabel" type="Label" parent="WaiterHud/TopBar" unique_id=2088019721]
+layout_mode = 0
+anchor_right = 1.0
+offset_left = 2.0
+offset_top = 1.0
+offset_right = -2.0
+offset_bottom = 11.0
+theme_override_colors/font_color = Color(0.12, 0.14, 0.16, 1)
+theme_override_font_sizes/font_size = 6
+text = "Shift Time: 01:30"
+horizontal_alignment = 1
+
+[node name="ScoreLabel" type="Label" parent="WaiterHud/TopBar" unique_id=2049798105]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 2.0
+offset_top = 10.0
+offset_right = -2.0
+offset_bottom = -1.0
+theme_override_colors/font_color = Color(0.2, 0.22, 0.26, 1)
+theme_override_font_sizes/font_size = 5
+text = "Served: 0 | Missed: 0"
+horizontal_alignment = 1
+
+[node name="StatusStrip" type="ColorRect" parent="WaiterHud" unique_id=1736282066]
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 4.0
+offset_top = -24.0
+offset_right = 164.0
+offset_bottom = -4.0
+color = Color(0.86, 0.82, 0.75, 0.92)
+
+[node name="QueueLabel" type="Label" parent="WaiterHud/StatusStrip" unique_id=945955107]
+layout_mode = 0
+anchor_right = 1.0
+offset_left = 4.0
+offset_top = 1.0
+offset_right = -4.0
+offset_bottom = 11.0
+theme_override_colors/font_color = Color(0.12, 0.14, 0.16, 1)
+theme_override_font_sizes/font_size = 5
+text = "Queued: 0 | Cooking: 0 | Ready: 0"
+
+[node name="CarryLabel" type="Label" parent="WaiterHud/StatusStrip" unique_id=1158247311]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 4.0
+offset_top = 10.0
+offset_right = -4.0
+offset_bottom = -1.0
+theme_override_colors/font_color = Color(0.14, 0.34, 0.24, 1)
+theme_override_font_sizes/font_size = 5
+text = "Carrying: None"
+
+[node name="FeedbackBar" type="ColorRect" parent="WaiterHud" unique_id=1820703057]
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -162.0
+offset_top = -24.0
+offset_right = -4.0
+offset_bottom = -4.0
+color = Color(0.86, 0.82, 0.75, 0.92)
+
+[node name="FeedbackLabel" type="Label" parent="WaiterHud/FeedbackBar" unique_id=1754448402]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 4.0
+offset_top = 1.0
+offset_right = -4.0
+offset_bottom = -1.0
+theme_override_colors/font_color = Color(0.12, 0.14, 0.16, 1)
+theme_override_font_sizes/font_size = 5
+text = "Take orders at tables!"
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="SummaryHud" type="CanvasLayer" parent="." unique_id=1844395787]
+process_mode = 3
+layer = 4
+
+[node name="SummaryRoot" type="Control" parent="SummaryHud" unique_id=1467255236]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Panel" type="NinePatchRect" parent="SummaryHud/SummaryRoot" unique_id=934045804]
+layout_mode = 0
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -78.0
+offset_top = -58.0
+offset_right = 78.0
+offset_bottom = 58.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+texture = ExtResource("6_y1s0f")
+patch_margin_left = 6
+patch_margin_top = 6
+patch_margin_right = 6
+patch_margin_bottom = 6
+
+[node name="VBox" type="VBoxContainer" parent="SummaryHud/SummaryRoot/Panel" unique_id=1498389379]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = 8.0
+offset_right = -8.0
+offset_bottom = -8.0
+theme_override_constants/separation = 2
+
+[node name="TitleLabel" type="Label" parent="SummaryHud/SummaryRoot/Panel/VBox" unique_id=1390270684]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.12, 0.14, 0.16, 1)
+theme_override_font_sizes/font_size = 6
+text = "Shift Complete — Restoran Kelabu"
+horizontal_alignment = 1
+
+[node name="ServedLabel" type="Label" parent="SummaryHud/SummaryRoot/Panel/VBox" unique_id=1965168520]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.12, 0.14, 0.16, 1)
+theme_override_font_sizes/font_size = 6
+text = "Dishes Served: 0"
+
+[node name="MissedLabel" type="Label" parent="SummaryHud/SummaryRoot/Panel/VBox" unique_id=1425857573]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.12, 0.14, 0.16, 1)
+theme_override_font_sizes/font_size = 6
+text = "Missed / Walkouts: 0"
+
+[node name="PerfLabel" type="Label" parent="SummaryHud/SummaryRoot/Panel/VBox" unique_id=1859201252]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.12, 0.14, 0.16, 1)
+theme_override_font_sizes/font_size = 6
+text = "Performance: 0%"
+
+[node name="OutcomeLabel" type="Label" parent="SummaryHud/SummaryRoot/Panel/VBox" unique_id=838067340]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.14, 0.42, 0.22, 1)
+theme_override_font_sizes/font_size = 6
+text = "Outcome: Full Pay"
+
+[node name="PayLabel" type="Label" parent="SummaryHud/SummaryRoot/Panel/VBox" unique_id=869893680]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.12, 0.14, 0.16, 1)
+theme_override_font_sizes/font_size = 6
+text = "Pay: 40 RCH"
+
+[node name="ContinueButton" type="Button" parent="SummaryHud/SummaryRoot/Panel/VBox" unique_id=300303787]
+custom_minimum_size = Vector2(0, 16)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 6
+text = "Continue (E / Enter)"
