@@ -22,11 +22,16 @@ const DEFAULT_MAX_STACK: int = 10
 @export var hunger_restore: float = 0.0
 @export var stamina_restore: float = 0.0
 @export_range(0, 999999, 1) var buy_price: int = 0
+@export var outfit_id: StringName = &""
 @export_multiline var description: String = ""
 
 
 func can_consume() -> bool:
 	return category == Category.FOOD and (hunger_restore > 0.0 or stamina_restore > 0.0)
+
+
+func can_equip() -> bool:
+	return category == Category.CLOTHING and not outfit_id.is_empty()
 
 
 func get_effective_max_stack() -> int:
