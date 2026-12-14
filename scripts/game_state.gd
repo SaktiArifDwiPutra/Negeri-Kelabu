@@ -18,6 +18,7 @@ signal job_hired(job_id: StringName)
 signal job_state_changed(job_id: StringName)
 signal shift_started(job_id: StringName)
 signal shift_completed(result: Dictionary)
+signal outfit_changed(outfit_id: StringName)
 
 enum ShiftOutcome {
 	FULL_PAY,
@@ -65,6 +66,7 @@ const INV_UI_PATH: String = "res://inventory/inv_ui.tscn"
 const WARUNG_SHOP_UI_PATH: String = "res://scenes/warung_shop_ui.tscn"
 const CLINIC_UI_PATH: String = "res://scenes/clinic_doctor_ui.tscn"
 const JOB_UI_PATH: String = "res://scenes/job_application_ui.tscn"
+const WARDROBE_UI_PATH: String = "res://scenes/wardrobe_ui.tscn"
 const INVENTORY_SIZE: int = 12
 const STARTING_MONEY: int = 150
 const CURRENCY_NAME: String = "Receh"
@@ -76,6 +78,8 @@ const ITEM_RESOURCE_PATHS: Array[String] = [
 	"res://inventory/items/kopi_hitam.tres",
 	"res://inventory/items/mie_instan.tres",
 	"res://inventory/items/nasi_bungkus.tres",
+	"res://inventory/items/waiter_uniform.tres",
+	"res://inventory/items/dark_jacket.tres",
 ]
 
 var max_health: float = DEFAULT_MAX_STAT
@@ -97,6 +101,8 @@ var _clinic_hud_layer: CanvasLayer = null
 var _clinic_ui: Control = null
 var _job_hud_layer: CanvasLayer = null
 var _job_ui: Control = null
+var _wardrobe_hud_layer: CanvasLayer = null
+var _wardrobe_ui: Control = null
 var _money: int = STARTING_MONEY
 var _debts: Array[Dictionary] = []
 var _employment_records: Dictionary = {}
@@ -161,6 +167,7 @@ func _ready() -> void:
 	_mount_shop_ui()
 	_mount_clinic_ui()
 	_mount_job_ui()
+	_mount_wardrobe_ui()
 
 
 func _process(delta: float) -> void:
@@ -976,8 +983,25 @@ func close_job_ui() -> void:
 		_job_ui.close()
 
 
+func open_wardrobe_ui() -> bool:
+	if _wardrobe_ui == null or not is_instance_valid(_wardrobe_ui):
+		return false
+	if _wardrobe_ui.has_method("open_wardrobe"):
+		return bool(_wardrobe_ui.open_wardrobe())
+	return false
+
+
+func is_wardrobe_open() -> bool:
+	return _wardrobe_ui != null and is_instance_valid(_wardrobe_ui) and bool(_wardrobe_ui.get("is_open"))
+
+
+func close_wardrobe_ui() -> void:
+	if _wardrobe_ui != null and is_instance_valid(_wardrobe_ui) and _wardrobe_ui.has_method("close"):
+		_wardrobe_ui.close()
+
+
 func is_modal_open() -> bool:
-	return is_inventory_open() or is_shop_open() or is_clinic_open() or is_job_open()
+	return is_inventory_open() or is_shop_open() or is_clinic_open() or is_job_open() or is_wardrobe_open()
 
 
 func close_all_modals() -> void:
@@ -985,6 +1009,77 @@ func close_all_modals() -> void:
 	close_shop()
 	close_clinic_ui()
 	close_job_ui()
+	close_wardrobe_ui()
+
+
+func get_equipped_outfit() -> StringName:
+	return equipped_outfit_id
+
+
+func has_outfit_item(outfit_id: StringName) -> bool:
+	if outfit_id.is_empty():
+		return false
+	for slot: Dictionary in _inventory_slots:
+		if slot.is_empty():
+			continue
+		var item: ItemData = slot.get("item", null) as ItemData
+		var qty: int = int(slot.get("quantity", 0))
+		if item != null and qty > 0 and item.can_equip() and item.outfit_id == outfit_id:
+			return true
+	return false
+
+
+func get_owned_outfits() -> Array[ItemData]:
+	var owned: Array[ItemData] = []
+	var seen: Dictionary = {}
+	for slot: Dictionary in _inventory_slots:
+		if slot.is_empty():
+			continue
+		var item: ItemData = slot.get("item", null) as ItemData
+		var qty: int = int(slot.get("quantity", 0))
+		if item != null and qty > 0 and item.can_equip() and not seen.has(item.outfit_id):
+			seen[item.outfit_id] = true
+			owned.append(item)
+	return owned
+
+
+func equip_outfit(outfit_id: StringName) -> Dictionary:
+	if outfit_id.is_empty():
+		unequip_outfit()
+		return {"ok": true, "reason": "ok", "action": "unequipped", "outfit_id": &""}
+	if not has_outfit_item(outfit_id):
+		return {"ok": false, "reason": "not_owned", "action": "none", "outfit_id": equipped_outfit_id}
+	var changed: bool = equipped_outfit_id != outfit_id
+	equipped_outfit_id = outfit_id
+	if changed:
+		outfit_changed.emit(equipped_outfit_id)
+	return {"ok": true, "reason": "ok", "action": "equipped", "outfit_id": equipped_outfit_id}
+
+
+func unequip_outfit() -> void:
+	var changed: bool = not equipped_outfit_id.is_empty()
+	equipped_outfit_id = &""
+	if changed:
+		outfit_changed.emit(&"")
+
+
+func equip_clothing_at_slot(slot_index: int) -> Dictionary:
+	if slot_index < 0 or slot_index >= _inventory_slots.size():
+		return {"ok": false, "reason": "invalid_slot"}
+	var slot_data: Dictionary = _inventory_slots[slot_index]
+	if slot_data.is_empty():
+		return {"ok": false, "reason": "empty_slot"}
+	var item: ItemData = slot_data.get("item", null) as ItemData
+	if item == null or not item.can_equip():
+		return {"ok": false, "reason": "not_clothing"}
+	if equipped_outfit_id == item.outfit_id:
+		unequip_outfit()
+		pickup_feedback.emit("Unequipped %s" % item.display_name, false)
+		return {"ok": true, "reason": "ok", "action": "unequipped", "outfit_id": &""}
+	var res: Dictionary = equip_outfit(item.outfit_id)
+	if bool(res.get("ok", false)):
+		pickup_feedback.emit("Equipped %s" % item.display_name, false)
+	return res
 
 
 func apply_for_job(job: JobData) -> Dictionary:
@@ -1288,3 +1383,23 @@ func _mount_job_ui() -> void:
 	_job_ui = ui
 	_job_hud_layer.add_child(_job_ui)
 	add_child(_job_hud_layer)
+
+
+func _mount_wardrobe_ui() -> void:
+	if _wardrobe_ui != null and is_instance_valid(_wardrobe_ui):
+		return
+	if not ResourceLoader.exists(WARDROBE_UI_PATH):
+		return
+	var packed: PackedScene = load(WARDROBE_UI_PATH) as PackedScene
+	if packed == null:
+		return
+	var ui: Control = packed.instantiate() as Control
+	if ui == null:
+		return
+	_wardrobe_hud_layer = CanvasLayer.new()
+	_wardrobe_hud_layer.name = "WardrobeHud"
+	_wardrobe_hud_layer.layer = 3
+	_wardrobe_hud_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	_wardrobe_ui = ui
+	_wardrobe_hud_layer.add_child(_wardrobe_ui)
+	add_child(_wardrobe_hud_layer)
