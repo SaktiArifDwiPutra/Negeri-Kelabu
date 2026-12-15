@@ -66,4 +66,20 @@ text = "Chatting......."
 wait_time = 0.4
 one_shot = true
 
+[node name="ChoiceContainer" type="VBoxContainer" parent="." unique_id=1199406150]
+visible = false
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -32.0
+offset_top = -122.0
+offset_right = 122.0
+offset_bottom = -62.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+alignment = 2
+
 [connection signal="timeout" from="Timer" to="." method="_on_timer_timeout"]

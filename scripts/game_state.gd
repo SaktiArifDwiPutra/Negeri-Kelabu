@@ -107,6 +107,7 @@ var _job_hud_layer: CanvasLayer = null
 var _job_ui: Control = null
 var _wardrobe_hud_layer: CanvasLayer = null
 var _wardrobe_ui: Control = null
+var _active_dialogue: Node = null
 var _money: int = STARTING_MONEY
 var _debts: Array[Dictionary] = []
 var _employment_records: Dictionary = {}
@@ -1021,11 +1022,41 @@ func close_wardrobe_ui() -> void:
 		_wardrobe_ui.close()
 
 
-func is_modal_open() -> bool:
+func register_active_dialogue(dialogue_node: Node) -> void:
+	if dialogue_node != null and is_instance_valid(dialogue_node):
+		_active_dialogue = dialogue_node
+
+
+func unregister_active_dialogue(dialogue_node: Node) -> void:
+	if _active_dialogue == dialogue_node or _active_dialogue == null or not is_instance_valid(_active_dialogue):
+		_active_dialogue = null
+
+
+func is_dialogue_open() -> bool:
+	if _active_dialogue == null or not is_instance_valid(_active_dialogue) or _active_dialogue.is_queued_for_deletion():
+		return false
+	if _active_dialogue.has_method("is_dialogue_open"):
+		return bool(_active_dialogue.is_dialogue_open())
+	return bool(_active_dialogue.get("d_active"))
+
+
+func close_active_dialogue() -> void:
+	if _active_dialogue != null and is_instance_valid(_active_dialogue) and not _active_dialogue.is_queued_for_deletion():
+		if _active_dialogue.has_method("force_close"):
+			_active_dialogue.force_close()
+	_active_dialogue = null
+
+
+func has_non_dialogue_modal_open() -> bool:
 	return is_inventory_open() or is_shop_open() or is_clinic_open() or is_job_open() or is_wardrobe_open()
 
 
+func is_modal_open() -> bool:
+	return has_non_dialogue_modal_open() or is_dialogue_open()
+
+
 func close_all_modals() -> void:
+	close_active_dialogue()
 	close_inventory()
 	close_shop()
 	close_clinic_ui()
