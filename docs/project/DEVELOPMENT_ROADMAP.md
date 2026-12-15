@@ -553,6 +553,12 @@ flowchart TD
 **Objective:** Refactor `GameState` inventory storage to support separate Backpack (`12` slots) and Hotbar (`6` slots) containers with shared atomic transfer/merge/swap APIs before adding Hotbar UI & gifting.
 **Current Condition:** Approved and completed (`2026-12-15`): independent `_hotbar_slots` (`6`), `ContainerType`, shared container helpers, atomic `transfer_slot()`, cross-container `has_item()`/`get_item_count()`/`remove_item()`, and `consume_food_in_container()` implemented in `scripts/game_state.gd` (`29/29` GOAL 20A tests and full GOAL 10–19 regressions passed).
 
+### GOAL 20B — Persistent Hotbar HUD, Quick Transfers & Quick-Use Controls
+**Status:** VERIFIED / COMPLETED
+**Feature Condition:** BUILD
+**Objective:** Expose the `6`-slot Hotbar via a persistent bottom gameplay HUD (`HotbarHud`), synced Backpack↔Hotbar transfer controls (`Shift+Click`, `To Hotbar`/`To Backpack`, Drag-and-Drop) inside `Inv_UI`, and `1–6` / scroll / `F` + Right-Click `FOOD`-only quick-use while preserving `E` for interactions.
+**Current Condition:** Approved and completed (`2026-12-15`): `HotbarHud` (`scenes/hotbar_hud.tscn`), `hotbar_1`..`hotbar_6` + `quick_use` (`F`) inputs, adaptive `296×175 px` `Inv_UI` Hotbar integration, and dynamic `PickupToast` placement passed `25/25` GOAL 20B tests, all GOAL 13–20A regressions, and clean live Godot 4.7 verification (`0` errors, `0` warnings).
+
 ### GOAL 20 — NPC Relationships & Daily Gifting
 **Status:** NOT STARTED
 **Feature Condition:** BUILD
