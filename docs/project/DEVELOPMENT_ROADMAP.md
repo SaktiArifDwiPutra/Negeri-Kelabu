@@ -547,6 +547,12 @@ flowchart TD
 
 ---
 
+### GOAL 20A — Separate Hotbar Storage Refactor
+**Status:** VERIFIED / COMPLETED
+**Feature Condition:** REFACTOR
+**Objective:** Refactor `GameState` inventory storage to support separate Backpack (`12` slots) and Hotbar (`6` slots) containers with shared atomic transfer/merge/swap APIs before adding Hotbar UI & gifting.
+**Current Condition:** Approved and completed (`2026-12-15`): independent `_hotbar_slots` (`6`), `ContainerType`, shared container helpers, atomic `transfer_slot()`, cross-container `has_item()`/`get_item_count()`/`remove_item()`, and `consume_food_in_container()` implemented in `scripts/game_state.gd` (`29/29` GOAL 20A tests and full GOAL 10–19 regressions passed).
+
 ### GOAL 20 — NPC Relationships & Daily Gifting
 **Status:** NOT STARTED
 **Feature Condition:** BUILD

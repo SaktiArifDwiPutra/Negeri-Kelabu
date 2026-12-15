@@ -9,6 +9,12 @@ Per [`../DEVELOPMENT_RULESET.md`](../DEVELOPMENT_RULESET.md) §8, historical ent
 
 ## [Unreleased]
 
+### Added / Changed (GOAL 20A — Separate Hotbar Storage Refactor — `VERIFIED / COMPLETED`)
+- **2026-12-15:** Verified separate `12`-slot Backpack and `6`-slot Hotbar storage architecture in `GameState` (`VERIFIED / COMPLETED`).
+- **Separate Hotbar Storage & Container APIs ([`scripts/game_state.gd`](../../scripts/game_state.gd)):** Introduced independent `HOTBAR_SIZE = 6` (`ContainerType.HOTBAR`) storage alongside `INVENTORY_SIZE = 12` (`ContainerType.BACKPACK`), unified shared container helpers (`_merge_and_fill_slots`, `_deduct_from_slots`, `_count_in_slots`), `hotbar_changed` / `container_changed` signals, `add_item_to_container()`, `remove_item_from_slot()`, `consume_food_in_container()`, and atomic `transfer_slot()` (moves, cap-10 merges, full-stack swaps, and safe full-container/partial-split rejections).
+- **Backward Compatibility & Ownership Aggregation:** Preserved Backpack-default pickups (`try_collect_world_item`) and shop purchases (`purchase_item`), Equipment ↔ Backpack separation (`equip_from_backpack`, `unequip_slot`, `has_outfit_item`, `get_owned_outfits`), and existing `consume_food_at_slot()` while updating `has_item()`, `get_item_count()`, and `remove_item()` to cover both Backpack and Hotbar.
+- **Verification & Documentation:** Verified `0` LSP/script errors, `29/29` GOAL 20A assertions (`test_goal20a.gd`), and GOAL 10–19 regression suites; documented in [`features/GOAL-020A-SEPARATE-HOTBAR-STORAGE.md`](features/GOAL-020A-SEPARATE-HOTBAR-STORAGE.md) (`VERIFIED / COMPLETED`, approved `2026-12-15`).
+
 ### Added / Changed (GOAL 19 — Semi-Interactive Dialogue System — `VERIFIED / COMPLETED`)
 - **2026-12-15:** Implemented Semi-Interactive Dialogue System supporting Automatic chains, Interactive choices, context-aware conversations for `Bu Sari` and `Raka`, and clean Indonesian `npc_chats.json` (`VERIFIED / COMPLETED`).
 - **Semi-Interactive Dialogue UI & Schema ([`dialogues/dialogueNPC.gd`](../../dialogues/dialogueNPC.gd), [`dialogues/dialogue.tscn`](../../dialogues/dialogue.tscn)):** Added `ChoiceContainer` (`VBoxContainer`), `start_conversation()` supporting Automatic `next` chaining and Interactive choice branches, `choice_selected` / `conversation_completed` signals, strict choice input/background-click safety, JSON & graph validation, and safe `_owns_tree_pause` ownership integrated with `GameState` modals and `SceneTransition`.
