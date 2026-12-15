@@ -8,6 +8,7 @@ signal stats_changed()
 signal health_depleted()
 signal inventory_changed()
 signal hotbar_changed()
+signal hotbar_selection_changed(selected_index: int)
 signal container_changed(container: ContainerType)
 signal item_added(item: ItemData, amount: int)
 signal item_removed(item: ItemData, amount: int)
@@ -70,6 +71,7 @@ const CLINIC_MANUAL_HEAL_RATE: float = 0.25
 const CLINIC_MANUAL_HEAL_MIN_FEE: int = 5
 
 const SURVIVAL_HUD_PATH: String = "res://scenes/survival_hud.tscn"
+const HOTBAR_HUD_PATH: String = "res://scenes/hotbar_hud.tscn"
 const INV_UI_PATH: String = "res://inventory/inv_ui.tscn"
 const WARUNG_SHOP_UI_PATH: String = "res://scenes/warung_shop_ui.tscn"
 const CLINIC_UI_PATH: String = "res://scenes/clinic_doctor_ui.tscn"
@@ -126,6 +128,8 @@ var _health_recovery_pending: bool = false
 var _suppress_depletion_signal: bool = false
 var _inventory_slots: Array[Dictionary] = []
 var _hotbar_slots: Array[Dictionary] = []
+var _selected_hotbar_index: int = 0
+var _hotbar_hud_layer: CanvasLayer = null
 var _equipment_slots: Dictionary = {
 	ItemData.EquipSlot.HEAD: null,
 	ItemData.EquipSlot.BODY: null,
@@ -183,6 +187,7 @@ func _ready() -> void:
 	_init_inventory_slots()
 	_load_item_catalog()
 	_mount_hud()
+	_mount_hotbar_hud()
 	_mount_inv_ui()
 	_mount_shop_ui()
 	_mount_clinic_ui()
@@ -483,6 +488,45 @@ func get_hotbar_slots() -> Array[Dictionary]:
 
 func get_hotbar_slot(index: int) -> Dictionary:
 	return get_container_slot(ContainerType.HOTBAR, index)
+
+
+func get_hotbar_hud() -> CanvasLayer:
+	return _hotbar_hud_layer
+
+
+func get_selected_hotbar_index() -> int:
+	return _selected_hotbar_index
+
+
+func set_selected_hotbar_index(index: int) -> void:
+	var clamped: int = clampi(index, 0, HOTBAR_SIZE - 1)
+	if clamped == _selected_hotbar_index:
+		return
+	_selected_hotbar_index = clamped
+	hotbar_selection_changed.emit(_selected_hotbar_index)
+
+
+func cycle_hotbar_selection(delta: int) -> int:
+	if HOTBAR_SIZE <= 0:
+		return 0
+	var next_idx: int = posmod(_selected_hotbar_index + delta, HOTBAR_SIZE)
+	set_selected_hotbar_index(next_idx)
+	return _selected_hotbar_index
+
+
+## Consumes a FOOD item in the specified (or currently selected) Hotbar slot.
+## Explicitly restricts quick-use to FOOD items; CLOTHING/MATERIAL/KEY remain non-usable from Hotbar.
+func use_hotbar_slot(index: int = -1) -> Dictionary:
+	var target_idx: int = _selected_hotbar_index if index < 0 else index
+	if target_idx < 0 or target_idx >= HOTBAR_SIZE:
+		return {"consumed": false, "reason": "invalid_slot"}
+	var slot_data: Dictionary = get_hotbar_slot(target_idx)
+	if slot_data.is_empty():
+		return {"consumed": false, "reason": "empty_slot"}
+	var item: ItemData = slot_data.get("item", null) as ItemData
+	if item == null or not item.can_consume():
+		return {"consumed": false, "reason": "not_consumable"}
+	return consume_food_in_container(ContainerType.HOTBAR, target_idx)
 
 
 func add_item_to_container(container: ContainerType, item_or_id: Variant, amount: int = 1) -> int:
@@ -1737,6 +1781,21 @@ func _load_item_catalog() -> void:
 		var item_res: ItemData = load(res_path) as ItemData
 		if item_res != null:
 			register_item(item_res)
+
+
+func _mount_hotbar_hud() -> void:
+	if _hotbar_hud_layer != null and is_instance_valid(_hotbar_hud_layer):
+		return
+	if not ResourceLoader.exists(HOTBAR_HUD_PATH):
+		return
+	var packed: PackedScene = load(HOTBAR_HUD_PATH) as PackedScene
+	if packed == null:
+		return
+	var layer_node: CanvasLayer = packed.instantiate() as CanvasLayer
+	if layer_node == null:
+		return
+	_hotbar_hud_layer = layer_node
+	add_child(_hotbar_hud_layer)
 
 
 func _mount_inv_ui() -> void:

@@ -1,0 +1,63 @@
+[gd_scene format=3 uid="uid://dymqro127rjq2"]
+
+[ext_resource type="Script" path="res://scripts/hotbar_hud.gd" id="1_2q4qy"]
+[ext_resource type="Texture2D" uid="uid://cn6irpstbfu71" path="res://arts/inventory_art/inventory-background (1).png" id="2_46yoc"]
+[ext_resource type="PackedScene" uid="uid://c8li6q15xj0go" path="res://inventory/inv_ui_slot.tscn" id="3_n2n4l"]
+
+[node name="HotbarHud" type="CanvasLayer" unique_id=884252567]
+layer = 2
+script = ExtResource("1_2q4qy")
+
+[node name="HotbarRoot" type="Control" parent="." unique_id=587118271]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Panel" type="NinePatchRect" parent="HotbarRoot" unique_id=2117720747]
+layout_mode = 0
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -76.0
+offset_top = -32.0
+offset_right = 76.0
+offset_bottom = -4.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 0
+texture = ExtResource("2_46yoc")
+patch_margin_left = 4
+patch_margin_top = 4
+patch_margin_right = 4
+patch_margin_bottom = 4
+
+[node name="SlotContainer" type="HBoxContainer" parent="HotbarRoot/Panel" unique_id=1734549682]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 5.0
+offset_top = 3.0
+offset_right = -5.0
+offset_bottom = -3.0
+mouse_filter = 2
+
+[node name="HotbarSlot1" parent="HotbarRoot/Panel/SlotContainer" unique_id=1281913881 instance=ExtResource("3_n2n4l")]
+layout_mode = 2
+
+[node name="HotbarSlot2" parent="HotbarRoot/Panel/SlotContainer" unique_id=362118165 instance=ExtResource("3_n2n4l")]
+layout_mode = 2
+
+[node name="HotbarSlot3" parent="HotbarRoot/Panel/SlotContainer" unique_id=826934672 instance=ExtResource("3_n2n4l")]
+layout_mode = 2
+
+[node name="HotbarSlot4" parent="HotbarRoot/Panel/SlotContainer" unique_id=1393198333 instance=ExtResource("3_n2n4l")]
+layout_mode = 2
+
+[node name="HotbarSlot5" parent="HotbarRoot/Panel/SlotContainer" unique_id=1586497824 instance=ExtResource("3_n2n4l")]
+layout_mode = 2
+
+[node name="HotbarSlot6" parent="HotbarRoot/Panel/SlotContainer" unique_id=410275780 instance=ExtResource("3_n2n4l")]
+layout_mode = 2

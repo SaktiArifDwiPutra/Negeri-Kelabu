@@ -1,5 +1,5 @@
 extends Control
-## Persistent Harvest Moon-inspired Backpack & Equipment overlay and pickup toast HUD (GOAL 10 & Revamp).
+## Persistent Harvest Moon-inspired Backpack, Hotbar & Equipment overlay and pickup toast HUD (GOAL 10 & GOAL 20B).
 
 const TOAST_NORMAL_COLOR: Color = Color(0.12, 0.14, 0.16, 1.0)
 const TOAST_WARNING_COLOR: Color = Color(0.78, 0.12, 0.12, 1.0)
@@ -17,6 +17,7 @@ var _owns_tree_pause: bool = false
 var _selected_source: StringName = &""
 var _selected_index: int = -1
 var _slots: Array[Node] = []
+var _hotbar_slots: Array[Node] = []
 var _hud_visibility_snapshot: Dictionary = {}
 var _preview_frames_cache: Dictionary = {}
 
@@ -35,6 +36,10 @@ var _preview_frames_cache: Dictionary = {}
 @onready var _item_name_label: Label = $BackpackRoot/Panel/DetailPanel/DetailVBox/DetailTopRow/ItemNameLabel
 @onready var _item_desc_label: Label = $BackpackRoot/Panel/DetailPanel/DetailVBox/ItemDescLabel
 @onready var _eat_button: Button = $BackpackRoot/Panel/DetailPanel/DetailVBox/DetailTopRow/EatButton
+@onready var _transfer_button: Button = get_node_or_null("BackpackRoot/Panel/DetailPanel/DetailVBox/DetailTopRow/TransferButton") as Button
+@onready var _hotbar_card: Control = get_node_or_null("BackpackRoot/Panel/HotbarCard") as Control
+@onready var _hotbar_header: Label = get_node_or_null("BackpackRoot/Panel/HotbarCard/HotbarHeader") as Label
+@onready var _hotbar_container: HBoxContainer = get_node_or_null("BackpackRoot/Panel/HotbarCard/HotbarContainer") as HBoxContainer
 @onready var _pickup_toast: NinePatchRect = $PickupToast
 @onready var _toast_label: Label = $PickupToast/ToastLabel
 @onready var _toast_timer: Timer = $ToastTimer
@@ -48,11 +53,24 @@ func _ready() -> void:
 		_slots = _grid.get_children()
 		for i: int in range(_slots.size()):
 			var slot: Node = _slots[i]
+			slot.set("container_type", GameState.ContainerType.BACKPACK)
 			slot.set("slot_index", i)
-			if slot.has_signal("slot_selected"):
-				slot.slot_selected.connect(_on_slot_selected)
-			if slot.has_signal("equipment_dropped"):
-				slot.equipment_dropped.connect(_on_equipment_dropped_on_slot)
+			_connect_slot_signals(slot)
+
+	if _hotbar_container != null:
+		_hotbar_container.add_theme_constant_override(&"separation", 2)
+		_hotbar_slots = _hotbar_container.get_children()
+		for i: int in range(_hotbar_slots.size()):
+			var hslot: Node = _hotbar_slots[i]
+			hslot.set("container_type", GameState.ContainerType.HOTBAR)
+			hslot.set("slot_index", i)
+			if hslot.has_method("set_key_hint"):
+				hslot.set_key_hint(str(i + 1))
+			_connect_slot_signals(hslot)
+
+	if _hotbar_header != null:
+		_hotbar_header.add_theme_font_size_override(&"font_size", 5)
+		_hotbar_header.add_theme_color_override(&"font_color", Color(0.16, 0.18, 0.21, 1.0))
 
 	if _body_equip_slot != null:
 		_body_equip_slot.set("equip_slot", ItemData.EquipSlot.BODY)
@@ -69,9 +87,16 @@ func _ready() -> void:
 		)
 		_backpack_card.gui_input.connect(_on_non_action_gui_input)
 
+	if _hotbar_card != null:
+		_hotbar_card.gui_input.connect(_on_non_action_gui_input)
+
 	if _eat_button != null:
 		_eat_button.pressed.connect(_on_eat_pressed)
 		_eat_button.visible = false
+	if _transfer_button != null:
+		_transfer_button.add_theme_font_size_override(&"font_size", 6)
+		_transfer_button.pressed.connect(_on_transfer_pressed)
+		_transfer_button.visible = false
 	if _close_button != null:
 		_close_button.pressed.connect(close)
 	if _toast_timer != null:
@@ -80,6 +105,7 @@ func _ready() -> void:
 		_pickup_toast.visible = false
 
 	GameState.inventory_changed.connect(_on_inventory_changed)
+	GameState.hotbar_changed.connect(_on_hotbar_changed)
 	GameState.pickup_feedback.connect(_on_pickup_feedback)
 	GameState.outfit_changed.connect(_on_outfit_changed)
 	GameState.equipment_changed.connect(_on_equipment_changed)
@@ -97,8 +123,10 @@ func _ready() -> void:
 		_detail_panel.gui_input.connect(_on_non_action_gui_input)
 
 	_refresh_slots()
+	_refresh_hotbar_slots()
 	_refresh_equipment_ui()
 	_clear_selection()
+	_update_toast_position()
 
 
 func _exit_tree() -> void:
@@ -153,7 +181,6 @@ func can_open() -> bool:
 		return false
 	if SceneTransition.is_transitioning():
 		return false
-	# Never stack over active NPC dialogue, WarungShopUI, ClinicDoctorUI, Waiter Minigame, or another pause owner.
 	if get_tree().paused or GameState.is_modal_open():
 		return false
 	if GameState.is_waiter_minigame_active():
@@ -171,7 +198,9 @@ func open() -> void:
 	_hide_conflicting_huds()
 	if _backdrop_root != null:
 		_backdrop_root.visible = true
+	_update_toast_position()
 	_refresh_slots()
+	_refresh_hotbar_slots()
 	_refresh_equipment_ui()
 	_select_first_occupied_or_clear()
 
@@ -180,6 +209,7 @@ func close() -> void:
 	if not is_open:
 		if _backdrop_root != null:
 			_backdrop_root.visible = false
+		_update_toast_position()
 		_restore_conflicting_huds()
 		return
 
@@ -190,6 +220,7 @@ func close() -> void:
 	if _owns_tree_pause:
 		_owns_tree_pause = false
 		get_tree().paused = false
+	_update_toast_position()
 	_restore_conflicting_huds()
 
 
@@ -200,42 +231,41 @@ func select_slot(index: int, grab_slot_focus: bool = true) -> void:
 
 	_selected_source = &"backpack"
 	_selected_index = index
-	for i: int in range(_slots.size()):
-		if _slots[i].has_method("set_selected"):
-			_slots[i].set_selected(i == index)
-	if _body_equip_slot != null and _body_equip_slot.has_method("set_selected"):
-		_body_equip_slot.set_selected(false)
+	_apply_slot_selection_highlights()
 
 	if grab_slot_focus and is_open:
 		_focus_selected_control()
-	_update_action_button()
+	_update_action_buttons()
 
 	var slot_data: Dictionary = GameState.get_inventory_slot(index)
-	var item: ItemData = slot_data.get("item", null) as ItemData
-	var qty: int = int(slot_data.get("quantity", 0))
-	if item == null or qty <= 0:
-		_set_detail_display(null, "Empty Slot", DEFAULT_HINT_DESC)
+	_apply_slot_detail_display(slot_data, "Empty Slot")
+
+
+func select_hotbar_slot(index: int, grab_slot_focus: bool = true) -> void:
+	if index < 0 or index >= _hotbar_slots.size():
+		_clear_selection()
 		return
 
-	var title: String = "%s (%s)" % [item.display_name, item.get_category_name()]
-	if qty > 1:
-		title = "%s x%d (%s)" % [item.display_name, qty, item.get_category_name()]
-	var desc: String = item.description if not item.description.is_empty() else "No description."
-	_set_detail_display(item.icon, title, desc)
+	_selected_source = &"hotbar"
+	_selected_index = index
+	_apply_slot_selection_highlights()
+
+	if grab_slot_focus and is_open:
+		_focus_selected_control()
+	_update_action_buttons()
+
+	var slot_data: Dictionary = GameState.get_hotbar_slot(index)
+	_apply_slot_detail_display(slot_data, "Empty Hotbar Slot %d" % (index + 1))
 
 
 func select_equipment_slot(equip_slot: ItemData.EquipSlot = ItemData.EquipSlot.BODY, grab_slot_focus: bool = true) -> void:
 	_selected_source = &"equipment"
 	_selected_index = -1
-	for slot: Node in _slots:
-		if slot.has_method("set_selected"):
-			slot.set_selected(false)
-	if _body_equip_slot != null and _body_equip_slot.has_method("set_selected"):
-		_body_equip_slot.set_selected(true)
+	_apply_slot_selection_highlights()
 
 	if grab_slot_focus and is_open:
 		_focus_selected_control()
-	_update_action_button()
+	_update_action_buttons()
 
 	var eq_item: ItemData = GameState.get_equipped_item(equip_slot)
 	if eq_item == null:
@@ -246,10 +276,54 @@ func select_equipment_slot(equip_slot: ItemData.EquipSlot = ItemData.EquipSlot.B
 	_set_detail_display(eq_item.icon, "%s (Equipped)" % eq_item.display_name, desc)
 
 
+func _connect_slot_signals(slot: Node) -> void:
+	if slot.has_signal("slot_clicked"):
+		slot.slot_clicked.connect(_on_slot_clicked)
+	if slot.has_signal("slot_dropped"):
+		slot.slot_dropped.connect(_on_slot_dropped)
+	if slot.has_signal("equipment_dropped"):
+		slot.equipment_dropped.connect(_on_equipment_dropped_on_slot)
+
+
+func _apply_slot_selection_highlights() -> void:
+	for i: int in range(_slots.size()):
+		if _slots[i].has_method("set_selected"):
+			_slots[i].set_selected(_selected_source == &"backpack" and i == _selected_index)
+	for i: int in range(_hotbar_slots.size()):
+		if _hotbar_slots[i].has_method("set_selected"):
+			_hotbar_slots[i].set_selected(_selected_source == &"hotbar" and i == _selected_index)
+	if _body_equip_slot != null and _body_equip_slot.has_method("set_selected"):
+		_body_equip_slot.set_selected(_selected_source == &"equipment")
+
+
+func _apply_slot_detail_display(slot_data: Dictionary, empty_title: String) -> void:
+	var item: ItemData = slot_data.get("item", null) as ItemData
+	var qty: int = int(slot_data.get("quantity", 0))
+	if item == null or qty <= 0:
+		_set_detail_display(null, empty_title, DEFAULT_HINT_DESC)
+		return
+
+	var title: String = "%s (%s)" % [item.display_name, item.get_category_name()]
+	if qty > 1:
+		title = "%s x%d (%s)" % [item.display_name, qty, item.get_category_name()]
+	var desc: String = item.description if not item.description.is_empty() else "No description."
+	_set_detail_display(item.icon, title, desc)
+
+
+func _get_selected_container_slot_data() -> Dictionary:
+	if _selected_index < 0:
+		return {}
+	if _selected_source == &"backpack":
+		return GameState.get_inventory_slot(_selected_index)
+	if _selected_source == &"hotbar":
+		return GameState.get_hotbar_slot(_selected_index)
+	return {}
+
+
 func _selected_slot_is_consumable() -> bool:
-	if _selected_source != &"backpack" or _selected_index < 0:
+	if _selected_source != &"backpack" and _selected_source != &"hotbar":
 		return false
-	var item: ItemData = GameState.get_inventory_slot(_selected_index).get("item", null) as ItemData
+	var item: ItemData = _get_selected_container_slot_data().get("item", null) as ItemData
 	return item != null and item.can_consume()
 
 
@@ -258,6 +332,14 @@ func _selected_slot_is_equippable() -> bool:
 		return false
 	var item: ItemData = GameState.get_inventory_slot(_selected_index).get("item", null) as ItemData
 	return item != null and item.can_equip() and GameState.is_equip_slot_functional(item.equip_slot)
+
+
+func _selected_slot_is_transferable() -> bool:
+	if _selected_source != &"backpack" and _selected_source != &"hotbar":
+		return false
+	var data: Dictionary = _get_selected_container_slot_data()
+	var item: ItemData = data.get("item", null) as ItemData
+	return item != null and int(data.get("quantity", 0)) > 0
 
 
 func _selected_equipment_is_occupied() -> bool:
@@ -274,6 +356,9 @@ func _on_eat_pressed() -> void:
 			var res: Dictionary = GameState.equip_clothing_at_slot(_selected_index)
 			if bool(res.get("ok", false)):
 				select_equipment_slot(ItemData.EquipSlot.BODY, true)
+	elif _selected_source == &"hotbar" and _selected_index >= 0:
+		if _selected_slot_is_consumable():
+			GameState.consume_food_in_container(GameState.ContainerType.HOTBAR, _selected_index)
 	elif _selected_source == &"equipment":
 		var res: Dictionary = GameState.unequip_slot(ItemData.EquipSlot.BODY)
 		if bool(res.get("ok", false)):
@@ -287,6 +372,52 @@ func _on_eat_pressed() -> void:
 			select_equipment_slot(ItemData.EquipSlot.BODY, true)
 
 
+func _on_transfer_pressed() -> void:
+	if not is_open or _selected_index < 0:
+		return
+	if _selected_source == &"backpack":
+		_quick_transfer(GameState.ContainerType.BACKPACK, _selected_index)
+	elif _selected_source == &"hotbar":
+		_quick_transfer(GameState.ContainerType.HOTBAR, _selected_index)
+
+
+func _quick_transfer(from_container: GameState.ContainerType, from_index: int) -> Dictionary:
+	var to_container: GameState.ContainerType = (
+		GameState.ContainerType.HOTBAR if from_container == GameState.ContainerType.BACKPACK else GameState.ContainerType.BACKPACK
+	)
+	var src_data: Dictionary = GameState.get_container_slot(from_container, from_index)
+	var moved_item: ItemData = src_data.get("item", null) as ItemData
+	if moved_item == null or int(src_data.get("quantity", 0)) <= 0:
+		return {"ok": false, "reason": "empty_source_slot"}
+
+	var res: Dictionary = GameState.transfer_slot(from_container, from_index, to_container, -1)
+	if not bool(res.get("ok", false)):
+		var reason: String = String(res.get("reason", ""))
+		if reason == "hotbar_full":
+			GameState.pickup_feedback.emit("Hotbar Full!", true)
+		elif reason == "backpack_full":
+			GameState.pickup_feedback.emit("Backpack Full!", true)
+		return res
+
+	# Preserve selection on source slot if a remainder stayed, otherwise follow item cleanly into destination.
+	var src_after: Dictionary = GameState.get_container_slot(from_container, from_index)
+	if not src_after.is_empty():
+		if from_container == GameState.ContainerType.BACKPACK:
+			select_slot(from_index, true)
+		else:
+			select_hotbar_slot(from_index, true)
+	else:
+		var dst_idx: int = _find_slot_with_item(to_container, moved_item)
+		if dst_idx >= 0:
+			if to_container == GameState.ContainerType.HOTBAR:
+				select_hotbar_slot(dst_idx, true)
+			else:
+				select_slot(dst_idx, true)
+		else:
+			_clear_selection()
+	return res
+
+
 func _on_outfit_changed(_outfit_id: StringName) -> void:
 	_update_character_preview()
 	if is_open:
@@ -294,7 +425,7 @@ func _on_outfit_changed(_outfit_id: StringName) -> void:
 		if _selected_source == &"equipment":
 			select_equipment_slot(ItemData.EquipSlot.BODY, false)
 		else:
-			_update_action_button()
+			_update_action_buttons()
 
 
 func _on_equipment_changed(_equip_slot: ItemData.EquipSlot, _item: ItemData) -> void:
@@ -317,10 +448,49 @@ func _on_inventory_changed() -> void:
 		select_equipment_slot(ItemData.EquipSlot.BODY, false)
 
 
-func _on_slot_selected(slot_index: int) -> void:
+func _on_hotbar_changed() -> void:
+	_refresh_hotbar_slots()
 	if not is_open:
 		return
-	select_slot(slot_index, true)
+	if _selected_source == &"hotbar" and _selected_index >= 0:
+		var slot_data: Dictionary = GameState.get_hotbar_slot(_selected_index)
+		if slot_data.is_empty():
+			_clear_selection()
+		else:
+			select_hotbar_slot(_selected_index, false)
+
+
+func _on_slot_clicked(container_type: GameState.ContainerType, slot_index: int, button_index: int, shift_pressed: bool) -> void:
+	if not is_open:
+		return
+	if button_index != MOUSE_BUTTON_LEFT:
+		return
+	if shift_pressed:
+		_quick_transfer(container_type, slot_index)
+		return
+	if container_type == GameState.ContainerType.HOTBAR:
+		select_hotbar_slot(slot_index, true)
+	else:
+		select_slot(slot_index, true)
+
+
+func _on_slot_dropped(target_container: GameState.ContainerType, target_index: int, payload: Dictionary) -> void:
+	if not is_open:
+		return
+	var src_type: StringName = StringName(payload.get("source_type", &""))
+	if src_type != &"backpack" and src_type != &"hotbar":
+		return
+	var src_container: GameState.ContainerType = int(payload.get("container_type", GameState.ContainerType.BACKPACK)) as GameState.ContainerType
+	var src_index: int = int(payload.get("slot_index", -1))
+	if src_index < 0:
+		return
+
+	var res: Dictionary = GameState.transfer_slot(src_container, src_index, target_container, target_index)
+	if bool(res.get("ok", false)):
+		if target_container == GameState.ContainerType.HOTBAR:
+			select_hotbar_slot(target_index, true)
+		else:
+			select_slot(target_index, true)
 
 
 func _on_equip_slot_selected(equip_slot: ItemData.EquipSlot) -> void:
@@ -374,16 +544,28 @@ func _can_drop_on_backpack_card(_at_position: Vector2, data: Variant) -> bool:
 	if not (data is Dictionary):
 		return false
 	var payload: Dictionary = data as Dictionary
-	if StringName(payload.get("source_type", &"")) != &"equipment":
-		return false
+	var src_type: StringName = StringName(payload.get("source_type", &""))
 	var item: ItemData = payload.get("item", null) as ItemData
-	return item != null and item.can_equip()
+	if item == null:
+		return false
+	if src_type == &"equipment":
+		return item.can_equip()
+	if src_type == &"hotbar":
+		return int(payload.get("slot_index", -1)) >= 0
+	return false
 
 
 func _drop_on_backpack_card(_at_position: Vector2, data: Variant) -> void:
 	if not is_open or not _can_drop_on_backpack_card(Vector2.ZERO, data):
 		return
 	var payload: Dictionary = data as Dictionary
+	var src_type: StringName = StringName(payload.get("source_type", &""))
+	if src_type == &"hotbar":
+		var hb_idx: int = int(payload.get("slot_index", -1))
+		if hb_idx >= 0:
+			_quick_transfer(GameState.ContainerType.HOTBAR, hb_idx)
+		return
+
 	var source_slot: ItemData.EquipSlot = int(payload.get("equip_slot", ItemData.EquipSlot.NONE)) as ItemData.EquipSlot
 	var res: Dictionary = GameState.unequip_slot(source_slot, -1)
 	if bool(res.get("ok", false)):
@@ -397,62 +579,79 @@ func _drop_on_backpack_card(_at_position: Vector2, data: Variant) -> void:
 
 
 func _navigate_grid(dx: int, dy: int) -> void:
-	var count: int = _slots.size()
-	if count <= 0:
+	var bp_count: int = _slots.size()
+	var hb_count: int = _hotbar_slots.size()
+	if bp_count <= 0:
 		return
 	var cols: int = maxi(1, _grid.columns if _grid != null else 4)
-	var rows: int = ceili(float(count) / float(cols))
-	if _selected_source != &"backpack" or _selected_index < 0 or _selected_index >= count:
+	var rows: int = ceili(float(bp_count) / float(cols))
+
+	if _selected_source == &"hotbar" and _selected_index >= 0 and _selected_index < hb_count:
+		if dy < 0:
+			var target_col: int = mini(_selected_index, cols - 1)
+			var target_bp: int = (rows - 1) * cols + target_col
+			select_slot(mini(target_bp, bp_count - 1), true)
+			return
+		if dy > 0:
+			var target_col_top: int = mini(_selected_index, cols - 1)
+			select_slot(target_col_top, true)
+			return
+		var next_hb: int = posmod(_selected_index + dx, hb_count)
+		select_hotbar_slot(next_hb, true)
+		return
+
+	if _selected_source != &"backpack" or _selected_index < 0 or _selected_index >= bp_count:
 		select_slot(0, true)
 		return
+
 	var col: int = _selected_index % cols
 	var row: int = floori(float(_selected_index) / float(cols))
+	if dy != 0 and hb_count > 0:
+		if row == rows - 1 and dy > 0:
+			select_hotbar_slot(mini(col, hb_count - 1), true)
+			return
+		if row == 0 and dy < 0:
+			select_hotbar_slot(mini(col, hb_count - 1), true)
+			return
+
 	var next_col: int = posmod(col + dx, cols)
 	var next_row: int = posmod(row + dy, rows)
-	var next_index: int = next_row * cols + next_col
-	if next_index >= count:
-		next_index = count - 1
+	var next_index: int = mini(next_row * cols + next_col, bp_count - 1)
 	select_slot(next_index, true)
 
 
 func _cycle_focus(step: int) -> void:
-	var slot_idx: int = _selected_index if (_selected_source == &"backpack" and _selected_index >= 0 and _selected_index < _slots.size()) else 0
-	var slot_ctrl: Control = _slots[slot_idx] as Control if slot_idx < _slots.size() else null
-	var action_visible: bool = _eat_button != null and _eat_button.visible and _eat_button.focus_mode != Control.FOCUS_NONE
-	var current_focus: Control = get_viewport().gui_get_focus_owner()
+	var order: Array[Control] = []
+	var selected_slot_ctrl: Control = null
+	if _selected_source == &"hotbar" and _selected_index >= 0 and _selected_index < _hotbar_slots.size():
+		selected_slot_ctrl = _hotbar_slots[_selected_index] as Control
+	elif _selected_index >= 0 and _selected_index < _slots.size():
+		selected_slot_ctrl = _slots[_selected_index] as Control
+	elif not _slots.is_empty():
+		selected_slot_ctrl = _slots[0] as Control
 
-	var next_ctrl: Control = null
-	if step >= 0:
-		if current_focus == slot_ctrl or current_focus in _slots:
-			next_ctrl = _eat_button if action_visible else _body_equip_slot
-		elif current_focus == _eat_button:
-			if _selected_source == &"equipment":
-				next_ctrl = _close_button
-			else:
-				next_ctrl = _body_equip_slot
-		elif current_focus == _body_equip_slot:
-			next_ctrl = _eat_button if action_visible else _close_button
-		elif current_focus == _close_button:
-			next_ctrl = slot_ctrl
-		else:
-			next_ctrl = slot_ctrl
-	else:
-		if current_focus == slot_ctrl or current_focus in _slots:
-			next_ctrl = _close_button
-		elif current_focus == _close_button:
-			next_ctrl = _eat_button if (_selected_source == &"equipment" and action_visible) else _body_equip_slot
-		elif current_focus == _body_equip_slot:
-			next_ctrl = _eat_button if (_selected_source == &"backpack" and action_visible) else slot_ctrl
-		elif current_focus == _eat_button:
-			next_ctrl = _body_equip_slot if _selected_source == &"equipment" else slot_ctrl
-		else:
-			next_ctrl = slot_ctrl
+	if selected_slot_ctrl != null:
+		order.append(selected_slot_ctrl)
+	if _eat_button != null and _eat_button.visible:
+		order.append(_eat_button)
+	if _transfer_button != null and _transfer_button.visible:
+		order.append(_transfer_button)
+	if _body_equip_slot != null:
+		order.append(_body_equip_slot as Control)
+	if _close_button != null:
+		order.append(_close_button)
 
-	if next_ctrl == null or next_ctrl.focus_mode == Control.FOCUS_NONE:
+	if order.is_empty():
 		return
+	var current_focus: Control = get_viewport().gui_get_focus_owner()
+	var idx: int = order.find(current_focus)
+	var next_idx: int = 0 if idx < 0 else posmod(idx + (1 if step >= 0 else -1), order.size())
+	var next_ctrl: Control = order[next_idx]
 	next_ctrl.grab_focus()
 	if next_ctrl == _body_equip_slot:
 		select_equipment_slot(ItemData.EquipSlot.BODY, false)
+	elif next_ctrl in _hotbar_slots:
+		select_hotbar_slot(_hotbar_slots.find(next_ctrl), false)
 	elif next_ctrl in _slots:
 		select_slot(_slots.find(next_ctrl), false)
 
@@ -461,6 +660,11 @@ func _focus_selected_control() -> void:
 	if _selected_source == &"equipment" and _body_equip_slot != null:
 		if _body_equip_slot.is_inside_tree() and _body_equip_slot.focus_mode != Control.FOCUS_NONE:
 			_body_equip_slot.grab_focus()
+		return
+	if _selected_source == &"hotbar" and _selected_index >= 0 and _selected_index < _hotbar_slots.size():
+		var hctrl: Control = _hotbar_slots[_selected_index] as Control
+		if hctrl != null and hctrl.is_inside_tree() and hctrl.focus_mode != Control.FOCUS_NONE:
+			hctrl.grab_focus()
 		return
 	if _selected_source == &"backpack" and _selected_index >= 0 and _selected_index < _slots.size():
 		var slot_ctrl: Control = _slots[_selected_index] as Control
@@ -476,6 +680,8 @@ func _on_non_action_gui_input(event: InputEvent) -> void:
 		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
 			if _eat_button != null and _eat_button.has_focus():
 				_eat_button.release_focus()
+			if _transfer_button != null and _transfer_button.has_focus():
+				_transfer_button.release_focus()
 			if _close_button != null and _close_button.has_focus():
 				_close_button.release_focus()
 			_focus_selected_control()
@@ -484,6 +690,7 @@ func _on_non_action_gui_input(event: InputEvent) -> void:
 func _on_pickup_feedback(message: String, is_warning: bool) -> void:
 	if _pickup_toast == null or _toast_label == null:
 		return
+	_update_toast_position()
 	_toast_label.text = message
 	_toast_label.add_theme_color_override("font_color", TOAST_WARNING_COLOR if is_warning else TOAST_NORMAL_COLOR)
 	_pickup_toast.visible = true
@@ -494,6 +701,31 @@ func _on_pickup_feedback(message: String, is_warning: bool) -> void:
 func _on_toast_timer_timeout() -> void:
 	if _pickup_toast != null:
 		_pickup_toast.visible = false
+
+
+func _update_toast_position() -> void:
+	if _pickup_toast == null:
+		return
+	if is_open:
+		# Place cleanly along top header space between TitleLabel and CloseButton without covering slots.
+		_pickup_toast.anchor_left = 0.5
+		_pickup_toast.anchor_right = 0.5
+		_pickup_toast.anchor_top = 0.0
+		_pickup_toast.anchor_bottom = 0.0
+		_pickup_toast.offset_left = -45.0
+		_pickup_toast.offset_right = 95.0
+		_pickup_toast.offset_top = 6.0
+		_pickup_toast.offset_bottom = 21.0
+	else:
+		# Sit cleanly above the 28px bottom HotbarHud during gameplay.
+		_pickup_toast.anchor_left = 0.5
+		_pickup_toast.anchor_right = 0.5
+		_pickup_toast.anchor_top = 1.0
+		_pickup_toast.anchor_bottom = 1.0
+		_pickup_toast.offset_left = -72.0
+		_pickup_toast.offset_right = 72.0
+		_pickup_toast.offset_top = -54.0
+		_pickup_toast.offset_bottom = -37.0
 
 
 func _refresh_slots() -> void:
@@ -507,6 +739,13 @@ func _refresh_slots() -> void:
 	for i: int in range(mini(slots_data.size(), _slots.size())):
 		if _slots[i].has_method("update_slot"):
 			_slots[i].update_slot(slots_data[i])
+
+
+func _refresh_hotbar_slots() -> void:
+	var hb_data: Array[Dictionary] = GameState.get_hotbar_slots()
+	for i: int in range(mini(hb_data.size(), _hotbar_slots.size())):
+		if _hotbar_slots[i].has_method("update_slot"):
+			_hotbar_slots[i].update_slot(hb_data[i])
 
 
 func _refresh_equipment_ui() -> void:
@@ -564,6 +803,11 @@ func _select_first_occupied_or_clear() -> void:
 		if not slots_data[i].is_empty():
 			select_slot(i, true)
 			return
+	var hb_data: Array[Dictionary] = GameState.get_hotbar_slots()
+	for i: int in range(hb_data.size()):
+		if not hb_data[i].is_empty():
+			select_hotbar_slot(i, true)
+			return
 	if GameState.get_equipped_item(ItemData.EquipSlot.BODY) != null:
 		select_equipment_slot(ItemData.EquipSlot.BODY, true)
 		return
@@ -573,36 +817,42 @@ func _select_first_occupied_or_clear() -> void:
 func _clear_selection() -> void:
 	_selected_source = &""
 	_selected_index = -1
-	for slot: Node in _slots:
-		if slot.has_method("set_selected"):
-			slot.set_selected(false)
-	if _body_equip_slot != null and _body_equip_slot.has_method("set_selected"):
-		_body_equip_slot.set_selected(false)
+	_apply_slot_selection_highlights()
 	_set_detail_display(null, DEFAULT_HINT_TITLE, DEFAULT_HINT_DESC)
-	_update_action_button()
+	_update_action_buttons()
 
 
-func _update_action_button() -> void:
-	if _eat_button == null:
-		return
-	if not is_open:
-		if _eat_button.has_focus():
-			_eat_button.release_focus()
-		_eat_button.visible = false
-		return
-	if _selected_slot_is_consumable():
-		_eat_button.visible = true
-		_eat_button.text = "Eat"
-	elif _selected_slot_is_equippable():
-		_eat_button.visible = true
-		_eat_button.text = "Equip"
-	elif _selected_equipment_is_occupied():
-		_eat_button.visible = true
-		_eat_button.text = "Unequip"
-	else:
-		if _eat_button.has_focus():
-			_eat_button.release_focus()
-		_eat_button.visible = false
+func _update_action_buttons() -> void:
+	if _eat_button != null:
+		if not is_open:
+			if _eat_button.has_focus():
+				_eat_button.release_focus()
+			_eat_button.visible = false
+		elif _selected_slot_is_consumable():
+			_eat_button.visible = true
+			_eat_button.text = "Eat"
+		elif _selected_slot_is_equippable():
+			_eat_button.visible = true
+			_eat_button.text = "Equip"
+		elif _selected_equipment_is_occupied():
+			_eat_button.visible = true
+			_eat_button.text = "Unequip"
+		else:
+			if _eat_button.has_focus():
+				_eat_button.release_focus()
+			_eat_button.visible = false
+
+	if _transfer_button != null:
+		if not is_open or not _selected_slot_is_transferable():
+			if _transfer_button.has_focus():
+				_transfer_button.release_focus()
+			_transfer_button.visible = false
+		elif _selected_source == &"backpack":
+			_transfer_button.visible = true
+			_transfer_button.text = "To Hotbar"
+		else:
+			_transfer_button.visible = true
+			_transfer_button.text = "To Backpack"
 
 
 func _set_detail_display(icon_tex: Texture2D, title_text: String, desc_text: String) -> void:
@@ -615,14 +865,18 @@ func _set_detail_display(icon_tex: Texture2D, title_text: String, desc_text: Str
 		_item_desc_label.text = desc_text
 
 
-func _find_backpack_slot_with_item(item: ItemData) -> int:
+func _find_slot_with_item(container: GameState.ContainerType, item: ItemData) -> int:
 	if item == null:
 		return -1
-	var slots_data: Array[Dictionary] = GameState.get_inventory_slots()
+	var slots_data: Array[Dictionary] = GameState.get_container_slots(container)
 	for i: int in range(slots_data.size()):
 		if slots_data[i].get("item", null) == item:
 			return i
 	return -1
+
+
+func _find_backpack_slot_with_item(item: ItemData) -> int:
+	return _find_slot_with_item(GameState.ContainerType.BACKPACK, item)
 
 
 func _hide_conflicting_huds() -> void:
@@ -635,6 +889,9 @@ func _hide_conflicting_huds() -> void:
 	var survival_hud: CanvasLayer = GameState.get_survival_hud()
 	if survival_hud != null and is_instance_valid(survival_hud):
 		candidates.append(survival_hud)
+	var hotbar_hud: CanvasLayer = GameState.get_hotbar_hud()
+	if hotbar_hud != null and is_instance_valid(hotbar_hud):
+		candidates.append(hotbar_hud)
 	for node: Node in get_tree().get_nodes_in_group("gameplay_hud"):
 		if node is CanvasLayer and not candidates.has(node):
 			candidates.append(node as CanvasLayer)

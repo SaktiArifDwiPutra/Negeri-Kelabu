@@ -36,9 +36,9 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -148.0
-offset_top = -88.0
+offset_top = -87.0
 offset_right = 148.0
-offset_bottom = 68.0
+offset_bottom = 88.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 0
@@ -61,9 +61,9 @@ text = "Backpack & Equipment"
 [node name="DetailPanel" type="ColorRect" parent="BackpackRoot/Panel" unique_id=537839328]
 layout_mode = 0
 offset_left = 108.0
-offset_top = 104.0
+offset_top = 102.0
 offset_right = 288.0
-offset_bottom = 148.0
+offset_bottom = 140.0
 color = Color(0.84, 0.8, 0.74, 0.92)
 
 [node name="DetailVBox" type="VBoxContainer" parent="BackpackRoot/Panel/DetailPanel" unique_id=1100395063]
@@ -102,11 +102,18 @@ text_overrun_behavior = 3
 
 [node name="EatButton" type="Button" parent="BackpackRoot/Panel/DetailPanel/DetailVBox/DetailTopRow" unique_id=787793763]
 visible = false
-custom_minimum_size = Vector2(42, 14)
+custom_minimum_size = Vector2(34, 14)
 layout_mode = 2
 size_flags_vertical = 4
 theme_override_font_sizes/font_size = 6
 text = "Eat"
+
+[node name="TransferButton" type="Button" parent="BackpackRoot/Panel/DetailPanel/DetailVBox/DetailTopRow" unique_id=1365325893]
+visible = false
+custom_minimum_size = Vector2(46, 14)
+layout_mode = 2
+size_flags_vertical = 4
+text = "To Hotbar"
 
 [node name="ItemDescLabel" type="Label" parent="BackpackRoot/Panel/DetailPanel/DetailVBox" unique_id=950348857]
 layout_mode = 2
@@ -128,30 +135,30 @@ text = "X"
 [node name="CharacterPane" type="ColorRect" parent="BackpackRoot/Panel" unique_id=1516731061]
 layout_mode = 0
 offset_left = 8.0
-offset_top = 18.0
+offset_top = 17.0
 offset_right = 104.0
-offset_bottom = 148.0
+offset_bottom = 140.0
 color = Color(0.8392157, 0.8, 0.7411765, 0.92156863)
 
 [node name="PreviewFrame" type="ColorRect" parent="BackpackRoot/Panel/CharacterPane" unique_id=637716524]
 clip_contents = true
 layout_mode = 0
 offset_left = 4.0
-offset_top = 4.0
+offset_top = 3.0
 offset_right = 92.0
-offset_bottom = 66.0
+offset_bottom = 61.0
 mouse_filter = 2
 color = Color(0.7411765, 0.69803923, 0.6313726, 0.91764706)
 
 [node name="PreviewSprite" type="AnimatedSprite2D" parent="BackpackRoot/Panel/CharacterPane/PreviewFrame" unique_id=513076096]
-position = Vector2(44, 31)
+position = Vector2(44, 30)
 
 [node name="EquipLabel" type="Label" parent="BackpackRoot/Panel/CharacterPane" unique_id=1515597687]
 layout_mode = 0
 offset_left = 4.0
-offset_top = 68.0
+offset_top = 63.0
 offset_right = 92.0
-offset_bottom = 78.0
+offset_bottom = 73.0
 theme_override_colors/font_color = Color(0.16078432, 0.18039216, 0.21176471, 1)
 theme_override_font_sizes/font_size = 6
 text = "Pakaian"
@@ -160,16 +167,16 @@ horizontal_alignment = 1
 [node name="BodyEquipSlot" parent="BackpackRoot/Panel/CharacterPane" unique_id=595326758 instance=ExtResource("3_ars6i")]
 layout_mode = 0
 offset_left = 36.0
-offset_top = 80.0
+offset_top = 75.0
 offset_right = 60.0
-offset_bottom = 104.0
+offset_bottom = 99.0
 
 [node name="EquippedNameLabel" type="Label" parent="BackpackRoot/Panel/CharacterPane" unique_id=808629930]
 layout_mode = 0
 offset_left = 4.0
-offset_top = 107.0
+offset_top = 101.0
 offset_right = 92.0
-offset_bottom = 128.0
+offset_bottom = 121.0
 theme_override_colors/font_color = Color(0.23921569, 0.27058825, 0.3019608, 1)
 theme_override_font_sizes/font_size = 5
 text = "Default Outfit"
@@ -179,9 +186,9 @@ autowrap_mode = 3
 [node name="BackpackCard" type="ColorRect" parent="BackpackRoot/Panel" unique_id=710189583]
 layout_mode = 0
 offset_left = 108.0
-offset_top = 18.0
+offset_top = 17.0
 offset_right = 288.0
-offset_bottom = 101.0
+offset_bottom = 100.0
 color = Color(0.8392157, 0.8, 0.7411765, 0.92156863)
 
 [node name="BackpackHeader" type="Label" parent="BackpackRoot/Panel/BackpackCard" unique_id=1233221815]
@@ -242,6 +249,49 @@ layout_mode = 2
 [node name="inv_ui_slot12" parent="BackpackRoot/Panel/BackpackCard/GridContainer" unique_id=176260731 instance=ExtResource("3_r1b7r")]
 layout_mode = 2
 
+[node name="HotbarCard" type="ColorRect" parent="BackpackRoot/Panel" unique_id=206640401]
+layout_mode = 0
+offset_left = 8.0
+offset_top = 143.0
+offset_right = 288.0
+offset_bottom = 171.0
+color = Color(0.8392157, 0.8, 0.7411765, 0.92156863)
+
+[node name="HotbarHeader" type="Label" parent="BackpackRoot/Panel/HotbarCard" unique_id=2088889404]
+layout_mode = 0
+offset_left = 6.0
+offset_top = 4.0
+offset_right = 120.0
+offset_bottom = 24.0
+text = "Hotbar (1-6)
+Shift+Click / Drag"
+
+[node name="HotbarContainer" type="HBoxContainer" parent="BackpackRoot/Panel/HotbarCard" unique_id=1439315765]
+layout_mode = 0
+offset_left = 126.0
+offset_top = 3.0
+offset_right = 270.0
+offset_bottom = 25.0
+mouse_filter = 2
+
+[node name="HotbarSlot1" parent="BackpackRoot/Panel/HotbarCard/HotbarContainer" unique_id=1494375645 instance=ExtResource("3_r1b7r")]
+layout_mode = 2
+
+[node name="HotbarSlot2" parent="BackpackRoot/Panel/HotbarCard/HotbarContainer" unique_id=1265372773 instance=ExtResource("3_r1b7r")]
+layout_mode = 2
+
+[node name="HotbarSlot3" parent="BackpackRoot/Panel/HotbarCard/HotbarContainer" unique_id=1481679448 instance=ExtResource("3_r1b7r")]
+layout_mode = 2
+
+[node name="HotbarSlot4" parent="BackpackRoot/Panel/HotbarCard/HotbarContainer" unique_id=952637770 instance=ExtResource("3_r1b7r")]
+layout_mode = 2
+
+[node name="HotbarSlot5" parent="BackpackRoot/Panel/HotbarCard/HotbarContainer" unique_id=1299921162 instance=ExtResource("3_r1b7r")]
+layout_mode = 2
+
+[node name="HotbarSlot6" parent="BackpackRoot/Panel/HotbarCard/HotbarContainer" unique_id=923764874 instance=ExtResource("3_r1b7r")]
+layout_mode = 2
+
 [node name="PickupToast" type="NinePatchRect" parent="." unique_id=963118149]
 visible = false
 layout_mode = 0
@@ -250,9 +300,9 @@ anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
 offset_left = -72.0
-offset_top = -20.0
+offset_top = -54.0
 offset_right = 72.0
-offset_bottom = -3.0
+offset_bottom = -37.0
 grow_horizontal = 2
 grow_vertical = 0
 texture = ExtResource("4_r1b7r")

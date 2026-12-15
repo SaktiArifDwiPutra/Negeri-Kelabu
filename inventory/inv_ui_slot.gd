@@ -1,8 +1,12 @@
 extends Panel
-## Single slot cell inside InvUI displaying item icon, stack quantity, and selection highlight.
+## Single slot cell displaying item icon, stack quantity, optional key hint, and drag-and-drop support.
 
 signal slot_selected(slot_index: int)
+signal slot_clicked(container_type: GameState.ContainerType, slot_index: int, button_index: int, shift_pressed: bool)
+signal slot_dropped(target_container: GameState.ContainerType, target_index: int, payload: Dictionary)
 signal equipment_dropped(target_slot_index: int, payload: Dictionary)
+
+@export var container_type: GameState.ContainerType = GameState.ContainerType.BACKPACK
 
 var slot_index: int = -1
 var _current_item: ItemData = null
@@ -10,14 +14,29 @@ var _current_item: ItemData = null
 @onready var _item_visual: Sprite2D = $CenterContainer/Panel/item_display
 @onready var _select_highlight: ColorRect = $SelectHighlight
 @onready var _count_label: Label = $CountLabel
+@onready var _key_hint_label: Label = get_node_or_null("KeyHintLabel") as Label
+
+
+func _ready() -> void:
+	if _key_hint_label != null:
+		_key_hint_label.add_theme_font_size_override(&"font_size", 5)
+		_key_hint_label.add_theme_color_override(&"font_color", Color.WHITE)
+		_key_hint_label.add_theme_color_override(&"font_outline_color", Color.BLACK)
+		_key_hint_label.add_theme_constant_override(&"outline_size", 2)
 
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event as InputEventMouseButton
-		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
+		if not mb.pressed:
+			return
+		if mb.button_index == MOUSE_BUTTON_LEFT:
 			grab_focus()
 			slot_selected.emit(slot_index)
+			slot_clicked.emit(container_type, slot_index, MOUSE_BUTTON_LEFT, mb.shift_pressed)
+			accept_event()
+		elif mb.button_index == MOUSE_BUTTON_RIGHT:
+			slot_clicked.emit(container_type, slot_index, MOUSE_BUTTON_RIGHT, mb.shift_pressed)
 			accept_event()
 
 
@@ -34,27 +53,39 @@ func _get_drag_data(_at_position: Vector2) -> Variant:
 		preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		preview.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		set_drag_preview(preview)
+	var src_type: StringName = &"hotbar" if container_type == GameState.ContainerType.HOTBAR else &"backpack"
 	return {
-		"source_type": &"backpack",
+		"source_type": src_type,
+		"container_type": container_type,
 		"slot_index": slot_index,
 		"item": _current_item,
 	}
 
 
 func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
-	if not (data is Dictionary):
+	if slot_index < 0 or not (data is Dictionary):
 		return false
 	var payload: Dictionary = data as Dictionary
-	if StringName(payload.get("source_type", &"")) != &"equipment":
-		return false
+	var src_type: StringName = StringName(payload.get("source_type", &""))
 	var item: ItemData = payload.get("item", null) as ItemData
-	return item != null and item.can_equip()
+	if item == null:
+		return false
+	if src_type == &"equipment":
+		return container_type == GameState.ContainerType.BACKPACK and item.can_equip()
+	if src_type == &"backpack" or src_type == &"hotbar":
+		return int(payload.get("slot_index", -1)) >= 0
+	return false
 
 
 func _drop_data(_at_position: Vector2, data: Variant) -> void:
 	if not _can_drop_data(Vector2.ZERO, data):
 		return
-	equipment_dropped.emit(slot_index, data as Dictionary)
+	var payload: Dictionary = data as Dictionary
+	var src_type: StringName = StringName(payload.get("source_type", &""))
+	if src_type == &"equipment":
+		equipment_dropped.emit(slot_index, payload)
+		return
+	slot_dropped.emit(container_type, slot_index, payload)
 
 
 func update_slot(slot_data: Dictionary) -> void:
@@ -92,3 +123,10 @@ func update_slot(slot_data: Dictionary) -> void:
 func set_selected(selected: bool) -> void:
 	if _select_highlight != null:
 		_select_highlight.visible = selected
+
+
+func set_key_hint(text: String) -> void:
+	if _key_hint_label == null:
+		return
+	_key_hint_label.text = text
+	_key_hint_label.visible = not text.is_empty()
