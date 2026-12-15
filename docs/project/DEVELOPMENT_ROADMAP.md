@@ -506,10 +506,10 @@ flowchart TD
 ---
 
 ### GOAL 18 — Living NPC Foundation & Daily Schedules
-**Status:** NOT STARTED
+**Status:** VERIFIED / COMPLETED
 **Feature Condition:** BUILD
 **Objective:** Implement named Living NPCs (`NpcProfile`) whose locations and activities change deterministically with `GameClock` day phases/times.
-**Current Condition:** No Living NPCs or schedule system exist.
+**Current Condition:** Approved and completed (`2026-12-15`): `NpcManager` autoload, `NpcProfile`/`NpcScheduleEntry` data resources, `NpcAnchor`/`NpcSceneHost`, `LivingNPC` actor, and starter schedules/sprites for `Bu Sari` and `Raka` across `scenes/world.tscn` and `scenes/kos_courtyard.tscn` passed `41/41` GOAL 18 automated tests, `49/49` deep review tests, GOAL 13–17 regressions, and clean live Godot 4.7 verification (`0` errors, `0` warnings).
 **Scope:**
 - `NpcProfile` resource (ID, display name, schedule entries mapping `(day_phase / time)` → district + anchor/behavior).
 - Implement 1–2 starter Living NPCs (e.g., *warung* owner or coworker) appearing at scheduled anchors when their district is loaded.

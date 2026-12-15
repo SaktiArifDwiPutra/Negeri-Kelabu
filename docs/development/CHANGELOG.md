@@ -9,6 +9,13 @@ Per [`../DEVELOPMENT_RULESET.md`](../DEVELOPMENT_RULESET.md) §8, historical ent
 
 ## [Unreleased]
 
+### Added / Changed (GOAL 18 — Living NPC Foundation & Daily Schedules — `VERIFIED / COMPLETED`)
+- **2026-12-15:** Implemented Living NPC foundation with persistent identities and clock-driven daily schedules across districts:
+  - **Living NPC Sprites & Resources:** Added `80` pixel-art animation frames for `Bu Sari` and `Raka` (`arts/characters/living/`) with SpriteFrames ([`resources/npcs/bu_sari_frames.tres`](../../resources/npcs/bu_sari_frames.tres), [`resources/npcs/raka_frames.tres`](../../resources/npcs/raka_frames.tres)) and data-driven profiles ([`resources/npcs/profiles/bu_sari.tres`](../../resources/npcs/profiles/bu_sari.tres), [`resources/npcs/profiles/raka.tres`](../../resources/npcs/profiles/raka.tres)).
+  - **Schedule & Persistence Architecture:** Added [`NpcScheduleEntry`](../../scripts/npc_schedule_entry.gd), [`NpcProfile`](../../scripts/npc_profile.gd), [`NpcAnchor`](../../scripts/npc_anchor.gd), [`NpcSceneHost`](../../scripts/npc_scene_host.gd), [`LivingNPC`](../../scripts/living_npc.gd) ([`scenes/living_npc.tscn`](../../scenes/living_npc.tscn)), and the [`NpcManager`](../../scripts/npc_manager.gd) autoload ([`project.godot`](../../project.godot)) integrated with `GameClock`, `SceneTransition`, pause handling, blocked-travel `UNAVAILABLE_FALLBACK` recovery, and `Interactable` / `dialogueNPC` UI.
+  - **District Anchors & Starter Schedules:** Added `NpcSceneHost` and `NpcAnchor` markers to [`scenes/world.tscn`](../../scenes/world.tscn) and [`scenes/kos_courtyard.tscn`](../../scenes/kos_courtyard.tscn) so `Bu Sari` and `Raka` commute between Kos Kelabu and neighborhood street/workplace locations by time of day while coexisting with `AmbientNPC`.
+  - **Verification & Documentation:** Verified `0` LSP/script errors, `41/41` GOAL 18 suite assertions, `49/49` GOAL 18 deep audit checks, full GOAL 13–17 regression suites, and clean live Godot 4.7 runtime verification (`0` errors, `0` warnings); documented in [`features/GOAL-018-LIVING-NPC-FOUNDATION.md`](features/GOAL-018-LIVING-NPC-FOUNDATION.md) (`VERIFIED / COMPLETED`).
+
 ### Added / Changed (GOAL 17 — Ambient NPC System — `VERIFIED / COMPLETED`)
 - **2026-12-14:** Replaced prototype `NPC1` placement in starter street with lightweight, density-capped unnamed Ambient NPCs:
   - Generated 3 original MC-proportioned (`92×92`, `0.5` world scale) Indonesian town variants (`arts/characters/ambient/variant_01..03/`, `resources/npcs/ambient_variant_01..03.tres`): male ochre batik (`variant_01`), neighborhood mother in loose hijab & floral *daster* (`variant_02`), and youth in cap & olive vest (`variant_03`).
