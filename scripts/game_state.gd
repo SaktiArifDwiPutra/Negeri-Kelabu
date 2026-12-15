@@ -7,6 +7,8 @@ signal hunger_changed(current: float, maximum: float)
 signal stats_changed()
 signal health_depleted()
 signal inventory_changed()
+signal hotbar_changed()
+signal container_changed(container: ContainerType)
 signal item_added(item: ItemData, amount: int)
 signal item_removed(item: ItemData, amount: int)
 signal pickup_feedback(message: String, is_warning: bool)
@@ -33,6 +35,11 @@ enum RecoveryReason {
 	NORMAL_SLEEP,
 	LATE_FAINT,
 	HEALTH_FAINT,
+}
+
+enum ContainerType {
+	BACKPACK,
+	HOTBAR,
 }
 
 const DEFAULT_MAX_STAT: float = 100.0
@@ -69,6 +76,7 @@ const CLINIC_UI_PATH: String = "res://scenes/clinic_doctor_ui.tscn"
 const JOB_UI_PATH: String = "res://scenes/job_application_ui.tscn"
 const WARDROBE_UI_PATH: String = "res://scenes/wardrobe_ui.tscn"
 const INVENTORY_SIZE: int = 12
+const HOTBAR_SIZE: int = 6
 const FUNCTIONAL_EQUIP_SLOTS: Array[ItemData.EquipSlot] = [
 	ItemData.EquipSlot.BODY,
 ]
@@ -117,6 +125,7 @@ var equipped_outfit_id: StringName = &""
 var _health_recovery_pending: bool = false
 var _suppress_depletion_signal: bool = false
 var _inventory_slots: Array[Dictionary] = []
+var _hotbar_slots: Array[Dictionary] = []
 var _equipment_slots: Dictionary = {
 	ItemData.EquipSlot.HEAD: null,
 	ItemData.EquipSlot.BODY: null,
@@ -441,20 +450,42 @@ func resolve_item(item_or_id: Variant) -> ItemData:
 	return null
 
 
-func get_inventory_slots() -> Array[Dictionary]:
+func get_container_size(container: ContainerType) -> int:
+	return _get_container_slots_ref(container).size()
+
+
+func get_container_slots(container: ContainerType) -> Array[Dictionary]:
+	var slots_ref: Array[Dictionary] = _get_container_slots_ref(container)
 	var copy: Array[Dictionary] = []
-	for slot: Dictionary in _inventory_slots:
+	for slot: Dictionary in slots_ref:
 		copy.append(slot.duplicate())
 	return copy
 
 
-func get_inventory_slot(index: int) -> Dictionary:
-	if index < 0 or index >= _inventory_slots.size():
+func get_container_slot(container: ContainerType, index: int) -> Dictionary:
+	var slots_ref: Array[Dictionary] = _get_container_slots_ref(container)
+	if index < 0 or index >= slots_ref.size():
 		return {}
-	return _inventory_slots[index].duplicate()
+	return slots_ref[index].duplicate()
 
 
-func add_item(item_or_id: Variant, amount: int = 1) -> int:
+func get_inventory_slots() -> Array[Dictionary]:
+	return get_container_slots(ContainerType.BACKPACK)
+
+
+func get_inventory_slot(index: int) -> Dictionary:
+	return get_container_slot(ContainerType.BACKPACK, index)
+
+
+func get_hotbar_slots() -> Array[Dictionary]:
+	return get_container_slots(ContainerType.HOTBAR)
+
+
+func get_hotbar_slot(index: int) -> Dictionary:
+	return get_container_slot(ContainerType.HOTBAR, index)
+
+
+func add_item_to_container(container: ContainerType, item_or_id: Variant, amount: int = 1) -> int:
 	if amount <= 0:
 		return 0
 	var item: ItemData = resolve_item(item_or_id)
@@ -462,46 +493,18 @@ func add_item(item_or_id: Variant, amount: int = 1) -> int:
 		push_warning("GameState: attempted to add invalid item '%s'." % [str(item_or_id)])
 		return amount
 
-	var remaining: int = amount
-	var max_stack: int = item.get_effective_max_stack()
-
-	if item.stackable and max_stack > 1:
-		for i: int in range(_inventory_slots.size()):
-			var slot: Dictionary = _inventory_slots[i]
-			if slot.is_empty():
-				continue
-			var slot_item: ItemData = slot.get("item", null) as ItemData
-			if slot_item == null or slot_item.id != item.id:
-				continue
-			var current_qty: int = int(slot.get("quantity", 0))
-			if current_qty >= max_stack:
-				continue
-			var add_now: int = mini(remaining, max_stack - current_qty)
-			slot["quantity"] = current_qty + add_now
-			_inventory_slots[i] = slot
-			remaining -= add_now
-			if remaining <= 0:
-				break
-
-	if remaining > 0:
-		for i: int in range(_inventory_slots.size()):
-			if not _inventory_slots[i].is_empty():
-				continue
-			var add_now: int = mini(remaining, max_stack)
-			_inventory_slots[i] = {
-				"item": item,
-				"quantity": add_now,
-			}
-			remaining -= add_now
-			if remaining <= 0:
-				break
-
+	var slots_ref: Array[Dictionary] = _get_container_slots_ref(container)
+	var remaining: int = _merge_and_fill_slots(slots_ref, item, amount)
 	var added: int = amount - remaining
 	if added > 0:
 		item_added.emit(item, added)
-		inventory_changed.emit()
+		_emit_container_changed(container)
 
 	return remaining
+
+
+func add_item(item_or_id: Variant, amount: int = 1) -> int:
+	return add_item_to_container(ContainerType.BACKPACK, item_or_id, amount)
 
 
 func collect_item(item_or_id: Variant, amount: int = 1) -> bool:
@@ -534,10 +537,161 @@ func try_collect_world_item(item_or_id: Variant, amount: int = 1) -> Dictionary:
 	}
 
 
-func consume_food_at_slot(slot_index: int) -> Dictionary:
-	if slot_index < 0 or slot_index >= _inventory_slots.size():
+func remove_item_from_slot(container: ContainerType, slot_index: int, amount: int = 1) -> Dictionary:
+	if amount <= 0:
+		return {"ok": false, "reason": "invalid_amount", "removed": 0, "remaining_in_slot": 0}
+	var slots_ref: Array[Dictionary] = _get_container_slots_ref(container)
+	if slot_index < 0 or slot_index >= slots_ref.size():
+		return {"ok": false, "reason": "invalid_slot", "removed": 0, "remaining_in_slot": 0}
+	var slot: Dictionary = slots_ref[slot_index]
+	if slot.is_empty():
+		return {"ok": false, "reason": "empty_slot", "removed": 0, "remaining_in_slot": 0}
+
+	var item: ItemData = slot.get("item", null) as ItemData
+	var qty: int = int(slot.get("quantity", 0))
+	if item == null or item.id.is_empty() or qty <= 0:
+		return {"ok": false, "reason": "invalid_slot_item", "removed": 0, "remaining_in_slot": 0}
+	if amount > qty:
+		return {"ok": false, "reason": "insufficient_quantity", "removed": 0, "remaining_in_slot": qty}
+
+	var next_qty: int = qty - amount
+	if next_qty <= 0:
+		slots_ref[slot_index] = {}
+		next_qty = 0
+	else:
+		slot["quantity"] = next_qty
+		slots_ref[slot_index] = slot
+
+	item_removed.emit(item, amount)
+	_emit_container_changed(container)
+	return {
+		"ok": true,
+		"reason": "ok",
+		"item": item,
+		"removed": amount,
+		"remaining_in_slot": next_qty,
+	}
+
+
+## Atomically transfers or swaps items between Backpack and Hotbar (or within a container).
+## Pass `to_index = -1` for auto-merge/first-empty placement, and `amount = -1` for the full stack.
+func transfer_slot(
+	from_container: ContainerType,
+	from_index: int,
+	to_container: ContainerType,
+	to_index: int = -1,
+	amount: int = -1
+) -> Dictionary:
+	var src_ref: Array[Dictionary] = _get_container_slots_ref(from_container)
+	var dst_ref: Array[Dictionary] = _get_container_slots_ref(to_container)
+	if from_index < 0 or from_index >= src_ref.size():
+		return {"ok": false, "reason": "invalid_source_slot", "action": "none", "moved": 0}
+
+	var src_slot: Dictionary = src_ref[from_index]
+	if src_slot.is_empty():
+		return {"ok": false, "reason": "empty_source_slot", "action": "none", "moved": 0}
+
+	var src_item: ItemData = src_slot.get("item", null) as ItemData
+	var src_qty: int = int(src_slot.get("quantity", 0))
+	if src_item == null or src_item.id.is_empty() or src_qty <= 0:
+		return {"ok": false, "reason": "invalid_source_item", "action": "none", "moved": 0}
+
+	var move_qty: int = src_qty if amount < 0 else amount
+	if move_qty <= 0 or move_qty > src_qty:
+		return {"ok": false, "reason": "invalid_amount", "action": "none", "moved": 0}
+
+	var max_stack: int = src_item.get_effective_max_stack()
+	var is_full_stack: bool = move_qty == src_qty
+
+	if to_index >= 0:
+		if to_index >= dst_ref.size():
+			return {"ok": false, "reason": "invalid_target_slot", "action": "none", "moved": 0}
+		if from_container == to_container and from_index == to_index:
+			return {"ok": true, "reason": "ok", "action": "noop", "moved": 0, "remaining": src_qty}
+
+		var dst_slot: Dictionary = dst_ref[to_index]
+		if dst_slot.is_empty():
+			dst_ref[to_index] = {"item": src_item, "quantity": move_qty}
+			var rem: int = src_qty - move_qty
+			if rem <= 0:
+				src_ref[from_index] = {}
+			else:
+				src_slot["quantity"] = rem
+				src_ref[from_index] = src_slot
+			_emit_transfer_signals(from_container, to_container)
+			return {"ok": true, "reason": "ok", "action": "moved", "moved": move_qty, "remaining": rem}
+
+		var dst_item: ItemData = dst_slot.get("item", null) as ItemData
+		var dst_qty: int = int(dst_slot.get("quantity", 0))
+		var can_merge: bool = (
+			dst_item != null
+			and dst_item.id == src_item.id
+			and src_item.stackable
+			and max_stack > 1
+			and dst_qty < max_stack
+		)
+		if can_merge:
+			var merge_qty: int = mini(move_qty, max_stack - dst_qty)
+			dst_slot["quantity"] = dst_qty + merge_qty
+			dst_ref[to_index] = dst_slot
+			var rem_merge: int = src_qty - merge_qty
+			if rem_merge <= 0:
+				src_ref[from_index] = {}
+			else:
+				src_slot["quantity"] = rem_merge
+				src_ref[from_index] = src_slot
+			_emit_transfer_signals(from_container, to_container)
+			return {
+				"ok": true,
+				"reason": "ok",
+				"action": "merged" if merge_qty == move_qty else "partial_merged",
+				"moved": merge_qty,
+				"remaining": rem_merge,
+			}
+
+		# Incompatible item, non-stackable item, or destination stack already full: swap only whole stacks cleanly.
+		if not is_full_stack:
+			return {"ok": false, "reason": "destination_occupied", "action": "none", "moved": 0}
+
+		src_ref[from_index] = dst_slot.duplicate()
+		dst_ref[to_index] = src_slot.duplicate()
+		_emit_transfer_signals(from_container, to_container)
+		return {"ok": true, "reason": "ok", "action": "swapped", "moved": move_qty, "remaining": 0}
+
+	# Auto-placement (`to_index < 0`) into target container
+	if from_container == to_container:
+		return {"ok": false, "reason": "same_container", "action": "none", "moved": 0}
+
+	var available_space: int = _get_available_space_in_slots(dst_ref, src_item, move_qty)
+	if available_space <= 0:
+		var full_reason: String = "hotbar_full" if to_container == ContainerType.HOTBAR else "backpack_full"
+		return {"ok": false, "reason": full_reason, "action": "none", "moved": 0}
+
+	var transferred: int = mini(move_qty, available_space)
+	var unplaced: int = _merge_and_fill_slots(dst_ref, src_item, transferred)
+	var actually_moved: int = transferred - unplaced
+	var rem_source: int = src_qty - actually_moved
+	if rem_source <= 0:
+		src_ref[from_index] = {}
+	else:
+		src_slot["quantity"] = rem_source
+		src_ref[from_index] = src_slot
+
+	_emit_transfer_signals(from_container, to_container)
+	return {
+		"ok": true,
+		"reason": "ok",
+		"action": "moved" if actually_moved == move_qty else "partial_merged",
+		"moved": actually_moved,
+		"remaining": rem_source,
+	}
+
+
+func consume_food_in_container(container: ContainerType, slot_index: int) -> Dictionary:
+	var slots_ref: Array[Dictionary] = _get_container_slots_ref(container)
+	if slot_index < 0 or slot_index >= slots_ref.size():
 		return {"consumed": false, "reason": "invalid_slot"}
-	var slot: Dictionary = _inventory_slots[slot_index]
+	var slot: Dictionary = slots_ref[slot_index]
 	if slot.is_empty():
 		return {"consumed": false, "reason": "empty_slot"}
 	var item: ItemData = slot.get("item", null) as ItemData
@@ -552,10 +706,10 @@ func consume_food_at_slot(slot_index: int) -> Dictionary:
 
 	var qty: int = int(slot.get("quantity", 0))
 	if qty <= 1:
-		_inventory_slots[slot_index] = {}
+		slots_ref[slot_index] = {}
 	else:
 		slot["quantity"] = qty - 1
-		_inventory_slots[slot_index] = slot
+		slots_ref[slot_index] = slot
 
 	if item.hunger_restore > 0.0:
 		modify_hunger(item.hunger_restore)
@@ -570,8 +724,12 @@ func consume_food_at_slot(slot_index: int) -> Dictionary:
 	pickup_feedback.emit("Ate %s (%s)" % [item.display_name, ", ".join(parts)], false)
 
 	item_removed.emit(item, 1)
-	inventory_changed.emit()
+	_emit_container_changed(container)
 	return {"consumed": true, "reason": "ok"}
+
+
+func consume_food_at_slot(slot_index: int) -> Dictionary:
+	return consume_food_in_container(ContainerType.BACKPACK, slot_index)
 
 
 func remove_item(item_or_id: Variant, amount: int = 1) -> bool:
@@ -584,27 +742,18 @@ func remove_item(item_or_id: Variant, amount: int = 1) -> bool:
 		return false
 
 	var remaining: int = amount
-	for i: int in range(_inventory_slots.size()):
-		var slot: Dictionary = _inventory_slots[i]
-		if slot.is_empty():
-			continue
-		var slot_item: ItemData = slot.get("item", null) as ItemData
-		if slot_item == null or slot_item.id != item.id:
-			continue
-		var current_qty: int = int(slot.get("quantity", 0))
-		var take: int = mini(remaining, current_qty)
-		var next_qty: int = current_qty - take
-		if next_qty <= 0:
-			_inventory_slots[i] = {}
-		else:
-			slot["quantity"] = next_qty
-			_inventory_slots[i] = slot
-		remaining -= take
-		if remaining <= 0:
-			break
+	var bp_removed: int = _deduct_from_slots(_inventory_slots, item, remaining)
+	remaining -= bp_removed
+	var hb_removed: int = 0
+	if remaining > 0:
+		hb_removed = _deduct_from_slots(_hotbar_slots, item, remaining)
+		remaining -= hb_removed
 
 	item_removed.emit(item, amount)
-	inventory_changed.emit()
+	if bp_removed > 0:
+		_emit_container_changed(ContainerType.BACKPACK)
+	if hb_removed > 0:
+		_emit_container_changed(ContainerType.HOTBAR)
 	return true
 
 
@@ -615,27 +764,35 @@ func has_item(item_or_id: Variant, amount: int = 1) -> bool:
 
 
 func get_item_count(item_or_id: Variant) -> int:
+	return get_container_item_count(ContainerType.BACKPACK, item_or_id) + get_container_item_count(ContainerType.HOTBAR, item_or_id)
+
+
+func get_container_item_count(container: ContainerType, item_or_id: Variant) -> int:
 	var item: ItemData = resolve_item(item_or_id)
 	if item == null or item.id.is_empty():
 		return 0
-	var total: int = 0
-	for slot: Dictionary in _inventory_slots:
-		if slot.is_empty():
-			continue
-		var slot_item: ItemData = slot.get("item", null) as ItemData
-		if slot_item != null and slot_item.id == item.id:
-			total += int(slot.get("quantity", 0))
-	return total
+	return _count_in_slots(_get_container_slots_ref(container), item)
+
+
+func clear_hotbar() -> void:
+	var had_items: bool = false
+	for i: int in range(_hotbar_slots.size()):
+		if not _hotbar_slots[i].is_empty():
+			had_items = true
+		_hotbar_slots[i] = {}
+	if had_items:
+		_emit_container_changed(ContainerType.HOTBAR)
 
 
 func clear_inventory() -> void:
-	var had_items: bool = false
+	var had_backpack: bool = false
 	for i: int in range(_inventory_slots.size()):
 		if not _inventory_slots[i].is_empty():
-			had_items = true
+			had_backpack = true
 		_inventory_slots[i] = {}
-	if had_items:
-		inventory_changed.emit()
+	if had_backpack:
+		_emit_container_changed(ContainerType.BACKPACK)
+	clear_hotbar()
 
 
 func get_money() -> int:
@@ -894,24 +1051,16 @@ func _serialize_debt_record(entry: Dictionary, current_day: int) -> Dictionary:
 
 
 func can_add_item(item_or_id: Variant, amount: int = 1) -> bool:
+	return can_add_item_to_container(ContainerType.BACKPACK, item_or_id, amount)
+
+
+func can_add_item_to_container(container: ContainerType, item_or_id: Variant, amount: int = 1) -> bool:
 	if amount <= 0:
 		return true
 	var item: ItemData = resolve_item(item_or_id)
 	if item == null or item.id.is_empty():
 		return false
-
-	var max_stack: int = item.get_effective_max_stack()
-	var capacity: int = 0
-	for slot: Dictionary in _inventory_slots:
-		if slot.is_empty():
-			capacity += max_stack
-		elif item.stackable and max_stack > 1:
-			var slot_item: ItemData = slot.get("item", null) as ItemData
-			if slot_item != null and slot_item.id == item.id:
-				capacity += maxi(0, max_stack - int(slot.get("quantity", 0)))
-		if capacity >= amount:
-			return true
-	return false
+	return _get_available_space_in_slots(_get_container_slots_ref(container), item, amount) >= amount
 
 
 func purchase_item(item_or_id: Variant, quantity: int = 1) -> Dictionary:
@@ -1470,6 +1619,115 @@ func _init_inventory_slots() -> void:
 	_inventory_slots.clear()
 	for _i: int in range(INVENTORY_SIZE):
 		_inventory_slots.append({})
+	_hotbar_slots.clear()
+	for _i: int in range(HOTBAR_SIZE):
+		_hotbar_slots.append({})
+
+
+func _get_container_slots_ref(container: ContainerType) -> Array[Dictionary]:
+	if container == ContainerType.HOTBAR:
+		return _hotbar_slots
+	return _inventory_slots
+
+
+func _emit_container_changed(container: ContainerType) -> void:
+	if container == ContainerType.HOTBAR:
+		hotbar_changed.emit()
+	else:
+		inventory_changed.emit()
+	container_changed.emit(container)
+
+
+func _emit_transfer_signals(from_container: ContainerType, to_container: ContainerType) -> void:
+	_emit_container_changed(from_container)
+	if to_container != from_container:
+		_emit_container_changed(to_container)
+
+
+func _get_available_space_in_slots(slots_ref: Array[Dictionary], item: ItemData, stop_at: int = -1) -> int:
+	var max_stack: int = item.get_effective_max_stack()
+	var capacity: int = 0
+	for slot: Dictionary in slots_ref:
+		if slot.is_empty():
+			capacity += max_stack
+		elif item.stackable and max_stack > 1:
+			var slot_item: ItemData = slot.get("item", null) as ItemData
+			if slot_item != null and slot_item.id == item.id:
+				capacity += maxi(0, max_stack - int(slot.get("quantity", 0)))
+		if stop_at > 0 and capacity >= stop_at:
+			return capacity
+	return capacity
+
+
+func _merge_and_fill_slots(slots_ref: Array[Dictionary], item: ItemData, amount: int) -> int:
+	var remaining: int = amount
+	var max_stack: int = item.get_effective_max_stack()
+
+	if item.stackable and max_stack > 1:
+		for i: int in range(slots_ref.size()):
+			var slot: Dictionary = slots_ref[i]
+			if slot.is_empty():
+				continue
+			var slot_item: ItemData = slot.get("item", null) as ItemData
+			if slot_item == null or slot_item.id != item.id:
+				continue
+			var current_qty: int = int(slot.get("quantity", 0))
+			if current_qty >= max_stack:
+				continue
+			var add_now: int = mini(remaining, max_stack - current_qty)
+			slot["quantity"] = current_qty + add_now
+			slots_ref[i] = slot
+			remaining -= add_now
+			if remaining <= 0:
+				return 0
+
+	for i: int in range(slots_ref.size()):
+		if not slots_ref[i].is_empty():
+			continue
+		var add_now: int = mini(remaining, max_stack)
+		slots_ref[i] = {
+			"item": item,
+			"quantity": add_now,
+		}
+		remaining -= add_now
+		if remaining <= 0:
+			break
+
+	return remaining
+
+
+func _deduct_from_slots(slots_ref: Array[Dictionary], item: ItemData, amount: int) -> int:
+	var remaining: int = amount
+	for i: int in range(slots_ref.size()):
+		var slot: Dictionary = slots_ref[i]
+		if slot.is_empty():
+			continue
+		var slot_item: ItemData = slot.get("item", null) as ItemData
+		if slot_item == null or slot_item.id != item.id:
+			continue
+		var current_qty: int = int(slot.get("quantity", 0))
+		var take: int = mini(remaining, current_qty)
+		var next_qty: int = current_qty - take
+		if next_qty <= 0:
+			slots_ref[i] = {}
+		else:
+			slot["quantity"] = next_qty
+			slots_ref[i] = slot
+		remaining -= take
+		if remaining <= 0:
+			break
+	return amount - remaining
+
+
+func _count_in_slots(slots_ref: Array[Dictionary], item: ItemData) -> int:
+	var total: int = 0
+	for slot: Dictionary in slots_ref:
+		if slot.is_empty():
+			continue
+		var slot_item: ItemData = slot.get("item", null) as ItemData
+		if slot_item != null and slot_item.id == item.id:
+			total += int(slot.get("quantity", 0))
+	return total
 
 
 func _load_item_catalog() -> void:
