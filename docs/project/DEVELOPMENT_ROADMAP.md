@@ -527,10 +527,10 @@ flowchart TD
 ---
 
 ### GOAL 19 — Semi-Interactive Dialogue System
-**Status:** NOT STARTED
+**Status:** VERIFIED / COMPLETED
 **Feature Condition:** REFACTOR
 **Objective:** Upgrade the existing `dialogues/dialogue.tscn` system to support both Automatic Dialogue and Interactive choice-based responses.
-**Current Condition:** `dialogueNPC.gd` supports linear JSON only, lacks choice buttons, and lacks safe JSON error handling.
+**Current Condition:** Approved and completed (`2026-12-15`): semi-interactive `dialogueNPC.gd` / `ChoiceContainer`, schema validator, pause ownership (`GameState`), clean Indonesian `npc_chats.json`, and context-aware (`scene_path`, `anchor_id`, `day_phase`) conversations for `Bu Sari` and `Raka` passed `28/28` Phase 1 + `32/32` Phase 2 tests, GOAL 13–18 regressions, and live Godot 4.7 checks (`0` errors, `0` warnings).
 **Scope:**
 - JSON dialogue schema supporting sequential lines, speaker names, conditional variants (location/relationship), and optional choice buttons emitting selected branch IDs.
 - Safe JSON validation and clean `SceneTree` / `GameClock` pause handling.
