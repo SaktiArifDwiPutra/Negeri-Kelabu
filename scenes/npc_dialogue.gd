@@ -29,6 +29,18 @@ func _on_interacted(actor: Node2D) -> void:
 	var npc_root: Node = get_parent()
 	if actor != null and npc_root.has_method("face_toward"):
 		npc_root.call("face_toward", actor.global_position)
+	if npc_root.has_method("get_dialogue_request") and _dialogue.has_method("start_conversation"):
+		var req: Dictionary = npc_root.call("get_dialogue_request")
+		var src: String = String(req.get("source", ""))
+		if not src.is_empty():
+			var ok: bool = bool(_dialogue.call(
+				"start_conversation",
+				src,
+				StringName(req.get("entry_node", &"")),
+				req.get("context", {}) as Dictionary
+			))
+			if ok:
+				return
 	if npc_root.has_method("get_next_dialogue_lines"):
 		var lines: Array = npc_root.call("get_next_dialogue_lines")
 		if not lines.is_empty() and _dialogue.has_method("start_lines"):

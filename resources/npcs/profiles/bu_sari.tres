@@ -40,5 +40,6 @@ npc_id = &"bu_sari"
 display_name = "Bu Sari"
 role_title = "Pemilik Warung Kelabu"
 sprite_frames = ExtResource("3_w4qhf")
+dialogue_file = "res://dialogues/json/bu_sari_dialogue.json"
 default_dialogue_lines = Array[String](["Selamat pagi, mau cari kebutuhan harian apa hari ini?"])
 schedule = Array[ExtResource("1_lkxyk")]([SubResource("Resource_lkxyk"), SubResource("Resource_ly8aw"), SubResource("Resource_w4qhf")])

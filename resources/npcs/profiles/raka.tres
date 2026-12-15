@@ -51,5 +51,6 @@ npc_id = &"raka"
 display_name = "Raka"
 role_title = "Tetangga Kos & Pekerja Restoran"
 sprite_frames = ExtResource("3_khm6g")
+dialogue_file = "res://dialogues/json/raka_dialogue.json"
 default_dialogue_lines = Array[String](["Halo, semangat kerja hari ini ya!"])
 schedule = Array[ExtResource("1_4a0t5")]([SubResource("Resource_4a0t5"), SubResource("Resource_au5qu"), SubResource("Resource_khm6g"), SubResource("Resource_tuxxo")])

@@ -336,6 +336,40 @@ func get_next_dialogue_lines() -> Array:
 	return [{"name": speaker, "text": "Halo, selamat beraktivitas hari ini."}]
 
 
+func get_dialogue_request() -> Dictionary:
+	if profile == null or profile.dialogue_file.is_empty():
+		return {}
+	var resolved_anchor: StringName = target_anchor_id
+	if resolved_anchor == &"" and active_entry != null:
+		resolved_anchor = active_entry.anchor_id
+	var entry_node: StringName = active_entry.dialogue_node_id if active_entry != null else &""
+	return {
+		"source": profile.dialogue_file,
+		"entry_node": entry_node,
+		"context": {
+			"scene_path": scene_path,
+			"anchor_id": String(resolved_anchor),
+			"day_phase": _get_day_phase_key(),
+		},
+	}
+
+
+func _get_day_phase_key() -> String:
+	match GameClock.get_day_phase():
+		GameClock.DayPhase.PAGI:
+			return "PAGI"
+		GameClock.DayPhase.SIANG:
+			return "SIANG"
+		GameClock.DayPhase.SORE:
+			return "SORE"
+		GameClock.DayPhase.MALAM:
+			return "MALAM"
+		GameClock.DayPhase.TENGAH_MALAM:
+			return "TENGAH_MALAM"
+		_:
+			return "PAGI"
+
+
 func _is_dialogue_active() -> bool:
 	return _dialogue != null and bool(_dialogue.get("d_active"))
 

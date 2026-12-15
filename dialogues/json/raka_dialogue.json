@@ -1,0 +1,216 @@
+{
+	"default_speaker": "Raka",
+	"entry_node": "default_greeting",
+	"entry_rules": [
+		{
+			"scene_path": "world.tscn",
+			"anchor_id": "restaurant_front",
+			"day_phase": "PAGI",
+			"node": "resto_shift"
+		},
+		{
+			"scene_path": "world.tscn",
+			"anchor_id": "restaurant_front",
+			"day_phase": "SIANG",
+			"node": "resto_shift"
+		},
+		{
+			"scene_path": "world.tscn",
+			"anchor_id": "restaurant_front",
+			"day_phase": "SORE",
+			"node": "resto_shift"
+		},
+		{
+			"scene_path": "world.tscn",
+			"anchor_id": "street_evening",
+			"day_phase": "SORE",
+			"node": "street_evening_chat"
+		},
+		{
+			"scene_path": "world.tscn",
+			"anchor_id": "street_evening",
+			"day_phase": "MALAM",
+			"node": "street_evening_chat"
+		},
+		{
+			"scene_path": "kos_courtyard.tscn",
+			"anchor_id": "courtyard_corridor",
+			"day_phase": "PAGI",
+			"node": "kos_morning_prep"
+		},
+		{
+			"scene_path": "kos_courtyard.tscn",
+			"anchor_id": "courtyard_corridor",
+			"day_phase": "MALAM",
+			"node": "kos_night_chat"
+		},
+		{
+			"scene_path": "kos_courtyard.tscn",
+			"anchor_id": "courtyard_corridor",
+			"day_phase": "TENGAH_MALAM",
+			"node": "kos_night_chat"
+		}
+	],
+	"nodes": {
+		"default_greeting": {
+			"lines": [
+				{
+					"text": "Halo! Semangat menjalani hari di kota ini ya."
+				}
+			]
+		},
+		"resto_shift": {
+			"lines": [
+				{
+					"text": "Restoran ramai hari ini. Mau shift atau mampir?"
+				}
+			],
+			"choices": [
+				{
+					"id": "ask_waiter_tips",
+					"label": "Tanya tips jadi pelayan",
+					"next": "reply_waiter_tips",
+					"outcome_id": "raka_asked_waiter_tips"
+				},
+				{
+					"id": "ask_uniform",
+					"label": "Tanya syarat seragam",
+					"next": "reply_uniform",
+					"outcome_id": "raka_asked_uniform"
+				},
+				{
+					"id": "cheer_raka",
+					"label": "Cuma menyapa, semangat!",
+					"next": "reply_cheer",
+					"outcome_id": "raka_cheered_shift"
+				}
+			]
+		},
+		"reply_waiter_tips": {
+			"lines": [
+				{
+					"text": "Catat pesan meja, kirim dapur, lalu antar cepat."
+				},
+				{
+					"text": "Kalau salah bawa piring, buang di tempat sampah."
+				}
+			]
+		},
+		"reply_uniform": {
+			"lines": [
+				{
+					"text": "Seragam pelayan wajib dipakai, bukan cuma di tas."
+				},
+				{
+					"text": "Beli di Toko Baju lalu pakai lewat tas atau lemari."
+				}
+			]
+		},
+		"reply_cheer": {
+			"lines": [
+				{
+					"text": "Makasih! Kalau mau kerja, datang sebelum jam 9."
+				}
+			]
+		},
+		"street_evening_chat": {
+			"lines": [
+				{
+					"text": "Shift sore selesai. Lumayan pegal berdiri terus."
+				}
+			],
+			"next": "street_evening_ask"
+		},
+		"street_evening_ask": {
+			"lines": [
+				{
+					"text": "Lagi cari angin sebentar sebelum balik ke kos."
+				}
+			],
+			"choices": [
+				{
+					"id": "ask_city",
+					"label": "Tanya suasana kelurahan ini",
+					"next": "reply_city_vibe",
+					"outcome_id": "raka_asked_neighborhood"
+				},
+				{
+					"id": "walk_home",
+					"label": "Jangan kesorean pulang",
+					"next": "reply_walk_home",
+					"outcome_id": "raka_reminded_curfew"
+				}
+			]
+		},
+		"reply_city_vibe": {
+			"lines": [
+				{
+					"text": "Lingkungan sini sederhana, warganya ramah."
+				},
+				{
+					"text": "Asal rajin atur uang, hidup pelan-pelan tertata."
+				}
+			]
+		},
+		"reply_walk_home": {
+			"lines": [
+				{
+					"text": "Betul, jam 8 aku balik kos. Sampai ketemu ya!"
+				}
+			]
+		},
+		"kos_morning_prep": {
+			"lines": [
+				{
+					"text": "Pagi! Jam 8 nanti aku berangkat ke restoran."
+				}
+			],
+			"next": "kos_morning_prep_2"
+		},
+		"kos_morning_prep_2": {
+			"lines": [
+				{
+					"text": "Kalau mau kerja harian juga, cek seberang jalan."
+				}
+			]
+		},
+		"kos_night_chat": {
+			"lines": [
+				{
+					"text": "Suasana lorong kos kalau malam lumayan tenang ya."
+				}
+			],
+			"choices": [
+				{
+					"id": "ask_day",
+					"label": "Kerjaan hari ini aman?",
+					"next": "reply_day_ok",
+					"outcome_id": "raka_asked_how_day"
+				},
+				{
+					"id": "goodnight",
+					"label": "Duluan istirahat ya",
+					"next": "reply_goodnight",
+					"outcome_id": "raka_goodnight"
+				}
+			]
+		},
+		"reply_day_ok": {
+			"lines": [
+				{
+					"text": "Aman, walau agak kewalahan pas jam makan siang tadi."
+				},
+				{
+					"text": "Yang penting besok pagi siap kerja lagi."
+				}
+			]
+		},
+		"reply_goodnight": {
+			"lines": [
+				{
+					"text": "Sip, istirahat ya. Tidur sebelum jam sebelas."
+				}
+			]
+		}
+	}
+}

@@ -1,5 +1,14 @@
 [
-	{"name": "NPC", "text": "Haiii antek antek asingg"},
-	{"name": "NPC", "text": "HIDUPP J0K0W1!!!"},
-	{"name": "NPC", "text": "Rakyat desa kelabu kan tidak pakai dolar"},
+	{
+		"name": "Warga",
+		"text": "Pagi ini jalanan cukup tenang untuk beraktivitas."
+	},
+	{
+		"name": "Warga",
+		"text": "Warung dan toko baju di depan gang sudah buka."
+	},
+	{
+		"name": "Warga",
+		"text": "Jaga stamina dan istirahat sebelum larut malam."
+	}
 ]

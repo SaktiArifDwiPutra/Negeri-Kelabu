@@ -1,0 +1,217 @@
+{
+	"default_speaker": "Bu Sari",
+	"entry_node": "default_greeting",
+	"entry_rules": [
+		{
+			"scene_path": "world.tscn",
+			"anchor_id": "warung_post",
+			"day_phase": "PAGI",
+			"node": "warung_morning"
+		},
+		{
+			"scene_path": "world.tscn",
+			"anchor_id": "warung_post",
+			"day_phase": "SIANG",
+			"node": "warung_midday"
+		},
+		{
+			"scene_path": "world.tscn",
+			"anchor_id": "warung_post",
+			"day_phase": "SORE",
+			"node": "warung_midday"
+		},
+		{
+			"scene_path": "kos_courtyard.tscn",
+			"anchor_id": "courtyard_front",
+			"day_phase": "PAGI",
+			"node": "kos_morning"
+		},
+		{
+			"scene_path": "kos_courtyard.tscn",
+			"anchor_id": "courtyard_front",
+			"day_phase": "MALAM",
+			"node": "kos_evening"
+		},
+		{
+			"scene_path": "kos_courtyard.tscn",
+			"anchor_id": "courtyard_front",
+			"day_phase": "TENGAH_MALAM",
+			"node": "kos_evening"
+		}
+	],
+	"nodes": {
+		"default_greeting": {
+			"lines": [
+				{
+					"text": "Selamat beraktivitas hari ini. Jangan lupa makan."
+				}
+			]
+		},
+		"warung_morning": {
+			"lines": [
+				{
+					"text": "Selamat pagi! Warung Kelabu baru saya buka."
+				}
+			],
+			"next": "warung_morning_menu"
+		},
+		"warung_morning_menu": {
+			"lines": [
+				{
+					"text": "Ada keperluan belanja atau mau tanya sesuatu?"
+				}
+			],
+			"choices": [
+				{
+					"id": "ask_stock",
+					"label": "Tanya stok warung",
+					"next": "reply_stock",
+					"outcome_id": "bu_sari_asked_stock"
+				},
+				{
+					"id": "ask_tips",
+					"label": "Minta tips hemat harian",
+					"next": "reply_tips",
+					"outcome_id": "bu_sari_asked_tips"
+				},
+				{
+					"id": "casual_greet",
+					"label": "Sekadar menyapa pagi",
+					"next": "reply_casual_morning",
+					"outcome_id": "bu_sari_greeted_morning"
+				}
+			]
+		},
+		"reply_stock": {
+			"lines": [
+				{
+					"text": "Ada air mineral, kopi, mie instan, dan nasi."
+				},
+				{
+					"text": "Cek langsung konter warung di sebelah ya."
+				}
+			]
+		},
+		"reply_tips": {
+			"lines": [
+				{
+					"text": "Kalau masih merintis, jangan sampai telat makan."
+				},
+				{
+					"text": "Biaya klinik darurat jauh lebih mahal lho."
+				}
+			]
+		},
+		"reply_casual_morning": {
+			"lines": [
+				{
+					"text": "Makasih sudah mampir. Semangat kerja hari ini!"
+				}
+			]
+		},
+		"warung_midday": {
+			"lines": [
+				{
+					"text": "Siang begini jalan mulai ramai. Sudah makan?"
+				}
+			],
+			"choices": [
+				{
+					"id": "midday_hungry",
+					"label": "Lagi cari makan siang",
+					"next": "reply_midday_food",
+					"outcome_id": "bu_sari_midday_food"
+				},
+				{
+					"id": "midday_work",
+					"label": "Lagi keliling cari kerja",
+					"next": "reply_midday_work",
+					"outcome_id": "bu_sari_midday_work"
+				},
+				{
+					"id": "midday_bye",
+					"label": "Cuma lewat sebentar",
+					"next": "reply_midday_bye",
+					"outcome_id": "bu_sari_midday_pass"
+				}
+			]
+		},
+		"reply_midday_food": {
+			"lines": [
+				{
+					"text": "Nasi bungkus masih hangat di rak warung depan."
+				}
+			]
+		},
+		"reply_midday_work": {
+			"lines": [
+				{
+					"text": "Cek Restoran Kelabu, masuknya jam 8 pagi."
+				},
+				{
+					"text": "Seragamnya ada di Toko Baju sebelah warung."
+				}
+			]
+		},
+		"reply_midday_bye": {
+			"lines": [
+				{
+					"text": "Baiklah, hati-hati di jalan dan jaga stamina ya."
+				}
+			]
+		},
+		"kos_morning": {
+			"lines": [
+				{
+					"text": "Pagi-pagi udara di halaman kos masih sejuk ya."
+				}
+			],
+			"next": "kos_morning_end"
+		},
+		"kos_morning_end": {
+			"lines": [
+				{
+					"text": "Jam tujuh nanti saya buka Warung Kelabu depan."
+				}
+			]
+		},
+		"kos_evening": {
+			"lines": [
+				{
+					"text": "Warung sudah tutup. Kamu baru pulang juga?"
+				}
+			],
+			"choices": [
+				{
+					"id": "ask_kos_life",
+					"label": "Tanya suasana kos ini",
+					"next": "reply_kos_life",
+					"outcome_id": "bu_sari_asked_kos"
+				},
+				{
+					"id": "say_goodnight",
+					"label": "Iya, mau istirahat dulu",
+					"next": "reply_kos_rest",
+					"outcome_id": "bu_sari_goodnight"
+				}
+			]
+		},
+		"reply_kos_life": {
+			"lines": [
+				{
+					"text": "Penghuni di sini rata-rata perantau pekerja."
+				},
+				{
+					"text": "Kos sederhana, yang penting aman dan dekat."
+				}
+			]
+		},
+		"reply_kos_rest": {
+			"lines": [
+				{
+					"text": "Bagus, istirahat ya. Jangan pingsan di jalan."
+				}
+			]
+		}
+	}
+}

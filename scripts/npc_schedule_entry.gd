@@ -18,6 +18,7 @@ enum ScheduleBehavior {
 @export var behavior: ScheduleBehavior = ScheduleBehavior.STAND
 @export var facing: StringName = &"f"
 @export var activity_label: String = ""
+@export var dialogue_node_id: StringName = &""
 @export var dialogue_lines: Array[String] = []
 
 

@@ -8,6 +8,7 @@ const NpcScheduleEntryScript := preload("res://scripts/npc_schedule_entry.gd")
 @export var display_name: String = ""
 @export var role_title: String = ""
 @export var sprite_frames: SpriteFrames = null
+@export_file("*.json") var dialogue_file: String = ""
 @export var default_dialogue_lines: Array[String] = []
 @export var schedule: Array[NpcScheduleEntry] = []
 
