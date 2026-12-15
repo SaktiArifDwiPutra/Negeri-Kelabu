@@ -13,6 +13,8 @@
 [ext_resource type="Script" uid="uid://b234cpiyapydq" path="res://scripts/ambient_npc_spawner.gd" id="12_jhx03"]
 [ext_resource type="Resource" uid="uid://cte67go62p384" path="res://inventory/items/dark_jacket.tres" id="12_o8fc1"]
 [ext_resource type="Script" uid="uid://c4lxy5kq0w7q4" path="res://scripts/ambient_npc_spawn_point.gd" id="13_o8fc1"]
+[ext_resource type="Script" uid="uid://b8goy08fwqfm2" path="res://scripts/npc_scene_host.gd" id="14_xo05s"]
+[ext_resource type="Script" uid="uid://b00pllfwu7qjo" path="res://scripts/npc_anchor.gd" id="15_dss4m"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_i7141"]
 size = Vector2(56, 16)
@@ -155,3 +157,30 @@ variant_id = &"variant_03"
 move_mode = 1
 roam_bounds = Rect2(672, 288, 64, 32)
 variation_indices = Array[int]([2, 3, 5])
+
+[node name="NpcSceneHost" type="Node2D" parent="." unique_id=1503213671]
+script = ExtResource("14_xo05s")
+excluded_zones = Array[Rect2]([Rect2(88, 152, 84, 108), Rect2(316, 168, 88, 64), Rect2(460, 168, 72, 60), Rect2(600, 164, 80, 76), Rect2(136, 480, 80, 76), Rect2(780, 112, 72, 68)])
+
+[node name="AnchorWarungPost" type="Marker2D" parent="NpcSceneHost" unique_id=314494376]
+position = Vector2(392, 246)
+script = ExtResource("15_dss4m")
+anchor_id = &"warung_post"
+is_default_fallback = true
+
+[node name="AnchorRestaurantFront" type="Marker2D" parent="NpcSceneHost" unique_id=920180425]
+position = Vector2(236, 504)
+script = ExtResource("15_dss4m")
+anchor_id = &"restaurant_front"
+
+[node name="AnchorStreetEvening" type="Marker2D" parent="NpcSceneHost" unique_id=850836431]
+position = Vector2(816, 260)
+script = ExtResource("15_dss4m")
+anchor_id = &"street_evening"
+stroll_bounds = Rect2(768, 232, 96, 56)
+
+[node name="AnchorToKosCourtyard" type="Marker2D" parent="NpcSceneHost" unique_id=787515733]
+position = Vector2(156, 248)
+script = ExtResource("15_dss4m")
+anchor_id = &"to_kos_courtyard"
+default_facing = &"b"

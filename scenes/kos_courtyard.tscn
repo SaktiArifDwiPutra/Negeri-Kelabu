@@ -5,6 +5,8 @@
 [ext_resource type="Script" uid="uid://cq2efib55gl5v" path="res://scripts/door_portal.gd" id="3_lov1b"]
 [ext_resource type="PackedScene" uid="uid://1crgcbl52nqg" path="res://scenes/player.tscn" id="4_0mcve"]
 [ext_resource type="Script" uid="uid://dxc0jls6acl45" path="res://scripts/day_phase_lighting.gd" id="6_5gxsb"]
+[ext_resource type="Script" uid="uid://b8goy08fwqfm2" path="res://scripts/npc_scene_host.gd" id="6_lov1b"]
+[ext_resource type="Script" uid="uid://b00pllfwu7qjo" path="res://scripts/npc_anchor.gd" id="7_0mcve"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_l6fvs"]
 size = Vector2(56, 20)
@@ -88,3 +90,24 @@ position = Vector2(128, 520)
 
 [node name="DayPhaseLighting" type="CanvasModulate" parent="." unique_id=367658695]
 script = ExtResource("6_5gxsb")
+
+[node name="NpcSceneHost" type="Node2D" parent="." unique_id=1459514458]
+script = ExtResource("6_lov1b")
+excluded_zones = Array[Rect2]([Rect2(96, 504, 64, 72), Rect2(54, 344, 64, 48)])
+
+[node name="AnchorCourtyardFront" type="Marker2D" parent="NpcSceneHost" unique_id=2066739956]
+position = Vector2(168, 496)
+script = ExtResource("7_0mcve")
+anchor_id = &"courtyard_front"
+is_default_fallback = true
+
+[node name="AnchorCourtyardCorridor" type="Marker2D" parent="NpcSceneHost" unique_id=397447661]
+position = Vector2(152, 272)
+script = ExtResource("7_0mcve")
+anchor_id = &"courtyard_corridor"
+default_facing = &"l"
+
+[node name="AnchorToWorld" type="Marker2D" parent="NpcSceneHost" unique_id=160482551]
+position = Vector2(128, 536)
+script = ExtResource("7_0mcve")
+anchor_id = &"to_world"
