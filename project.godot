@@ -20,6 +20,7 @@ config/icon="res://arts/icon.svg"
 GameClock="*res://scripts/game_clock.gd"
 GameState="*res://scripts/game_state.gd"
 SceneTransition="*uid://ckm5yirmcywll"
+NpcManager="*res://scripts/npc_manager.gd"
 
 [display]
 

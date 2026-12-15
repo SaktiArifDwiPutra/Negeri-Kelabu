@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="NpcProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/npc_schedule_entry.gd" id="1_lkxyk"]
+[ext_resource type="Script" path="res://scripts/npc_profile.gd" id="2_ly8aw"]
+[ext_resource type="SpriteFrames" path="res://resources/npcs/bu_sari_frames.tres" id="3_w4qhf"]
+
+[sub_resource type="Resource" id="Resource_lkxyk"]
+script = ExtResource("1_lkxyk")
+entry_id = &"morning_courtyard"
+start_hour = 5
+scene_path = "res://scenes/kos_courtyard.tscn"
+anchor_id = &"courtyard_front"
+portal_anchor_id = &"to_kos_courtyard"
+activity_label = "Persiapan pagi di halaman kos"
+dialogue_lines = Array[String](["Pagi-pagi gini udara di halaman kos masih sejuk ya.", "Sebentar lagi saya buka Warung Kelabu di depan jalan."])
+
+[sub_resource type="Resource" id="Resource_ly8aw"]
+script = ExtResource("1_lkxyk")
+entry_id = &"warung_shift"
+start_hour = 7
+anchor_id = &"warung_post"
+portal_anchor_id = &"to_world"
+activity_label = "Menjaga Warung Kelabu"
+dialogue_lines = Array[String](["Mampir ke warung kalau butuh air mineral atau nasi bungkus.", "Kalau mau beli barang, langsung saja cek konter warung di sebelah."])
+
+[sub_resource type="Resource" id="Resource_w4qhf"]
+script = ExtResource("1_lkxyk")
+entry_id = &"evening_courtyard"
+start_hour = 19
+scene_path = "res://scenes/kos_courtyard.tscn"
+anchor_id = &"courtyard_front"
+portal_anchor_id = &"to_kos_courtyard"
+facing = &"l"
+activity_label = "Istirahat malam di halaman kos"
+dialogue_lines = Array[String](["Jualan hari ini lumayan ramai, sekarang waktunya istirahat.", "Jangan lupa makan malam sebelum istirahat di kamar."])
+
+[resource]
+script = ExtResource("2_ly8aw")
+npc_id = &"bu_sari"
+display_name = "Bu Sari"
+role_title = "Pemilik Warung Kelabu"
+sprite_frames = ExtResource("3_w4qhf")
+default_dialogue_lines = Array[String](["Selamat pagi, mau cari kebutuhan harian apa hari ini?"])
+schedule = Array[ExtResource("1_lkxyk")]([SubResource("Resource_lkxyk"), SubResource("Resource_ly8aw"), SubResource("Resource_w4qhf")])

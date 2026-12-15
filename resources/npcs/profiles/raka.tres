@@ -1,0 +1,55 @@
+[gd_resource type="Resource" script_class="NpcProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/npc_schedule_entry.gd" id="1_4a0t5"]
+[ext_resource type="Script" path="res://scripts/npc_profile.gd" id="2_au5qu"]
+[ext_resource type="SpriteFrames" path="res://resources/npcs/raka_frames.tres" id="3_khm6g"]
+
+[sub_resource type="Resource" id="Resource_4a0t5"]
+script = ExtResource("1_4a0t5")
+entry_id = &"morning_prep"
+start_hour = 5
+scene_path = "res://scenes/kos_courtyard.tscn"
+anchor_id = &"courtyard_corridor"
+portal_anchor_id = &"to_kos_courtyard"
+facing = &"l"
+activity_label = "Bersiap kerja pagi di lorong kos"
+dialogue_lines = Array[String](["Pagi! Sebentar lagi jam delapan saya mau masuk shift di restoran.", "Kalau mau melamar kerja pelayan juga, cek Restoran Kelabu di ujung jalan."])
+
+[sub_resource type="Resource" id="Resource_au5qu"]
+script = ExtResource("1_4a0t5")
+entry_id = &"resto_shift"
+start_hour = 8
+anchor_id = &"restaurant_front"
+portal_anchor_id = &"to_world"
+activity_label = "Bertugas di Restoran Kelabu"
+dialogue_lines = Array[String](["Pelanggan siang di Restoran Kelabu suka pesan nasi goreng sama es teh.", "Pastikan pakai seragam pelayan kalau mau ikut ambil shift di sini."])
+
+[sub_resource type="Resource" id="Resource_khm6g"]
+script = ExtResource("1_4a0t5")
+entry_id = &"evening_stroll"
+start_hour = 17
+anchor_id = &"street_evening"
+portal_anchor_id = &"to_world"
+behavior = 1
+activity_label = "Jalan santai sore setelah shift"
+dialogue_lines = Array[String](["Shift sore sudah kelar, lumayan pegal berdiri seharian.", "Saya santai sebentar di pinggir jalan sebelum balik ke kos."])
+
+[sub_resource type="Resource" id="Resource_tuxxo"]
+script = ExtResource("1_4a0t5")
+entry_id = &"night_kos"
+start_hour = 20
+scene_path = "res://scenes/kos_courtyard.tscn"
+anchor_id = &"courtyard_corridor"
+portal_anchor_id = &"to_kos_courtyard"
+facing = &"l"
+activity_label = "Beristirahat di lorong kos"
+dialogue_lines = Array[String](["Malam-malam gini paling enak istirahat sebelum jam sebelas malam.", "Hati-hati jangan sampai ketiduran di jalanan kota ya."])
+
+[resource]
+script = ExtResource("2_au5qu")
+npc_id = &"raka"
+display_name = "Raka"
+role_title = "Tetangga Kos & Pekerja Restoran"
+sprite_frames = ExtResource("3_khm6g")
+default_dialogue_lines = Array[String](["Halo, semangat kerja hari ini ya!"])
+schedule = Array[ExtResource("1_4a0t5")]([SubResource("Resource_4a0t5"), SubResource("Resource_au5qu"), SubResource("Resource_khm6g"), SubResource("Resource_tuxxo")])

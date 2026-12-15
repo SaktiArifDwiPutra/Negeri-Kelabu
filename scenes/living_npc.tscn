@@ -1,0 +1,42 @@
+[gd_scene format=3 uid="uid://h5yq7ga3c06q"]
+
+[ext_resource type="Script" uid="uid://bsv03g1ow2khi" path="res://scripts/living_npc.gd" id="1_gmrbb"]
+[ext_resource type="SpriteFrames" path="res://resources/npcs/bu_sari_frames.tres" id="2_q6dfa"]
+[ext_resource type="Script" uid="uid://bqpt6sq64arkv" path="res://scenes/npc_dialogue.gd" id="3_0ho8n"]
+[ext_resource type="PackedScene" uid="uid://3c6x4snr7heu" path="res://dialogues/dialogue.tscn" id="4_g3shf"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_m0e4a"]
+radius = 4.0
+height = 8.0
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_8cwbe"]
+size = Vector2(30, 28)
+
+[node name="LivingNPC" type="CharacterBody2D" unique_id=1392835399]
+collision_layer = 16
+collision_mask = 19
+motion_mode = 1
+script = ExtResource("1_gmrbb")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=57401592]
+position = Vector2(0, -8)
+scale = Vector2(0.5, 0.5)
+sprite_frames = ExtResource("2_q6dfa")
+animation = &"idle b"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1727614534]
+shape = SubResource("CapsuleShape2D_m0e4a")
+
+[node name="DialogueInteractable" type="Area2D" parent="." unique_id=2139027140]
+collision_layer = 32
+collision_mask = 0
+script = ExtResource("3_0ho8n")
+prompt_text = "Talk"
+prompt_offset = Vector2(0, -26)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="DialogueInteractable" unique_id=1684057961]
+position = Vector2(0, -4)
+shape = SubResource("RectangleShape2D_8cwbe")
+
+[node name="dialogue" parent="." unique_id=656992186 instance=ExtResource("4_g3shf")]
+d_file = ""
