@@ -816,6 +816,16 @@ flowchart TD
 
 ---
 
+### Optional Side Activity — *Jasa Warga* (Neighborhood Service App)
+**Status:** IN PROGRESS (Milestones A & B `VERIFIED / COMPLETED`; Milestones C–F `NOT STARTED`)
+**Design Reference:** [`../design/NEIGHBORHOOD_SERVICE_APP_DESIGN.md`](../design/NEIGHBORHOOD_SERVICE_APP_DESIGN.md)
+**Boundary:** Independent of `GOAL 22` Save/Load implementation (keeps runtime state JSON-compatible; no Save/Load hooks included until `GOAL 22`).
+- **Milestone A — Core Data & Discovery Engine (`VERIFIED / COMPLETED`):** Data resources (`ServiceRequestData`, `ServiceRegionData`, `ServiceRewardData`, `PhoneTierData`, `ServiceRequestCategory`), injectable RNG & Weather adapter, `ServiceDiscoveryEngine`, `ServiceDiscoveryTrigger`, `NpcManager.get_npc_availability()`, regional caps, visit hysteresis, and `00:00` daily resets (`73/73` tests passed). Documented in [`features/MILESTONE-A-JASA-WARGA-DISCOVERY-ENGINE.md`](../development/features/MILESTONE-A-JASA-WARGA-DISCOVERY-ENGINE.md).
+- **Milestone B — Request Lifecycle, Rewards & Shop Hooks (`VERIFIED / COMPLETED`):** Full request lifecycle (`discovered`, `accepted`, `ready_to_claim`, `completed`, `rejected`, `cancelled`, `expired`), completion-location & item-consumption guards, 9-point atomic multi-reward claim/rollback transactions, explicit finite vs. unlimited discount vouchers, deterministic voucher tie-breaking & cleanup, multi-unit pricing, `WarungShopUI` live discount refresh, and item-selling prerequisites with explicit non-sellables (`123/123` tests passed). Documented in [`features/MILESTONE-B-JASA-WARGA-LIFECYCLE-AND-REWARDS.md`](../development/features/MILESTONE-B-JASA-WARGA-LIFECYCLE-AND-REWARDS.md).
+- **Milestones C–F (`NOT STARTED`):** Phone shell & `Jasa Warga` UI (Milestone C), starter world triggers & NPC request pools (Milestone D), Phone tier upgrades & expansions (Milestone E), and narrative hand-off event (Milestone F).
+
+---
+
 ## 11. Intentionally Deferred / Backlog Items (`PROPOSED`)
 
 - **Prototype Cleanup Backlog (Approve Before Deleting):** `scenes/static_body_2d.*` (duplicate of `apple_collectable.*`), `scenes/apple_tree.*`, `scenes/apple_collectable.*`, `inventory/items/wood.tres`, orphaned `inventory/items/item sample kayu.png.import`, and `dialogues/json/npc_chats.json` meme test data.
