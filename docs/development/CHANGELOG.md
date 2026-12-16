@@ -9,6 +9,11 @@ Per [`../DEVELOPMENT_RULESET.md`](../DEVELOPMENT_RULESET.md) §8, historical ent
 
 ## [Unreleased]
 
+### Changed (Post-20B — Hotbar-First Item Intake — `VERIFIED`)
+- **2026-12-15:** Updated default item intake routing in [`scripts/game_state.gd`](../../scripts/game_state.gd) (`add_item()`, `can_add_item()`, feeding `try_collect_world_item()`, `collect_item()`, and `purchase_item()`) to merge/fill the `6`-slot **Hotbar** first and overflow remaining quantities into the `12`-slot **Backpack** only after the Hotbar is full (`add_item_to_container()` and `can_add_item_to_container()` remain strictly single-container).
+- **Equipment Compatibility:** Added `equip_from_container()`, updated `equip_from_backpack()` split swaps to check `can_add_item_to_container(ContainerType.BACKPACK, ...)` instead of combined Hotbar+Backpack capacity, and expanded `_find_outfit_location()` / `has_outfit_item()` / `get_owned_outfits()` / `equip_outfit()` across Equipment, Backpack, and Hotbar so outfits purchased into the Hotbar remain accessible from `WardrobeUI` while keeping `Inv_UI` `Equip` and `FOOD`-only Hotbar quick-use rules unchanged.
+- **Verification:** Verified `0` LSP errors/warnings on modified/dependent scripts, `31/31` GOAL 20A assertions, `25/25` GOAL 20B assertions, `test_inventory_full_refinement.gd`, `test_non_stackable.gd`, GOAL 13–19 regression suites (`test_goal13`–`test_goal19`), and graphical live Godot 4.7 verification.
+
 ### Added / Changed (GOAL 20B — Persistent Hotbar HUD, Quick Transfers & Quick-Use Controls — `VERIFIED / COMPLETED`)
 - **2026-12-15:** Implemented persistent bottom `HotbarHud`, synced `Inv_UI` Backpack↔Hotbar transfers, and `FOOD`-only quick-use controls (`VERIFIED / COMPLETED`).
 - **Persistent Hotbar HUD & Selection Controls ([`scenes/hotbar_hud.tscn`](../../scenes/hotbar_hud.tscn), [`scripts/hotbar_hud.gd`](../../scripts/hotbar_hud.gd), [`scripts/game_state.gd`](../../scripts/game_state.gd), [`project.godot`](../../project.godot)):** Mounted `6`-slot `HotbarHud` (`layer = 2`, `"gameplay_hud"`) with `hotbar_1`..`hotbar_6` (`1–6`), scroll-wheel cycling, `quick_use` (`F`) + Right-Click `FOOD`-only consumption (leaving `E` strictly for world interactions), and automatic hiding during modals, Dialogue, transitions, and `WaiterMinigame`.

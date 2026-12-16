@@ -548,7 +548,31 @@ func add_item_to_container(container: ContainerType, item_or_id: Variant, amount
 
 
 func add_item(item_or_id: Variant, amount: int = 1) -> int:
-	return add_item_to_container(ContainerType.BACKPACK, item_or_id, amount)
+	if amount <= 0:
+		return 0
+	var item: ItemData = resolve_item(item_or_id)
+	if item == null or item.id.is_empty():
+		push_warning("GameState: attempted to add invalid item '%s'." % [str(item_or_id)])
+		return amount
+
+	var after_hotbar: int = _merge_and_fill_slots(_hotbar_slots, item, amount)
+	var added_hotbar: int = amount - after_hotbar
+	var remaining: int = after_hotbar
+	var added_backpack: int = 0
+
+	if remaining > 0:
+		remaining = _merge_and_fill_slots(_inventory_slots, item, remaining)
+		added_backpack = after_hotbar - remaining
+
+	var total_added: int = added_hotbar + added_backpack
+	if total_added > 0:
+		item_added.emit(item, total_added)
+	if added_hotbar > 0:
+		_emit_container_changed(ContainerType.HOTBAR)
+	if added_backpack > 0:
+		_emit_container_changed(ContainerType.BACKPACK)
+
+	return remaining
 
 
 func collect_item(item_or_id: Variant, amount: int = 1) -> bool:
@@ -1095,7 +1119,16 @@ func _serialize_debt_record(entry: Dictionary, current_day: int) -> Dictionary:
 
 
 func can_add_item(item_or_id: Variant, amount: int = 1) -> bool:
-	return can_add_item_to_container(ContainerType.BACKPACK, item_or_id, amount)
+	if amount <= 0:
+		return true
+	var item: ItemData = resolve_item(item_or_id)
+	if item == null or item.id.is_empty():
+		return false
+	var hotbar_space: int = _get_available_space_in_slots(_hotbar_slots, item, amount)
+	if hotbar_space >= amount:
+		return true
+	var backpack_space: int = _get_available_space_in_slots(_inventory_slots, item, amount - hotbar_space)
+	return (hotbar_space + backpack_space) >= amount
 
 
 func can_add_item_to_container(container: ContainerType, item_or_id: Variant, amount: int = 1) -> bool:
@@ -1273,21 +1306,39 @@ func get_equipment_slots() -> Dictionary:
 	return _equipment_slots.duplicate()
 
 
-func has_outfit_item(outfit_id: StringName) -> bool:
+func _find_outfit_location(outfit_id: StringName) -> Dictionary:
 	if outfit_id.is_empty():
-		return false
+		return {}
 	for equip_slot_key: Variant in _equipment_slots.keys():
 		var eq_item: ItemData = _equipment_slots[equip_slot_key] as ItemData
 		if eq_item != null and eq_item.can_equip() and eq_item.outfit_id == outfit_id:
-			return true
-	for slot: Dictionary in _inventory_slots:
+			return {"equipped": true, "equip_slot": equip_slot_key}
+	for container: ContainerType in [ContainerType.BACKPACK, ContainerType.HOTBAR]:
+		var slots_ref: Array[Dictionary] = _get_container_slots_ref(container)
+		for i: int in range(slots_ref.size()):
+			var slot: Dictionary = slots_ref[i]
+			if slot.is_empty():
+				continue
+			var item: ItemData = slot.get("item", null) as ItemData
+			var qty: int = int(slot.get("quantity", 0))
+			if item != null and qty > 0 and item.can_equip() and item.outfit_id == outfit_id:
+				return {"equipped": false, "container": container, "slot_index": i}
+	return {}
+
+
+func _collect_owned_outfits_in_slots(slots_ref: Array[Dictionary], seen: Dictionary, owned: Array[ItemData]) -> void:
+	for slot: Dictionary in slots_ref:
 		if slot.is_empty():
 			continue
 		var item: ItemData = slot.get("item", null) as ItemData
 		var qty: int = int(slot.get("quantity", 0))
-		if item != null and qty > 0 and item.can_equip() and item.outfit_id == outfit_id:
-			return true
-	return false
+		if item != null and qty > 0 and item.can_equip() and not seen.has(item.outfit_id):
+			seen[item.outfit_id] = true
+			owned.append(item)
+
+
+func has_outfit_item(outfit_id: StringName) -> bool:
+	return not _find_outfit_location(outfit_id).is_empty()
 
 
 func get_owned_outfits() -> Array[ItemData]:
@@ -1298,23 +1349,24 @@ func get_owned_outfits() -> Array[ItemData]:
 		if eq_item != null and eq_item.can_equip() and not seen.has(eq_item.outfit_id):
 			seen[eq_item.outfit_id] = true
 			owned.append(eq_item)
-	for slot: Dictionary in _inventory_slots:
-		if slot.is_empty():
-			continue
-		var item: ItemData = slot.get("item", null) as ItemData
-		var qty: int = int(slot.get("quantity", 0))
-		if item != null and qty > 0 and item.can_equip() and not seen.has(item.outfit_id):
-			seen[item.outfit_id] = true
-			owned.append(item)
+	_collect_owned_outfits_in_slots(_inventory_slots, seen, owned)
+	_collect_owned_outfits_in_slots(_hotbar_slots, seen, owned)
 	return owned
 
 
 ## Moves a clothing item from Backpack into its matching Equipment slot.
 ## Performs an atomic in-place swap if that Equipment slot is already occupied.
 func equip_from_backpack(slot_index: int) -> Dictionary:
-	if slot_index < 0 or slot_index >= _inventory_slots.size():
+	return equip_from_container(ContainerType.BACKPACK, slot_index)
+
+
+## Moves a clothing item from the specified container slot into its matching Equipment slot.
+## Performs an atomic in-place swap if that Equipment slot is already occupied.
+func equip_from_container(container: ContainerType, slot_index: int) -> Dictionary:
+	var slots_ref: Array[Dictionary] = _get_container_slots_ref(container)
+	if slot_index < 0 or slot_index >= slots_ref.size():
 		return {"ok": false, "reason": "invalid_slot", "action": "none", "outfit_id": equipped_outfit_id}
-	var slot_data: Dictionary = _inventory_slots[slot_index]
+	var slot_data: Dictionary = slots_ref[slot_index]
 	if slot_data.is_empty():
 		return {"ok": false, "reason": "empty_slot", "action": "none", "outfit_id": equipped_outfit_id}
 
@@ -1330,25 +1382,25 @@ func equip_from_backpack(slot_index: int) -> Dictionary:
 
 	if qty == 1:
 		if previous_item != null:
-			_inventory_slots[slot_index] = {"item": previous_item, "quantity": 1}
+			slots_ref[slot_index] = {"item": previous_item, "quantity": 1}
 		else:
-			_inventory_slots[slot_index] = {}
+			slots_ref[slot_index] = {}
 	else:
-		if previous_item != null and not can_add_item(previous_item, 1):
+		if previous_item != null and not can_add_item_to_container(container, previous_item, 1):
 			pickup_feedback.emit("Backpack Full!", true)
 			return {"ok": false, "reason": "backpack_full", "action": "none", "outfit_id": equipped_outfit_id}
 		slot_data["quantity"] = qty - 1
-		_inventory_slots[slot_index] = slot_data
+		slots_ref[slot_index] = slot_data
 		if previous_item != null:
-			for i: int in range(_inventory_slots.size()):
-				if _inventory_slots[i].is_empty():
-					_inventory_slots[i] = {"item": previous_item, "quantity": 1}
+			for i: int in range(slots_ref.size()):
+				if slots_ref[i].is_empty():
+					slots_ref[i] = {"item": previous_item, "quantity": 1}
 					break
 
 	_equipment_slots[target_slot] = item
 	_sync_equipped_outfit_id()
 	equipment_changed.emit(target_slot, item)
-	inventory_changed.emit()
+	_emit_container_changed(container)
 	return {
 		"ok": true,
 		"reason": "ok",
@@ -1406,15 +1458,10 @@ func equip_outfit(outfit_id: StringName) -> Dictionary:
 		return unequip_slot(ItemData.EquipSlot.BODY)
 	if equipped_outfit_id == outfit_id and get_equipped_item(ItemData.EquipSlot.BODY) != null:
 		return {"ok": true, "reason": "ok", "action": "equipped", "outfit_id": equipped_outfit_id}
-	for i: int in range(_inventory_slots.size()):
-		var slot_data: Dictionary = _inventory_slots[i]
-		if slot_data.is_empty():
-			continue
-		var item: ItemData = slot_data.get("item", null) as ItemData
-		var qty: int = int(slot_data.get("quantity", 0))
-		if item != null and qty > 0 and item.can_equip() and item.outfit_id == outfit_id:
-			return equip_from_backpack(i)
-	return {"ok": false, "reason": "not_owned", "action": "none", "outfit_id": equipped_outfit_id}
+	var loc: Dictionary = _find_outfit_location(outfit_id)
+	if loc.is_empty() or bool(loc.get("equipped", false)):
+		return {"ok": false, "reason": "not_owned", "action": "none", "outfit_id": equipped_outfit_id}
+	return equip_from_container(loc["container"] as ContainerType, int(loc["slot_index"]))
 
 
 func unequip_outfit() -> Dictionary:
