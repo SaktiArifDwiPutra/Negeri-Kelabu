@@ -560,10 +560,10 @@ flowchart TD
 **Current Condition:** Approved and completed (`2026-12-15`): `HotbarHud` (`scenes/hotbar_hud.tscn`), `hotbar_1`..`hotbar_6` + `quick_use` (`F`) inputs, adaptive `296×175 px` `Inv_UI` Hotbar integration, and dynamic `PickupToast` placement passed `25/25` GOAL 20B tests, all GOAL 13–20A regressions, and clean live Godot 4.7 verification (`0` errors, `0` warnings).
 
 ### GOAL 20 — NPC Relationships & Daily Gifting
-**Status:** NOT STARTED
+**Status:** VERIFIED / COMPLETED
 **Feature Condition:** BUILD
-**Objective:** Track Living NPC relationship tiers, enable 1-gift-per-day mechanics with Like/Neutral/Dislike preferences, and display a Character Roster UI.
-**Current Condition:** No relationship tracking, gifting, or roster UI exists.
+**Objective:** Track Living NPC relationship tiers, enable 1-gift-per-day mechanics with preference discovery, Dating Unlock Flower transitions, Thread Indicator, and 3-tab `Inv_UI` integration.
+**Current Condition:** Approved and completed (`2026-12-16`): added `Syera` (`romance_capable`), `4` starter gift items (`Cokelat`, `Mainan`, `Kue Stroberi`, `Bunga Mawar`) + outdoor pickups, complete `GameState` Friendship/demotion/MAX/flower/milestone/discovery state machine, drag-gated `HotbarHud` world gifting reusing `InteractionDetector` range, `12`-stage Red Thread of Destiny indicators on `LivingNPC` dialogue, and `Inventory`/`Pertemanan`/`Hadiah` tabs in `Inv_UI` (`69/69` GOAL 20C assertions, all GOAL 13–20B regressions, and live Godot 4.7 verification passed). Documented in [`features/GOAL-020C-FRIENDSHIP-GIFTING-AND-UI.md`](../development/features/GOAL-020C-FRIENDSHIP-GIFTING-AND-UI.md).
 **Scope:**
 - Relationship points & tiers (*Stranger → Acquaintance → Close → Friend*) per Living NPC in `GameState`.
 - Gift interaction (max 1 gift/NPC/day, resetting each day) applying preference modifiers and tailored dialogue reaction.
