@@ -2,6 +2,7 @@ class_name WarungShopInteractable
 extends Interactable
 ## Starter neighborhood warung counter Interactable opening WarungShopUI (GOAL 12).
 
+@export var shop_id: StringName = &""
 @export var shop_title: String = "Warung Kelabu"
 @export var stock_items: Array[ItemData] = [
 	preload("res://inventory/items/air_mineral.tres"),
@@ -34,5 +35,8 @@ func _can_open_shop() -> bool:
 func _on_shop_interacted(_actor: Node2D) -> void:
 	if not _can_open_shop():
 		return
-	GameState.open_shop(stock_items, shop_title)
+	var effective_shop_id: StringName = shop_id
+	if effective_shop_id.is_empty():
+		effective_shop_id = StringName(shop_title.to_lower().replace(" ", "_"))
+	GameState.open_shop(stock_items, shop_title, effective_shop_id)
 

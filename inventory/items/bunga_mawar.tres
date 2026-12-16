@@ -14,5 +14,6 @@ max_stack = 10
 retain_in_world_if_inventory_full = false
 is_dating_unlock_flower = true
 buy_price = 150
+sell_price = 0
 description = "Fragrant crimson rose. A meaningful gift when a close bond is ready."
 

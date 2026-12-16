@@ -13,5 +13,6 @@ equip_slot = 2
 stackable = false
 max_stack = 1
 buy_price = 60
+sell_price = 0
 outfit_id = &"dark_jacket"
 description = "Warm charcoal jacket over a casual tee for everyday city wear."

@@ -283,6 +283,79 @@ func _on_date_changed(_day: int, _month: int, _year: int) -> void:
 	sync_all_schedules(true)
 
 
+## Centralized read-only availability query combining schedule state, scene presence,
+## live LivingNPC interaction availability, and global modal/transition locks (Jasa Warga Milestone A).
+func get_npc_availability(npc_id: StringName, required_scene_path: String = "") -> Dictionary:
+	if npc_id.is_empty() or not _profiles.has(npc_id):
+		return {
+			"registered": false,
+			"valid_identity": false,
+			"has_active_entry": false,
+			"story_available": false,
+			"current_scene_path": "",
+			"schedule_state": ScheduleState.UNAVAILABLE_FALLBACK,
+			"in_target_scene": false,
+			"scheduled_in_target_scene_today": false,
+			"scene_is_loaded": false,
+			"has_live_actor": false,
+			"actor_available": false,
+			"global_locks_clear": false,
+		}
+
+	var prof: NpcProfile = _profiles[npc_id] as NpcProfile
+	var st: Dictionary = _states.get(npc_id, {})
+	var active_entry: NpcScheduleEntry = st.get("active_entry") as NpcScheduleEntry
+	var current_scene: String = String(st.get("current_scene_path", ""))
+	var sched_state: int = int(st.get("schedule_state", ScheduleState.AT_DESTINATION))
+
+	var scheduled_in_target: bool = false
+	if not required_scene_path.is_empty() and prof != null:
+		for entry: NpcScheduleEntry in prof.schedule:
+			if entry != null and entry.scene_path == required_scene_path:
+				scheduled_in_target = true
+				break
+
+	var loaded_scene_path: String = _get_current_scene_path()
+	var scene_is_loaded: bool = not required_scene_path.is_empty() and loaded_scene_path == required_scene_path
+
+	var live_actor: Node = _find_live_npc_actor(npc_id)
+	var has_live_actor: bool = live_actor != null and is_instance_valid(live_actor)
+	var actor_available: bool = bool(live_actor.call("is_available_for_interaction")) if (has_live_actor and live_actor.has_method("is_available_for_interaction")) else true
+
+	var global_locks_clear: bool = true
+	if get_tree() != null:
+		if get_tree().paused:
+			global_locks_clear = false
+		elif GameState != null and (GameState.is_modal_open() or GameState.is_waiter_minigame_active()):
+			global_locks_clear = false
+		elif SceneTransition != null and SceneTransition.is_transitioning():
+			global_locks_clear = false
+
+	return {
+		"registered": true,
+		"valid_identity": prof != null and not prof.npc_id.is_empty(),
+		"has_active_entry": active_entry != null,
+		"story_available": true,
+		"current_scene_path": current_scene,
+		"schedule_state": sched_state,
+		"in_target_scene": not required_scene_path.is_empty() and current_scene == required_scene_path,
+		"scheduled_in_target_scene_today": scheduled_in_target,
+		"scene_is_loaded": scene_is_loaded,
+		"has_live_actor": has_live_actor,
+		"actor_available": actor_available and global_locks_clear,
+		"global_locks_clear": global_locks_clear,
+	}
+
+
+func _find_live_npc_actor(npc_id: StringName) -> Node:
+	if get_tree() == null or npc_id.is_empty():
+		return null
+	for node: Node in get_tree().get_nodes_in_group(&"living_npcs"):
+		if node != null and is_instance_valid(node) and node.has_method("get_npc_id") and StringName(node.call("get_npc_id")) == npc_id:
+			return node
+	return null
+
+
 func _on_scene_changed() -> void:
 	sync_all_schedules(true)
 

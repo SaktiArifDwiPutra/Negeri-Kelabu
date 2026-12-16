@@ -435,6 +435,22 @@ func _normalize_facing(value: StringName) -> StringName:
 			return &"f"
 
 
+func get_npc_id() -> StringName:
+	return profile.npc_id if profile != null else &""
+
+
+func is_available_for_interaction() -> bool:
+	if not is_inside_tree():
+		return false
+	if _is_dialogue_active():
+		return false
+	if get_tree().paused or GameState.is_modal_open() or SceneTransition.is_transitioning():
+		return false
+	if _interactable != null and not _interactable.can_interact(null):
+		return false
+	return true
+
+
 func _vec_to_facing(dir: Vector2) -> StringName:
 	if dir == Vector2.RIGHT:
 		return &"r"

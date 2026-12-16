@@ -33,6 +33,8 @@ const DEFAULT_MAX_STACK: int = 10
 @export var hunger_restore: float = 0.0
 @export var stamina_restore: float = 0.0
 @export_range(0, 999999, 1) var buy_price: int = 0
+## Explicit sell price when >= 0; -1 derives a conservative fallback (50% of buy_price) when sellable.
+@export_range(-1, 999999, 1) var sell_price: int = -1
 @export var outfit_id: StringName = &""
 @export_multiline var description: String = ""
 
@@ -57,6 +59,16 @@ func get_equip_slot_name() -> String:
 			return "Footwear"
 		_:
 			return "None"
+
+
+func get_effective_sell_price() -> int:
+	if is_story_or_quest_protected:
+		return 0
+	if sell_price >= 0:
+		return sell_price
+	if buy_price > 0:
+		return maxi(1, floori(float(buy_price) * 0.5))
+	return 0
 
 
 func get_effective_max_stack() -> int:

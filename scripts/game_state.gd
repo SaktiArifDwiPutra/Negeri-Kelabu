@@ -25,6 +25,17 @@ signal outfit_changed(outfit_id: StringName)
 signal equipment_changed(equip_slot: ItemData.EquipSlot, item: ItemData)
 signal relationship_changed(npc_id: StringName, state: Dictionary)
 signal gift_delivered(npc_id: StringName, result: Dictionary)
+signal service_request_discovered(record: Dictionary)
+signal service_discovery_evaluated(result: Dictionary)
+signal service_daily_reset(day_index: int)
+signal service_state_changed()
+signal service_request_accepted(record: Dictionary)
+signal service_request_rejected(record: Dictionary)
+signal service_request_cancelled(record: Dictionary)
+signal service_request_expired(record: Dictionary)
+signal service_request_ready(record: Dictionary)
+signal service_request_completed(record: Dictionary, claim_result: Dictionary)
+signal service_discounts_changed()
 
 enum ShiftOutcome {
 	FULL_PAY,
@@ -68,6 +79,11 @@ enum GiftReaction {
 	FAVORITE,
 }
 
+const ServiceEngineDef := preload("res://scripts/service_app/service_discovery_engine.gd")
+const ServiceRegionDef := preload("res://scripts/service_app/service_region_data.gd")
+const ServiceRewardDef := preload("res://scripts/service_app/service_reward_data.gd")
+const ServicePhoneTierDef := preload("res://scripts/service_app/phone_tier_data.gd")
+
 const DEFAULT_MAX_STAT: float = 100.0
 const SURVIVAL_MINUTES_PER_STEP: int = 10
 const SURVIVAL_SECONDS_PER_STEP: float = 7.0
@@ -108,6 +124,7 @@ const FUNCTIONAL_EQUIP_SLOTS: Array[ItemData.EquipSlot] = [
 	ItemData.EquipSlot.BODY,
 ]
 const STARTING_MONEY: int = 150
+const MAX_SAFE_WALLET: int = 2000000000
 const CURRENCY_NAME: String = "Receh"
 const CURRENCY_SYMBOL: String = "RCH"
 const ITEM_RESOURCE_PATHS: Array[String] = [
@@ -225,6 +242,9 @@ var _equipment_slots: Dictionary = {
 var _item_catalog: Dictionary = {}
 var _relationships: Dictionary = {}
 var _wild_pickup_collected_days: Dictionary = {}
+var _service_engine: ServiceEngineDef = null
+var _service_shop_discounts: Array[Dictionary] = []
+var _next_service_voucher_seq: int = 1
 
 ## Modular recovery definitions keyed by RecoveryReason.
 ## Kept data-driven so GOAL 13 can redirect HEALTH_FAINT to a hospital with a fee.
@@ -281,6 +301,7 @@ func _ready() -> void:
 	_mount_clinic_ui()
 	_mount_job_ui()
 	_mount_wardrobe_ui()
+	_init_service_engine()
 
 
 func _process(delta: float) -> void:
@@ -1219,6 +1240,32 @@ func can_add_item(item_or_id: Variant, amount: int = 1) -> bool:
 	return (hotbar_space + backpack_space) >= amount
 
 
+## Simulates inserting multiple distinct item/quantity pairs together (Hotbar-first, Backpack overflow)
+## without mutating real inventory slots or emitting signals.
+func can_add_item_bundle(bundle: Array) -> bool:
+	if bundle.is_empty():
+		return true
+	var sim_hotbar: Array[Dictionary] = _clone_slot_array(_hotbar_slots)
+	var sim_backpack: Array[Dictionary] = _clone_slot_array(_inventory_slots)
+	for entry: Variant in bundle:
+		if not (entry is Dictionary):
+			return false
+		var d: Dictionary = entry as Dictionary
+		var qty: int = int(d.get("quantity", 0))
+		if qty <= 0:
+			return false
+		var item_ref: Variant = d.get("item", d.get("item_id", &""))
+		var item: ItemData = resolve_item(item_ref)
+		if item == null or item.id.is_empty():
+			return false
+		var rem: int = _merge_and_fill_slots(sim_hotbar, item, qty)
+		if rem > 0:
+			rem = _merge_and_fill_slots(sim_backpack, item, rem)
+		if rem > 0:
+			return false
+	return true
+
+
 func can_add_item_to_container(container: ContainerType, item_or_id: Variant, amount: int = 1) -> bool:
 	if amount <= 0:
 		return true
@@ -1228,7 +1275,220 @@ func can_add_item_to_container(container: ContainerType, item_or_id: Variant, am
 	return _get_available_space_in_slots(_get_container_slots_ref(container), item, amount) >= amount
 
 
-func purchase_item(item_or_id: Variant, quantity: int = 1) -> Dictionary:
+## Returns true if voucher `cand` strictly outranks `best` under deterministic priority:
+## 1. Higher discount_percent
+## 2. Finite-use before unlimited-use
+## 3. Earliest positive expires_day_index (non-expiring last)
+## 4. Lowest remaining finite uses
+## 5. Stable creation order (created_seq ascending, then voucher_id ascending)
+func _is_voucher_higher_priority(cand: Dictionary, best: Dictionary) -> bool:
+	var cand_pct: float = clampf(float(cand.get("discount_percent", 0.0)), 0.0, 1.0)
+	var best_pct: float = clampf(float(best.get("discount_percent", 0.0)), 0.0, 1.0)
+	if not is_equal_approx(cand_pct, best_pct):
+		return cand_pct > best_pct
+
+	var cand_unlim: bool = bool(cand.get("unlimited_uses", false))
+	var best_unlim: bool = bool(best.get("unlimited_uses", false))
+	if cand_unlim != best_unlim:
+		return not cand_unlim
+
+	var cand_exp: int = int(cand.get("expires_day_index", -1))
+	var best_exp: int = int(best.get("expires_day_index", -1))
+	var cand_has_exp: bool = cand_exp > 0
+	var best_has_exp: bool = best_exp > 0
+	if cand_has_exp != best_has_exp:
+		return cand_has_exp
+	if cand_has_exp and best_has_exp and cand_exp != best_exp:
+		return cand_exp < best_exp
+
+	if not cand_unlim:
+		var cand_rem: int = int(cand.get("remaining_uses", 0))
+		var best_rem: int = int(best.get("remaining_uses", 0))
+		if cand_rem != best_rem:
+			return cand_rem < best_rem
+
+	var cand_seq: int = int(cand.get("created_seq", -1))
+	var best_seq: int = int(best.get("created_seq", -1))
+	if cand_seq >= 0 and best_seq >= 0 and cand_seq != best_seq:
+		return cand_seq < best_seq
+
+	return String(cand.get("voucher_id", "")) < String(best.get("voucher_id", ""))
+
+
+## Read-only active voucher query. Never mutates stored vouchers or emits signals.
+func get_active_shop_discounts(shop_id: StringName = &"", day_index_override: int = -1) -> Array[Dictionary]:
+	var current_day: int = day_index_override if day_index_override >= 1 else get_current_day_index()
+	var target_shop: String = String(shop_id)
+	var active: Array[Dictionary] = []
+	for v: Dictionary in _service_shop_discounts:
+		var exp_day: int = int(v.get("expires_day_index", -1))
+		if exp_day > 0 and current_day > exp_day:
+			continue
+		var is_unlimited: bool = bool(v.get("unlimited_uses", false))
+		var rem_uses: int = int(v.get("remaining_uses", 0))
+		if is_unlimited:
+			if rem_uses < 0:
+				continue
+		elif rem_uses <= 0:
+			continue
+		var v_shop: String = String(v.get("shop_id", ""))
+		if not target_shop.is_empty() and v_shop != target_shop and v_shop != "*":
+			continue
+		active.append(v.duplicate(true))
+	active.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return _is_voucher_higher_priority(a, b)
+	)
+	return active
+
+
+## Centralized cleanup removing expired or depleted finite vouchers. Emits only when stored state changes.
+func prune_expired_shop_discounts(day_index_override: int = -1, emit_if_changed: bool = true) -> int:
+	var current_day: int = day_index_override if day_index_override >= 1 else get_current_day_index()
+	var removed: int = 0
+	for i: int in range(_service_shop_discounts.size() - 1, -1, -1):
+		var v: Dictionary = _service_shop_discounts[i]
+		var exp_day: int = int(v.get("expires_day_index", -1))
+		var is_expired: bool = exp_day > 0 and current_day > exp_day
+		var is_unlimited: bool = bool(v.get("unlimited_uses", false))
+		var rem_uses: int = int(v.get("remaining_uses", 0))
+		var is_depleted: bool = (not is_unlimited) and rem_uses <= 0
+		if is_expired or is_depleted:
+			_service_shop_discounts.remove_at(i)
+			removed += 1
+	if removed > 0 and emit_if_changed:
+		service_discounts_changed.emit()
+	return removed
+
+
+func get_effective_item_price(item_or_id: Variant, shop_id: StringName = &"", quantity: int = 1) -> Dictionary:
+	var qty: int = maxi(1, quantity)
+	var item: ItemData = resolve_item(item_or_id)
+	if item == null or item.buy_price <= 0:
+		return {
+			"base_price": 0,
+			"final_price": 0,
+			"total_price": 0,
+			"discounted_units": 0,
+			"undiscounted_units": qty,
+			"discount_percent": 0.0,
+			"voucher_id": "",
+			"voucher_unlimited": false,
+			"voucher_remaining_uses": 0,
+		}
+	var base_price: int = item.buy_price
+	if shop_id.is_empty():
+		return {
+			"base_price": base_price,
+			"final_price": base_price,
+			"total_price": base_price * qty,
+			"discounted_units": 0,
+			"undiscounted_units": qty,
+			"discount_percent": 0.0,
+			"voucher_id": "",
+			"voucher_unlimited": false,
+			"voucher_remaining_uses": 0,
+		}
+
+	var active: Array[Dictionary] = get_active_shop_discounts(shop_id)
+	if active.is_empty():
+		return {
+			"base_price": base_price,
+			"final_price": base_price,
+			"total_price": base_price * qty,
+			"discounted_units": 0,
+			"undiscounted_units": qty,
+			"discount_percent": 0.0,
+			"voucher_id": "",
+			"voucher_unlimited": false,
+			"voucher_remaining_uses": 0,
+		}
+
+	var best: Dictionary = active[0]
+	var best_percent: float = clampf(float(best.get("discount_percent", 0.0)), 0.0, 1.0)
+	var best_voucher_id: String = String(best.get("voucher_id", ""))
+	if best_percent <= 0.0 or best_voucher_id.is_empty():
+		return {
+			"base_price": base_price,
+			"final_price": base_price,
+			"total_price": base_price * qty,
+			"discounted_units": 0,
+			"undiscounted_units": qty,
+			"discount_percent": 0.0,
+			"voucher_id": "",
+			"voucher_unlimited": false,
+			"voucher_remaining_uses": 0,
+		}
+
+	var discounted_unit: int = roundi(float(base_price) * (1.0 - best_percent))
+	if best_percent < 1.0:
+		discounted_unit = maxi(1, discounted_unit)
+	else:
+		discounted_unit = 0
+	discounted_unit = mini(base_price, discounted_unit)
+
+	var is_unlimited: bool = bool(best.get("unlimited_uses", false))
+	var rem_uses: int = int(best.get("remaining_uses", 0))
+	var discounted_units: int = qty if is_unlimited else mini(qty, maxi(0, rem_uses))
+	var undiscounted_units: int = qty - discounted_units
+	var total_price: int = (discounted_units * discounted_unit) + (undiscounted_units * base_price)
+
+	return {
+		"base_price": base_price,
+		"final_price": discounted_unit,
+		"total_price": total_price,
+		"discounted_units": discounted_units,
+		"undiscounted_units": undiscounted_units,
+		"discount_percent": best_percent,
+		"voucher_id": best_voucher_id,
+		"voucher_unlimited": is_unlimited,
+		"voucher_remaining_uses": rem_uses,
+	}
+
+
+func get_item_sell_price(item_or_id: Variant) -> int:
+	var item: ItemData = resolve_item(item_or_id)
+	if item == null:
+		return 0
+	return item.get_effective_sell_price()
+
+
+func sell_item_from_container(container: ContainerType, slot_index: int, quantity: int = 1) -> Dictionary:
+	if quantity <= 0:
+		return {"sold": false, "reason": "invalid_quantity", "earned": 0}
+	var slots_ref: Array[Dictionary] = _get_container_slots_ref(container)
+	if slot_index < 0 or slot_index >= slots_ref.size():
+		return {"sold": false, "reason": "invalid_slot", "earned": 0}
+	var slot: Dictionary = slots_ref[slot_index]
+	if slot.is_empty():
+		return {"sold": false, "reason": "empty_slot", "earned": 0}
+	var item: ItemData = slot.get("item", null) as ItemData
+	if item == null or item.id.is_empty():
+		return {"sold": false, "reason": "invalid_item", "earned": 0}
+	if item.is_story_or_quest_protected:
+		return {"sold": false, "reason": "quest_protected", "earned": 0}
+	var unit_price: int = item.get_effective_sell_price()
+	if unit_price <= 0:
+		return {"sold": false, "reason": "not_sellable", "earned": 0}
+	var qty_in_slot: int = int(slot.get("quantity", 0))
+	if quantity > qty_in_slot:
+		return {"sold": false, "reason": "insufficient_quantity", "earned": 0}
+	if unit_price > MAX_SAFE_WALLET or quantity > floori(float(MAX_SAFE_WALLET) / float(maxi(1, unit_price))):
+		return {"sold": false, "reason": "wallet_limit_exceeded", "earned": 0}
+	var total_earned: int = unit_price * quantity
+	if (_money + total_earned) > MAX_SAFE_WALLET:
+		return {"sold": false, "reason": "wallet_limit_exceeded", "earned": 0}
+
+	var remove_res: Dictionary = remove_item_from_slot(container, slot_index, quantity)
+	if not bool(remove_res.get("ok", false)):
+		return {"sold": false, "reason": String(remove_res.get("reason", "remove_failed")), "earned": 0}
+
+	earn(total_earned)
+	var item_label: String = item.display_name if not item.display_name.is_empty() else String(item.id)
+	pickup_feedback.emit("Sold %d %s (+%d %s)" % [quantity, item_label, total_earned, CURRENCY_SYMBOL], false)
+	return {"sold": true, "reason": "ok", "earned": total_earned, "item_id": item.id, "quantity": quantity}
+
+
+func purchase_item(item_or_id: Variant, quantity: int = 1, shop_id: StringName = &"", consume_voucher: bool = true) -> Dictionary:
 	if quantity <= 0:
 		return {"purchased": false, "reason": "invalid_quantity", "cost": 0}
 	var item: ItemData = resolve_item(item_or_id)
@@ -1237,7 +1497,12 @@ func purchase_item(item_or_id: Variant, quantity: int = 1) -> Dictionary:
 	if item.buy_price <= 0:
 		return {"purchased": false, "reason": "not_for_sale", "cost": 0}
 
-	var total_cost: int = item.buy_price * quantity
+	var price_info: Dictionary = get_effective_item_price(item, shop_id, quantity)
+	var voucher_id: String = String(price_info.get("voucher_id", ""))
+	var discounted_units: int = int(price_info.get("discounted_units", 0))
+	var undiscounted_units: int = int(price_info.get("undiscounted_units", quantity))
+	var voucher_unlimited: bool = bool(price_info.get("voucher_unlimited", false))
+	var total_cost: int = int(price_info.get("total_price", item.buy_price * quantity))
 	if not can_afford(total_cost):
 		pickup_feedback.emit("Not enough %s!" % CURRENCY_SYMBOL, true)
 		return {"purchased": false, "reason": "insufficient_funds", "cost": total_cost}
@@ -1247,9 +1512,21 @@ func purchase_item(item_or_id: Variant, quantity: int = 1) -> Dictionary:
 
 	spend(total_cost)
 	add_item(item, quantity)
+	var consumed_uses: int = 0
+	if consume_voucher and not voucher_id.is_empty() and discounted_units > 0 and not voucher_unlimited:
+		consumed_uses = _consume_shop_discount_voucher(voucher_id, discounted_units)
 	var item_label: String = item.display_name if not item.display_name.is_empty() else String(item.id)
 	pickup_feedback.emit("Bought %d %s (-%d %s)" % [quantity, item_label, total_cost, CURRENCY_SYMBOL], false)
-	return {"purchased": true, "reason": "ok", "cost": total_cost}
+	return {
+		"purchased": true,
+		"reason": "ok",
+		"cost": total_cost,
+		"discount_percent": float(price_info.get("discount_percent", 0.0)),
+		"voucher_id": voucher_id,
+		"discounted_units": discounted_units,
+		"undiscounted_units": undiscounted_units,
+		"consumed_voucher_uses": consumed_uses,
+	}
 
 
 func is_inventory_open() -> bool:
@@ -1268,11 +1545,11 @@ func close_inventory() -> void:
 		_inv_ui.close()
 
 
-func open_shop(stock_items: Array, shop_title: String = "Warung Kelabu") -> bool:
+func open_shop(stock_items: Array, shop_title: String = "Warung Kelabu", shop_id: StringName = &"") -> bool:
 	if _shop_ui == null or not is_instance_valid(_shop_ui):
 		return false
 	if _shop_ui.has_method("open_shop"):
-		return bool(_shop_ui.open_shop(stock_items, shop_title))
+		return bool(_shop_ui.open_shop(stock_items, shop_title, shop_id))
 	return false
 
 
@@ -1792,6 +2069,208 @@ func reset_employment() -> void:
 	_last_shift_day_index = -1
 	_active_shift.clear()
 	clear_equipment()
+
+
+func _clone_slot_array(slots_ref: Array[Dictionary]) -> Array[Dictionary]:
+	var cloned: Array[Dictionary] = []
+	for slot: Dictionary in slots_ref:
+		cloned.append(slot.duplicate())
+	return cloned
+
+
+func _consume_shop_discount_voucher(voucher_id: String, uses_consumed: int = 1) -> int:
+	var consumed: int = 0
+	var collection_changed: bool = false
+	var target_consume: int = maxi(1, uses_consumed)
+	for i: int in range(_service_shop_discounts.size()):
+		var v: Dictionary = _service_shop_discounts[i]
+		if String(v.get("voucher_id", "")) != voucher_id:
+			continue
+		if bool(v.get("unlimited_uses", false)):
+			break
+		var rem: int = int(v.get("remaining_uses", 0))
+		if rem > 0:
+			consumed = mini(rem, target_consume)
+			var next_rem: int = rem - consumed
+			if next_rem <= 0:
+				_service_shop_discounts.remove_at(i)
+			else:
+				v["remaining_uses"] = next_rem
+				_service_shop_discounts[i] = v
+			collection_changed = true
+		break
+	var pruned: int = prune_expired_shop_discounts(-1, false)
+	if collection_changed or pruned > 0:
+		service_discounts_changed.emit()
+	return consumed
+
+
+func add_service_shop_discount_voucher(
+	shop_id: StringName,
+	discount_percent: float,
+	uses: int = 1,
+	valid_days: int = 0,
+	source_request_id: String = "",
+	day_index_override: int = -1,
+	unlimited_uses: bool = false
+) -> Dictionary:
+	var disc_val: Dictionary = ServiceRewardDef.validate_discount_params(shop_id, discount_percent, uses, valid_days, unlimited_uses)
+	if not bool(disc_val.get("valid", false)):
+		return {}
+	prune_expired_shop_discounts(-1, false)
+	var current_day: int = day_index_override if day_index_override >= 1 else get_current_day_index()
+	var voucher: Dictionary = {
+		"voucher_id": "vch_%d_%d" % [current_day, _next_service_voucher_seq],
+		"shop_id": String(shop_id),
+		"discount_percent": clampf(discount_percent, 0.0, 1.0),
+		"remaining_uses": 0 if unlimited_uses else uses,
+		"unlimited_uses": unlimited_uses,
+		"expires_day_index": (current_day + valid_days) if valid_days > 0 else -1,
+		"created_seq": _next_service_voucher_seq,
+		"source_request_id": source_request_id,
+	}
+	_next_service_voucher_seq += 1
+	_service_shop_discounts.append(voucher)
+	service_discounts_changed.emit()
+	return voucher.duplicate(true)
+
+
+## Transactional 9-point reward executor: pre-validates money, item rewards, vouchers, and bundle fit;
+## captures snapshot and rolls back cleanly without emitting signals if any component fails during execution.
+func execute_service_reward_bundle(
+	money_total: int,
+	item_bundle: Array,
+	vouchers: Array,
+	current_day: int,
+	source_request_id: String = "",
+	simulate_failure_after_items: bool = false
+) -> Dictionary:
+	# 1-2. Money bounds validation
+	if money_total < 0 or (_money + money_total) > MAX_SAFE_WALLET:
+		return {"ok": false, "reason": "wallet_limit_or_invalid_amount", "rolled_back": false}
+
+	# 3. Pre-validate all item/food reward definitions (no feedback signals yet)
+	var resolved_items: Array[Dictionary] = []
+	for entry: Variant in item_bundle:
+		if not (entry is Dictionary):
+			return {"ok": false, "reason": "invalid_item_entry", "rolled_back": false}
+		var d: Dictionary = entry as Dictionary
+		var qty: int = int(d.get("quantity", 0))
+		var item: ItemData = resolve_item(d.get("item", d.get("item_id", &"")))
+		if item == null or item.id.is_empty() or qty <= 0:
+			return {"ok": false, "reason": "invalid_item_reward", "rolled_back": false}
+		resolved_items.append({"item": item, "quantity": qty})
+
+	# 4. Pre-validate all discount vouchers strictly before emitting capacity feedback
+	var validated_vouchers: Array[Dictionary] = []
+	for v_raw: Variant in vouchers:
+		if not (v_raw is Dictionary):
+			return {"ok": false, "reason": "invalid_voucher", "rolled_back": false}
+		var v: Dictionary = v_raw as Dictionary
+		var s_id: StringName = StringName(v.get("shop_id", &""))
+		var pct: float = float(v.get("discount_percent", 0.0))
+		var uses: int = int(v.get("uses", 0))
+		var unlimited_uses: bool = bool(v.get("unlimited_uses", false))
+		var v_days: int = int(v.get("valid_days", 0))
+		var disc_val: Dictionary = ServiceRewardDef.validate_discount_params(s_id, pct, uses, v_days, unlimited_uses)
+		if not bool(disc_val.get("valid", false)):
+			return {"ok": false, "reason": "invalid_voucher", "rolled_back": false}
+		validated_vouchers.append({
+			"shop_id": String(s_id),
+			"discount_percent": clampf(pct, 0.0, 1.0),
+			"uses": uses,
+			"unlimited_uses": unlimited_uses,
+			"valid_days": v_days,
+		})
+
+	# 5. Pre-validate combined multi-item inventory capacity only after all definitions are valid
+	if not resolved_items.is_empty() and not can_add_item_bundle(resolved_items):
+		pickup_feedback.emit("Backpack Full!", true)
+		return {"ok": false, "reason": "backpack_full", "rolled_back": false}
+
+	# 6. Snapshot pre-claim state cleanly before any mutation
+	var snap_money: int = _money
+	var snap_hotbar: Array[Dictionary] = _clone_slot_array(_hotbar_slots)
+	var snap_backpack: Array[Dictionary] = _clone_slot_array(_inventory_slots)
+	var snap_discounts: Array[Dictionary] = _service_shop_discounts.duplicate(true)
+	var snap_voucher_seq: int = _next_service_voucher_seq
+
+	# 7. Execute mutations silently; restore snapshot cleanly on any failure
+	var hotbar_touched: bool = false
+	var backpack_touched: bool = false
+	var added_events: Array[Dictionary] = []
+
+	for ri: Dictionary in resolved_items:
+		var item_res: ItemData = ri["item"] as ItemData
+		var qty: int = int(ri["quantity"])
+		var rem: int = _merge_and_fill_slots(_hotbar_slots, item_res, qty)
+		if rem < qty:
+			hotbar_touched = true
+		var bp_rem: int = rem
+		if bp_rem > 0:
+			bp_rem = _merge_and_fill_slots(_inventory_slots, item_res, bp_rem)
+			if bp_rem < rem:
+				backpack_touched = true
+		if bp_rem > 0:
+			_money = snap_money
+			_hotbar_slots = snap_hotbar
+			_inventory_slots = snap_backpack
+			_service_shop_discounts = snap_discounts
+			_next_service_voucher_seq = snap_voucher_seq
+			return {"ok": false, "reason": "backpack_full", "rolled_back": true}
+		added_events.append({"item": item_res, "quantity": qty})
+
+	if simulate_failure_after_items:
+		_money = snap_money
+		_hotbar_slots = snap_hotbar
+		_inventory_slots = snap_backpack
+		_service_shop_discounts = snap_discounts
+		_next_service_voucher_seq = snap_voucher_seq
+		return {"ok": false, "reason": "simulated_execution_failure", "rolled_back": true}
+
+	if money_total > 0:
+		_money += money_total
+
+	var pruned_count: int = prune_expired_shop_discounts(current_day, false)
+	var created_vouchers: Array[Dictionary] = []
+	for v: Dictionary in validated_vouchers:
+		var unlimited_uses: bool = bool(v["unlimited_uses"])
+		var uses_val: int = 0 if unlimited_uses else int(v["uses"])
+		var v_days: int = int(v["valid_days"])
+		var voucher: Dictionary = {
+			"voucher_id": "vch_%d_%d" % [current_day, _next_service_voucher_seq],
+			"shop_id": String(v["shop_id"]),
+			"discount_percent": float(v["discount_percent"]),
+			"remaining_uses": uses_val,
+			"unlimited_uses": unlimited_uses,
+			"expires_day_index": (current_day + v_days) if v_days > 0 else -1,
+			"created_seq": _next_service_voucher_seq,
+			"source_request_id": source_request_id,
+		}
+		_next_service_voucher_seq += 1
+		_service_shop_discounts.append(voucher)
+		created_vouchers.append(voucher.duplicate(true))
+
+	# 8. Commit: emit signals only after the full bundle succeeded cleanly
+	if money_total > 0:
+		money_changed.emit(_money)
+	for ae: Dictionary in added_events:
+		item_added.emit(ae["item"] as ItemData, int(ae["quantity"]))
+	if hotbar_touched:
+		_emit_container_changed(ContainerType.HOTBAR)
+	if backpack_touched:
+		_emit_container_changed(ContainerType.BACKPACK)
+	if not created_vouchers.is_empty() or pruned_count > 0:
+		service_discounts_changed.emit()
+
+	return {
+		"ok": true,
+		"reason": "ok",
+		"rolled_back": false,
+		"money_granted": money_total,
+		"items_granted": resolved_items.size(),
+		"vouchers_granted": created_vouchers,
+	}
 
 
 func _init_inventory_slots() -> void:
@@ -2575,3 +3054,176 @@ func _build_ordinary_gift_response(prof: NpcProfile, item: ItemData, reaction_ke
 			return "Aduh, sejujurnya saya kurang cocok sama %s..." % item_label
 		_:
 			return "Terima kasih ya atas %s-nya." % item_label
+
+
+# ---------------------------------------------------------------------------
+# Jasa Warga Service App Foundation (Milestone A — Core Data & Discovery)
+# ---------------------------------------------------------------------------
+
+func _init_service_engine() -> void:
+	if _service_engine == null:
+		_service_engine = ServiceEngineDef.new()
+		_service_engine.set_item_count_provider(Callable(self, "get_item_count"))
+		_service_engine.set_item_consume_provider(Callable(self, "_consume_service_objective_item"))
+		_service_engine.request_discovered.connect(func(rec: Dictionary) -> void:
+			service_request_discovered.emit(rec)
+		)
+		_service_engine.discovery_evaluated.connect(func(res: Dictionary) -> void:
+			service_discovery_evaluated.emit(res)
+		)
+		_service_engine.service_daily_reset.connect(func(day_idx: int) -> void:
+			service_daily_reset.emit(day_idx)
+		)
+		_service_engine.service_state_changed.connect(func() -> void:
+			service_state_changed.emit()
+		)
+		_service_engine.request_accepted.connect(func(rec: Dictionary) -> void:
+			service_request_accepted.emit(rec)
+		)
+		_service_engine.request_rejected.connect(func(rec: Dictionary) -> void:
+			service_request_rejected.emit(rec)
+		)
+		_service_engine.request_cancelled.connect(func(rec: Dictionary) -> void:
+			service_request_cancelled.emit(rec)
+		)
+		_service_engine.request_expired.connect(func(rec: Dictionary) -> void:
+			service_request_expired.emit(rec)
+		)
+		_service_engine.request_ready.connect(func(rec: Dictionary) -> void:
+			service_request_ready.emit(rec)
+		)
+		_service_engine.request_completed.connect(func(rec: Dictionary, claim_res: Dictionary) -> void:
+			service_request_completed.emit(rec, claim_res)
+		)
+	if GameClock != null and GameClock.has_signal("date_changed"):
+		if not GameClock.date_changed.is_connected(_on_service_date_changed):
+			GameClock.date_changed.connect(_on_service_date_changed)
+	if get_tree() != null and get_tree().has_signal("scene_changed"):
+		if not get_tree().scene_changed.is_connected(_on_service_scene_changed):
+			get_tree().scene_changed.connect(_on_service_scene_changed)
+
+
+func get_service_engine() -> ServiceEngineDef:
+	if _service_engine == null:
+		_init_service_engine()
+	return _service_engine
+
+
+func register_service_region(region: ServiceRegionDef) -> bool:
+	return get_service_engine().register_region(region)
+
+
+func register_service_phone_tier(tier: ServicePhoneTierDef) -> bool:
+	return get_service_engine().register_phone_tier(tier)
+
+
+func set_service_phone_unlocked(unlocked: bool, tier_id: StringName = &"") -> bool:
+	return get_service_engine().set_phone_unlocked(unlocked, tier_id)
+
+
+func equip_service_phone_tier(tier_id: StringName) -> bool:
+	return get_service_engine().equip_phone_tier(tier_id)
+
+
+func has_service_phone() -> bool:
+	return get_service_engine().has_phone()
+
+
+func evaluate_service_trigger(
+	trigger_id: StringName,
+	region_id: StringName,
+	trigger_tags: Array[StringName] = [],
+	local_chance_multiplier: float = 1.0,
+	cooldown_override_minutes: int = -1,
+	bypass_visit_session_for_test: bool = false
+) -> Dictionary:
+	return get_service_engine().evaluate_trigger(
+		trigger_id,
+		region_id,
+		trigger_tags,
+		local_chance_multiplier,
+		cooldown_override_minutes,
+		bypass_visit_session_for_test
+	)
+
+
+func notify_service_trigger_exited(trigger_id: StringName, region_id: StringName) -> void:
+	get_service_engine().on_trigger_exited(trigger_id, region_id)
+
+
+func get_service_discovered_requests() -> Array[Dictionary]:
+	return get_service_engine().get_discovered_requests()
+
+
+func get_service_requests_by_state(state_filter: String = "") -> Array[Dictionary]:
+	return get_service_engine().get_requests_by_state(state_filter)
+
+
+func get_service_request_record(instance_id: String) -> Dictionary:
+	return get_service_engine().get_request_record(instance_id)
+
+
+func accept_service_request(instance_id: String) -> Dictionary:
+	return get_service_engine().accept_request(instance_id)
+
+
+func reject_service_request(instance_id: String) -> Dictionary:
+	return get_service_engine().reject_request(instance_id)
+
+
+func cancel_service_request(instance_id: String) -> Dictionary:
+	return get_service_engine().cancel_request(instance_id)
+
+
+func evaluate_service_request_objective(instance_id: String, check_completion_location: bool = false) -> Dictionary:
+	return get_service_engine().evaluate_objective(instance_id, check_completion_location)
+
+
+func update_service_request_progress(instance_id: String, new_progress: int, auto_mark_ready: bool = true) -> Dictionary:
+	var consume_cb: Callable = Callable(self, "_consume_service_objective_item")
+	return get_service_engine().update_request_progress(instance_id, new_progress, auto_mark_ready, consume_cb)
+
+
+func mark_service_request_ready(instance_id: String, check_completion_location: bool = true) -> Dictionary:
+	var consume_cb: Callable = Callable(self, "_consume_service_objective_item")
+	return get_service_engine().mark_request_ready_to_claim(instance_id, check_completion_location, consume_cb)
+
+
+func _consume_service_objective_item(item_id: StringName, qty: int) -> bool:
+	return remove_item(item_id, qty)
+
+
+func claim_service_request_rewards(instance_id: String, simulate_failure_for_test: bool = false) -> Dictionary:
+	var exec_cb: Callable = Callable(self, "execute_service_reward_bundle")
+	return get_service_engine().claim_request_rewards(instance_id, exec_cb, simulate_failure_for_test)
+
+
+func expire_overdue_service_requests(day_index_override: int = -1) -> Array[Dictionary]:
+	return get_service_engine().expire_overdue_requests(day_index_override)
+
+
+func get_service_region_daily_count(region_id: StringName) -> int:
+	return get_service_engine().get_region_daily_count(region_id)
+
+
+func get_service_state_snapshot() -> Dictionary:
+	var snap: Dictionary = get_service_engine().get_state_snapshot()
+	snap["active_shop_discounts"] = _service_shop_discounts.duplicate(true)
+	return snap
+
+
+func reset_service_app_state(clear_registrations: bool = false) -> void:
+	_service_shop_discounts.clear()
+	_next_service_voucher_seq = 1
+	get_service_engine().reset_state(clear_registrations)
+
+
+func _on_service_date_changed(_day: int, _month: int, _year: int) -> void:
+	prune_expired_shop_discounts(get_current_day_index(), true)
+	if _service_engine != null:
+		_service_engine.sync_daily_reset()
+
+
+func _on_service_scene_changed() -> void:
+	if _service_engine != null:
+		_service_engine.on_scene_changed()
