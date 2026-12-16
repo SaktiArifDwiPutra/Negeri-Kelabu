@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://dymqro127rjq2"]
 
-[ext_resource type="Script" path="res://scripts/hotbar_hud.gd" id="1_2q4qy"]
+[ext_resource type="Script" uid="uid://dtfg8kxs8cxdr" path="res://scripts/hotbar_hud.gd" id="1_2q4qy"]
 [ext_resource type="Texture2D" uid="uid://cn6irpstbfu71" path="res://arts/inventory_art/inventory-background (1).png" id="2_46yoc"]
 [ext_resource type="PackedScene" uid="uid://c8li6q15xj0go" path="res://inventory/inv_ui_slot.tscn" id="3_n2n4l"]
 
@@ -11,6 +11,14 @@ script = ExtResource("1_2q4qy")
 [node name="HotbarRoot" type="Control" parent="." unique_id=587118271]
 layout_mode = 3
 anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="WorldDropCatcher" type="Control" parent="HotbarRoot" unique_id=1630546268]
+anchors_preset = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2

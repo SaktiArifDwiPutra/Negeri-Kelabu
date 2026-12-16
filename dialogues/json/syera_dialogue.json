@@ -1,0 +1,266 @@
+{
+	"default_speaker": "Syera",
+	"entry_node": "default_greeting",
+	"entry_rules": [
+		{
+			"scene_path": "world.tscn",
+			"anchor_id": "syera_sunset_walk",
+			"min_tier": 4,
+			"node": "bestfriend_evening"
+		},
+		{
+			"scene_path": "kos_courtyard.tscn",
+			"anchor_id": "courtyard_syera",
+			"min_tier": 4,
+			"node": "bestfriend_evening"
+		},
+		{
+			"scene_path": "world.tscn",
+			"anchor_id": "syera_sunset_walk",
+			"min_tier": 3,
+			"node": "friend_reflection"
+		},
+		{
+			"scene_path": "kos_courtyard.tscn",
+			"anchor_id": "courtyard_syera",
+			"min_tier": 3,
+			"node": "friend_reflection"
+		},
+		{
+			"scene_path": "world.tscn",
+			"anchor_id": "syera_sunset_walk",
+			"min_tier": 2,
+			"node": "close_chat"
+		},
+		{
+			"scene_path": "kos_courtyard.tscn",
+			"anchor_id": "courtyard_syera",
+			"min_tier": 2,
+			"node": "close_chat"
+		},
+		{
+			"scene_path": "kos_courtyard.tscn",
+			"anchor_id": "courtyard_syera",
+			"day_phase": "PAGI",
+			"node": "kos_morning"
+		},
+		{
+			"scene_path": "world.tscn",
+			"anchor_id": "syera_sunset_walk",
+			"day_phase": "SORE",
+			"node": "sunset_walk"
+		},
+		{
+			"scene_path": "world.tscn",
+			"anchor_id": "syera_sunset_walk",
+			"day_phase": "SIANG",
+			"node": "sunset_walk"
+		},
+		{
+			"scene_path": "world.tscn",
+			"anchor_id": "syera_sunset_walk",
+			"day_phase": "MALAM",
+			"node": "sunset_walk"
+		},
+		{
+			"scene_path": "kos_courtyard.tscn",
+			"anchor_id": "courtyard_syera",
+			"day_phase": "MALAM",
+			"node": "kos_night"
+		},
+		{
+			"scene_path": "kos_courtyard.tscn",
+			"anchor_id": "courtyard_syera",
+			"day_phase": "TENGAH_MALAM",
+			"node": "kos_night"
+		}
+	],
+	"nodes": {
+		"default_greeting": {
+			"lines": [
+				{
+					"text": "Halo. Semoga hari ini berjalan tenang buatmu."
+				}
+			]
+		},
+		"kos_morning": {
+			"lines": [
+				{
+					"text": "Selamat pagi. Udara halaman masih sejuk sebelum jam berangkat."
+				}
+			],
+			"next": "kos_morning_menu"
+		},
+		"kos_morning_menu": {
+			"lines": [
+				{
+					"text": "Sebentar lagi saya jalan ke kafe."
+				}
+			],
+			"choices": [
+				{
+					"id": "ask_cafe_routine",
+					"label": "Tanya kesibukan di kafe",
+					"next": "reply_cafe_routine",
+					"outcome_id": "syera_asked_cafe"
+				},
+				{
+					"id": "wish_good_day",
+					"label": "Sapa sebelum berangkat",
+					"next": "reply_morning_greet",
+					"outcome_id": "syera_greeted_morning"
+				}
+			]
+		},
+		"reply_cafe_routine": {
+			"lines": [
+				{
+					"text": "Biasanya melayani tamu di meja, kadang membantu meracik minuman juga."
+				},
+				{
+					"text": "Suasana kafenya klasik dan tenang, lumayan nyaman buat kerja."
+				}
+			]
+		},
+		"reply_morning_greet": {
+			"lines": [
+				{
+					"text": "Terima kasih. Jangan lupa sarapan sebelum mulai aktivitasmu ya."
+				}
+			]
+		},
+		"sunset_walk": {
+			"lines": [
+				{
+					"text": "Pulang dari kafe pas langit sore begini rasanya cukup menenangkan."
+				}
+			],
+			"next": "sunset_menu"
+		},
+		"sunset_menu": {
+			"lines": [
+				{
+					"text": "Kadang berhenti sebentar lihat warna langit sebelum masuk ke kos."
+				}
+			],
+			"choices": [
+				{
+					"id": "ask_sky",
+					"label": "Suka melihat langit sore?",
+					"next": "reply_sky",
+					"outcome_id": "syera_asked_sky"
+				},
+				{
+					"id": "ask_unwind",
+					"label": "Biasanya istirahat sambil ngapain?",
+					"next": "reply_unwind",
+					"outcome_id": "syera_asked_unwind"
+				},
+				{
+					"id": "casual_sunset",
+					"label": "Sekadar menyapa sore",
+					"next": "reply_sunset_greet",
+					"outcome_id": "syera_greeted_sunset"
+				}
+			]
+		},
+		"reply_sky": {
+			"lines": [
+				{
+					"text": "Iya... langit senja atau pemandangan danau yang tenang selalu bikin pikiran agak ringan."
+				}
+			]
+		},
+		"reply_unwind": {
+			"lines": [
+				{
+					"text": "Duduk sebentar, terus paling cari camilan manis yang ringan buat mengembalikan tenaga."
+				}
+			]
+		},
+		"reply_sunset_greet": {
+			"lines": [
+				{
+					"text": "Halo. Pelan-pelan saja kalau sudah capek beraktivitas seharian."
+				}
+			]
+		},
+		"kos_night": {
+			"lines": [
+				{
+					"text": "Malam di halaman cukup tenang hari ini."
+				}
+			],
+			"next": "kos_night_menu"
+		},
+		"kos_night_menu": {
+			"lines": [
+				{
+					"text": "Sudah mau istirahat juga?"
+				}
+			],
+			"choices": [
+				{
+					"id": "ask_rest",
+					"label": "Tanya kabarnya malam ini",
+					"next": "reply_night_rest",
+					"outcome_id": "syera_asked_night"
+				},
+				{
+					"id": "goodnight_syera",
+					"label": "Ucapkan selamat beristirahat",
+					"next": "reply_goodnight",
+					"outcome_id": "syera_greeted_night"
+				}
+			]
+		},
+		"reply_night_rest": {
+			"lines": [
+				{
+					"text": "Lumayan lelah setelah shift, tapi besok masih ada hari baru."
+				},
+				{
+					"text": "Istirahat yang cukup itu penting biar besok tetap kuat."
+				}
+			]
+		},
+		"reply_goodnight": {
+			"lines": [
+				{
+					"text": "Terima kasih, selamat beristirahat juga ya."
+				}
+			]
+		},
+		"close_chat": {
+			"lines": [
+				{
+					"text": "Oh, hai. Saya baru saja memikirkan menu minuman baru yang dicoba tadi siang."
+				},
+				{
+					"text": "Di kafe memang sibuk, tapi ngobrol sebentar begini bikin suasana terasa lebih ringan."
+				}
+			]
+		},
+		"friend_reflection": {
+			"lines": [
+				{
+					"text": "Kadang saya kepikiran keluarga di rumah... ingin cepat mandiri setelah lulus sekolah kemarin."
+				},
+				{
+					"text": "Makanya kerja di kafe saya jalani pelan-pelan, yang penting masih bisa bantu sedikit demi sedikit."
+				}
+			]
+		},
+		"bestfriend_evening": {
+			"lines": [
+				{
+					"text": "Sebenarnya... saya tidak selalu sekuat kelihatannya kalau lagi lelah sendirian."
+				},
+				{
+					"text": "Senang rasanya ada seseorang di sini yang mau mendengarkan tanpa menghakimi. Terima kasih sudah sering mampir."
+				}
+			]
+		}
+	}
+}
+

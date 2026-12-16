@@ -343,6 +343,7 @@ func get_dialogue_request() -> Dictionary:
 	if resolved_anchor == &"" and active_entry != null:
 		resolved_anchor = active_entry.anchor_id
 	var entry_node: StringName = active_entry.dialogue_node_id if active_entry != null else &""
+	var rel: Dictionary = GameState.get_relationship(profile.npc_id)
 	return {
 		"source": profile.dialogue_file,
 		"entry_node": entry_node,
@@ -350,8 +351,21 @@ func get_dialogue_request() -> Dictionary:
 			"scene_path": scene_path,
 			"anchor_id": String(resolved_anchor),
 			"day_phase": _get_day_phase_key(),
+			"relationship_tier": int(rel.get("tier", GameState.RelationshipTier.STRANGER)),
+			"thread_npc_id": profile.npc_id,
 		},
 	}
+
+
+func present_gift_dialogue(speaker_name: String, text: String, show_thread: bool = true) -> bool:
+	if _dialogue == null or text.strip_edges().is_empty():
+		return false
+	if show_thread and profile != null and not profile.npc_id.is_empty() and _dialogue.has_method("set_thread_context"):
+		_dialogue.call("set_thread_context", profile.npc_id)
+	elif _dialogue.has_method("clear_thread_context"):
+		_dialogue.call("clear_thread_context")
+	_dialogue.call("start_lines", [{"name": speaker_name, "text": text}])
+	return bool(_dialogue.get("d_active"))
 
 
 func _get_day_phase_key() -> String:

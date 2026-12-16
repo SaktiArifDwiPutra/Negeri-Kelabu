@@ -53,4 +53,7 @@ role_title = "Tetangga Kos & Pekerja Restoran"
 sprite_frames = ExtResource("3_khm6g")
 dialogue_file = "res://dialogues/json/raka_dialogue.json"
 default_dialogue_lines = Array[String](["Halo, semangat kerja hari ini ya!"])
+romance_capable = false
+gift_like_ids = Array[StringName]([&"nasi_bungkus", &"kue_stroberi"])
+flower_rejection_lines = Array[String](["Haha, makasih niatnya, tapi bunga mawar ini bukan buat saya. Kasih ke orang spesialmu saja."])
 schedule = Array[ExtResource("1_4a0t5")]([SubResource("Resource_4a0t5"), SubResource("Resource_au5qu"), SubResource("Resource_khm6g"), SubResource("Resource_tuxxo")])

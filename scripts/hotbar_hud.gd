@@ -5,6 +5,7 @@ extends CanvasLayer
 var _slots: Array[Node] = []
 
 @onready var _root_ctrl: Control = $HotbarRoot
+@onready var _world_drop_catcher: Control = get_node_or_null("HotbarRoot/WorldDropCatcher") as Control
 @onready var _panel: NinePatchRect = $HotbarRoot/Panel
 @onready var _slot_container: HBoxContainer = $HotbarRoot/Panel/SlotContainer
 
@@ -16,6 +17,13 @@ func _ready() -> void:
 
 	if _root_ctrl != null:
 		_root_ctrl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if _world_drop_catcher != null:
+		_world_drop_catcher.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_world_drop_catcher.set_drag_forwarding(
+			Callable(),
+			Callable(self, "_can_drop_on_world"),
+			Callable(self, "_drop_on_world")
+		)
 	if _panel != null:
 		_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 
@@ -95,6 +103,116 @@ func _sync_visibility() -> void:
 	var target_visible: bool = should_be_visible()
 	if visible != target_visible:
 		visible = target_visible
+	if not visible and _world_drop_catcher != null:
+		_world_drop_catcher.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_DRAG_BEGIN:
+		if _world_drop_catcher != null and _is_hotbar_input_allowed():
+			var drag_data: Variant = get_viewport().gui_get_drag_data()
+			if drag_data is Dictionary and StringName((drag_data as Dictionary).get("source_type", &"")) == &"hotbar":
+				_world_drop_catcher.mouse_filter = Control.MOUSE_FILTER_PASS
+	elif what == NOTIFICATION_DRAG_END:
+		if _world_drop_catcher != null:
+			_world_drop_catcher.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func _can_drop_on_world(_at_position: Vector2, data: Variant) -> bool:
+	if not _is_hotbar_input_allowed():
+		return false
+	if not (data is Dictionary):
+		return false
+	var payload: Dictionary = data as Dictionary
+	return StringName(payload.get("source_type", &"")) == &"hotbar" and int(payload.get("slot_index", -1)) >= 0
+
+
+func _drop_on_world(at_position: Vector2, data: Variant) -> void:
+	if _world_drop_catcher != null:
+		_world_drop_catcher.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if not _can_drop_on_world(at_position, data):
+		return
+	var payload: Dictionary = data as Dictionary
+	var slot_index: int = int(payload.get("slot_index", -1))
+	var world_pos: Vector2 = get_viewport().get_canvas_transform().affine_inverse() * at_position
+	attempt_world_gift_drop(world_pos, slot_index)
+
+
+## Evaluates a world-space gift drop at `world_pos` reusing existing InteractionDetector range.
+func attempt_world_gift_drop(world_pos: Vector2, slot_index: int) -> Dictionary:
+	if not _is_hotbar_input_allowed():
+		return {"ok": false, "reason": "blocked"}
+	var target_npc: Node2D = _find_npc_at_world_pos(world_pos)
+	if target_npc == null:
+		return {"ok": false, "reason": "no_npc"}
+	if not _is_npc_in_interaction_range(target_npc):
+		# Out of range: do nothing, preserve item and allowance, and show zero feedback.
+		return {"ok": false, "reason": "out_of_range"}
+
+	var res: Dictionary = GameState.validate_and_deliver_hotbar_gift(target_npc, slot_index)
+	var player: Node2D = get_tree().get_first_node_in_group(&"player") as Node2D
+	var monologue: String = String(res.get("monologue", ""))
+	if not monologue.is_empty():
+		_show_npc_dialogue_line(target_npc, "MC", monologue, false)
+		return res
+	if bool(res.get("ok", false)):
+		if player != null and target_npc.has_method("face_toward"):
+			target_npc.call("face_toward", player.global_position)
+		var speaker: String = "Warga"
+		var prof: Variant = target_npc.get("profile")
+		if prof != null and not String(prof.get("display_name")).is_empty():
+			speaker = String(prof.get("display_name"))
+		var npc_line: String = String(res.get("npc_response", ""))
+		if not npc_line.is_empty():
+			_show_npc_dialogue_line(target_npc, speaker, npc_line, true)
+	return res
+
+
+func _find_npc_at_world_pos(world_pos: Vector2) -> Node2D:
+	if get_tree() == null:
+		return null
+	var best: Node2D = null
+	var best_dist: float = INF
+	var candidates: Array[Node] = []
+	candidates.append_array(get_tree().get_nodes_in_group(&"living_npcs"))
+	candidates.append_array(get_tree().get_nodes_in_group(&"ambient_npcs"))
+	for node: Node in candidates:
+		var npc: Node2D = node as Node2D
+		if npc == null or not is_instance_valid(npc) or npc.is_queued_for_deletion():
+			continue
+		var hit_rect: Rect2 = Rect2(npc.global_position + Vector2(-14.0, -28.0), Vector2(28.0, 34.0))
+		if hit_rect.has_point(world_pos):
+			var d: float = npc.global_position.distance_squared_to(world_pos)
+			if d < best_dist:
+				best_dist = d
+				best = npc
+	return best
+
+
+func _is_npc_in_interaction_range(npc: Node2D) -> bool:
+	var player: Node = get_tree().get_first_node_in_group(&"player")
+	if player == null:
+		return false
+	var detector: Node = player.get_node_or_null("InteractionDetector")
+	var interactable: Node = npc.get_node_or_null("DialogueInteractable")
+	if detector == null or interactable == null:
+		return false
+	if detector.has_method("is_interactable_in_range"):
+		return bool(detector.call("is_interactable_in_range", interactable))
+	return false
+
+
+func _show_npc_dialogue_line(npc: Node2D, speaker: String, text: String, show_thread: bool) -> void:
+	if npc.has_method("present_gift_dialogue"):
+		npc.call("present_gift_dialogue", speaker, text, show_thread)
+		return
+	var dlg: Node = npc.get_node_or_null("dialogue")
+	if dlg == null:
+		return
+	if dlg.has_method("clear_thread_context"):
+		dlg.call("clear_thread_context")
+	if dlg.has_method("start_lines"):
+		dlg.call("start_lines", [{"name": speaker, "text": text}])
 
 
 func _on_hotbar_changed() -> void:

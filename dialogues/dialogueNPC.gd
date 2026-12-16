@@ -6,6 +6,7 @@ signal conversation_completed(last_node_id: StringName, selected_outcomes: Array
 
 const DEFAULT_SPEAKER: String = "Warga"
 const MAX_AUTO_NODE_HOPS: int = 32
+const ThreadIndicatorScript := preload("res://scripts/thread_indicator_widget.gd")
 
 @export_file("*.json") var d_file
 
@@ -20,12 +21,15 @@ var _selected_outcomes: Array[StringName] = []
 var _choice_buttons: Array[Button] = []
 var _owns_tree_pause: bool = false
 var _last_validated_error: String = ""
+var _thread_npc_id: StringName = &""
+var _pending_thread_npc_id: StringName = &""
 
 @onready var _nine_patch: NinePatchRect = $NinePatchRect
 @onready var _name_label: RichTextLabel = $NinePatchRect/name
 @onready var _chat_label: RichTextLabel = $NinePatchRect/chat
 @onready var _cooldown_timer: Timer = $Timer
 @onready var _choice_container: VBoxContainer = get_node_or_null("ChoiceContainer") as VBoxContainer
+@onready var _thread_indicator: TextureRect = get_node_or_null("ThreadIndicator") as TextureRect
 
 
 func _ready() -> void:
@@ -33,6 +37,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if _nine_patch != null:
 		_nine_patch.visible = false
+	clear_thread_context()
 	_clear_choice_buttons()
 
 
@@ -63,7 +68,14 @@ func start_lines(lines: Array) -> void:
 ## Starts either an Automatic or Semi-Interactive conversation from a JSON file path or pre-parsed data.
 ## `context` supports `{ "scene_path": String, "anchor_id": StringName/String, "day_phase": String/int }`.
 func start_conversation(source: Variant, entry_node_id: StringName = &"", context: Dictionary = {}) -> bool:
+	if context.has("thread_npc_id"):
+		_thread_npc_id = StringName(context.get("thread_npc_id", &""))
+	else:
+		_thread_npc_id = _pending_thread_npc_id
+	_pending_thread_npc_id = &""
+
 	if not _can_start_dialogue():
+		_thread_npc_id = &""
 		return false
 
 	_last_validated_error = ""
@@ -96,6 +108,7 @@ func start_conversation(source: Variant, entry_node_id: StringName = &"", contex
 
 	if _nine_patch != null:
 		_nine_patch.visible = true
+	refresh_thread_indicator()
 
 	if not _enter_node(resolved_entry):
 		force_close()
@@ -285,6 +298,7 @@ func force_close() -> void:
 	_clear_choice_buttons()
 	if _nine_patch != null:
 		_nine_patch.visible = false
+	clear_thread_context()
 	dialogue.clear()
 	_conversation_nodes.clear()
 	_current_node_data.clear()
@@ -500,6 +514,7 @@ func _finish_conversation() -> void:
 	_clear_choice_buttons()
 	if _nine_patch != null:
 		_nine_patch.visible = false
+	clear_thread_context()
 	_conversation_nodes.clear()
 	_current_node_data.clear()
 
@@ -663,7 +678,44 @@ func _rule_matches_context(rule: Dictionary, context: Dictionary) -> bool:
 		var got_phase: String = String(context.get("day_phase", "")).to_upper()
 		if got_phase != want_phase:
 			return false
+	if rule.has("min_tier"):
+		var got_tier: int = int(context.get("relationship_tier", 0))
+		if got_tier < int(rule.get("min_tier", 0)):
+			return false
+	if rule.has("max_tier"):
+		var got_tier_max: int = int(context.get("relationship_tier", 0))
+		if got_tier_max > int(rule.get("max_tier", 999)):
+			return false
 	return true
+
+
+func set_thread_context(npc_id: StringName) -> void:
+	_pending_thread_npc_id = npc_id
+	_thread_npc_id = npc_id
+
+
+func clear_thread_context() -> void:
+	_pending_thread_npc_id = &""
+	_thread_npc_id = &""
+	if _thread_indicator != null and _thread_indicator.has_method("clear_indicator"):
+		_thread_indicator.call("clear_indicator")
+
+
+func refresh_thread_indicator() -> void:
+	if _thread_indicator == null:
+		return
+	if _thread_npc_id.is_empty():
+		if _thread_indicator.has_method("clear_indicator"):
+			_thread_indicator.call("clear_indicator")
+		return
+	var gs: Node = _get_game_state()
+	if gs == null or not gs.has_method("get_relationship"):
+		if _thread_indicator.has_method("clear_indicator"):
+			_thread_indicator.call("clear_indicator")
+		return
+	var rel: Dictionary = gs.call("get_relationship", _thread_npc_id)
+	if _thread_indicator.has_method("apply_relationship"):
+		_thread_indicator.call("apply_relationship", rel, true)
 
 
 func _validation_fail(reason: String) -> Dictionary:

@@ -111,3 +111,8 @@ default_facing = &"l"
 position = Vector2(128, 536)
 script = ExtResource("7_0mcve")
 anchor_id = &"to_world"
+
+[node name="AnchorSyeraCourtyard" type="Marker2D" parent="NpcSceneHost" unique_id=1989932904]
+position = Vector2(160, 424)
+script = ExtResource("7_0mcve")
+anchor_id = &"courtyard_syera"

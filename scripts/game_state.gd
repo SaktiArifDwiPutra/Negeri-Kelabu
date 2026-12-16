@@ -23,6 +23,8 @@ signal shift_started(job_id: StringName)
 signal shift_completed(result: Dictionary)
 signal outfit_changed(outfit_id: StringName)
 signal equipment_changed(equip_slot: ItemData.EquipSlot, item: ItemData)
+signal relationship_changed(npc_id: StringName, state: Dictionary)
+signal gift_delivered(npc_id: StringName, result: Dictionary)
 
 enum ShiftOutcome {
 	FULL_PAY,
@@ -41,6 +43,29 @@ enum RecoveryReason {
 enum ContainerType {
 	BACKPACK,
 	HOTBAR,
+}
+
+enum RelationshipTier {
+	STRANGER,
+	ACQUAINTANCE,
+	CLOSE,
+	FRIEND,
+	BESTFRIEND,
+	BESTFRIEND_MAX,
+	DATING,
+	LOVERS,
+	LOVERS_MAX,
+	MARRIED,
+	SOULMATE,
+	SOULMATE_MAX,
+}
+
+enum GiftReaction {
+	HATE,
+	DISLIKE,
+	NEUTRAL,
+	LIKE,
+	FAVORITE,
 }
 
 const DEFAULT_MAX_STAT: float = 100.0
@@ -94,6 +119,67 @@ const ITEM_RESOURCE_PATHS: Array[String] = [
 	"res://inventory/items/nasi_bungkus.tres",
 	"res://inventory/items/waiter_uniform.tres",
 	"res://inventory/items/dark_jacket.tres",
+	"res://inventory/items/cokelat.tres",
+	"res://inventory/items/mainan.tres",
+	"res://inventory/items/kue_stroberi.tres",
+	"res://inventory/items/bunga_mawar.tres",
+]
+const ORDINARY_STARTER_GIFT_IDS: Array[StringName] = [
+	&"nasi_bungkus",
+	&"mainan",
+	&"kopi_hitam",
+	&"apple",
+	&"cokelat",
+	&"kue_stroberi",
+]
+const FRIENDSHIP_DEMOTION_PENALTY: int = 10
+const FLOWER_PENALTY_BELOW_BESTFRIEND: int = -15
+const GIFT_REACTION_DELTAS: Dictionary = {
+	&"favorite": 10,
+	&"like": 5,
+	&"neutral": 2,
+	&"dislike": -5,
+	&"hate": -10,
+}
+const RELATIONSHIP_TIER_THRESHOLDS: Dictionary = {
+	RelationshipTier.STRANGER: 25,
+	RelationshipTier.ACQUAINTANCE: 50,
+	RelationshipTier.CLOSE: 100,
+	RelationshipTier.FRIEND: 150,
+	RelationshipTier.BESTFRIEND: 200,
+	RelationshipTier.DATING: 150,
+	RelationshipTier.LOVERS: 200,
+	RelationshipTier.MARRIED: 200,
+	RelationshipTier.SOULMATE: 200,
+}
+const RELATIONSHIP_NEXT_TIER: Dictionary = {
+	RelationshipTier.STRANGER: RelationshipTier.ACQUAINTANCE,
+	RelationshipTier.ACQUAINTANCE: RelationshipTier.CLOSE,
+	RelationshipTier.CLOSE: RelationshipTier.FRIEND,
+	RelationshipTier.FRIEND: RelationshipTier.BESTFRIEND,
+	RelationshipTier.BESTFRIEND: RelationshipTier.BESTFRIEND_MAX,
+	RelationshipTier.DATING: RelationshipTier.LOVERS,
+	RelationshipTier.LOVERS: RelationshipTier.LOVERS_MAX,
+	RelationshipTier.MARRIED: RelationshipTier.SOULMATE,
+	RelationshipTier.SOULMATE: RelationshipTier.SOULMATE_MAX,
+}
+const RELATIONSHIP_PREV_TIER: Dictionary = {
+	RelationshipTier.ACQUAINTANCE: RelationshipTier.STRANGER,
+	RelationshipTier.CLOSE: RelationshipTier.ACQUAINTANCE,
+	RelationshipTier.FRIEND: RelationshipTier.CLOSE,
+	RelationshipTier.BESTFRIEND: RelationshipTier.FRIEND,
+	RelationshipTier.LOVERS: RelationshipTier.DATING,
+	RelationshipTier.SOULMATE: RelationshipTier.MARRIED,
+}
+const RELATIONSHIP_PROTECTED_FLOORS: Array[RelationshipTier] = [
+	RelationshipTier.STRANGER,
+	RelationshipTier.DATING,
+	RelationshipTier.MARRIED,
+]
+const RELATIONSHIP_MAX_TIERS: Array[RelationshipTier] = [
+	RelationshipTier.BESTFRIEND_MAX,
+	RelationshipTier.LOVERS_MAX,
+	RelationshipTier.SOULMATE_MAX,
 ]
 
 var max_health: float = DEFAULT_MAX_STAT
@@ -137,6 +223,8 @@ var _equipment_slots: Dictionary = {
 	ItemData.EquipSlot.FOOTWEAR: null,
 }
 var _item_catalog: Dictionary = {}
+var _relationships: Dictionary = {}
+var _wild_pickup_collected_days: Dictionary = {}
 
 ## Modular recovery definitions keyed by RecoveryReason.
 ## Kept data-driven so GOAL 13 can redirect HEALTH_FAINT to a hospital with a fee.
@@ -1943,3 +2031,547 @@ func _mount_wardrobe_ui() -> void:
 	_wardrobe_ui = ui
 	_wardrobe_hud_layer.add_child(_wardrobe_ui)
 	add_child(_wardrobe_hud_layer)
+
+
+# ==============================================================================
+# GOAL 20C — Friendship Progression, Daily Gifting, Flower Lock & Knowledge API
+# ==============================================================================
+
+func reset_relationships() -> void:
+	_relationships.clear()
+	_wild_pickup_collected_days.clear()
+
+
+func is_wild_pickup_collected_today(pickup_id: StringName) -> bool:
+	if pickup_id.is_empty():
+		return false
+	return int(_wild_pickup_collected_days.get(pickup_id, -999)) == GameClock.get_calendar_day_index()
+
+
+func mark_wild_pickup_collected_today(pickup_id: StringName) -> void:
+	if pickup_id.is_empty():
+		return
+	_wild_pickup_collected_days[pickup_id] = GameClock.get_calendar_day_index()
+
+
+func _get_npc_profile(npc_id: StringName) -> NpcProfile:
+	if npc_id.is_empty():
+		return null
+	if NpcManager != null and NpcManager.has_method("get_npc_state"):
+		var st: Dictionary = NpcManager.get_npc_state(npc_id)
+		var prof: NpcProfile = st.get("profile", null) as NpcProfile
+		if prof != null:
+			return prof
+	if NpcManager != null and NpcManager.has_method("get_registered_profiles"):
+		for prof: NpcProfile in NpcManager.get_registered_profiles():
+			if prof != null and prof.npc_id == npc_id:
+				return prof
+	return null
+
+
+func _is_npc_romance_capable(npc_id: StringName) -> bool:
+	var prof: NpcProfile = _get_npc_profile(npc_id)
+	return prof != null and prof.romance_capable
+
+
+func _ensure_relationship_record(npc_id: StringName) -> Dictionary:
+	if not _relationships.has(npc_id):
+		_relationships[npc_id] = {
+			"npc_id": npc_id,
+			"tier": RelationshipTier.STRANGER,
+			"points": 0,
+			"last_talked_day_index": -1,
+			"last_gifted_day_index": -1,
+			"flower_rejected_bestfriend_locked": false,
+			"achieved_milestones": {
+				RelationshipTier.STRANGER: true,
+			},
+			"discovered_gifts": {},
+		}
+	return _relationships[npc_id] as Dictionary
+
+
+func get_relationship(npc_id: StringName) -> Dictionary:
+	if npc_id.is_empty():
+		return {}
+	var rec: Dictionary = _ensure_relationship_record(npc_id)
+	var copy: Dictionary = rec.duplicate(true)
+	var tier: RelationshipTier = int(copy.get("tier", RelationshipTier.STRANGER)) as RelationshipTier
+	copy["tier_name"] = get_tier_display_name(tier)
+	copy["tier_threshold"] = get_tier_threshold(tier)
+	copy["is_max"] = is_tier_max(tier)
+	copy["thread_key"] = get_thread_sprite_key(tier)
+	copy["romance_capable"] = _is_npc_romance_capable(npc_id)
+	return copy
+
+
+func set_relationship_state(npc_id: StringName, tier: RelationshipTier, points: int, clear_flower_lock: bool = false) -> Dictionary:
+	if npc_id.is_empty():
+		return {}
+	var rec: Dictionary = _ensure_relationship_record(npc_id)
+	rec["tier"] = tier
+	if is_tier_max(tier):
+		rec["points"] = 0
+		rec["flower_rejected_bestfriend_locked"] = false
+	else:
+		var cap: int = maxi(1, get_tier_threshold(tier))
+		rec["points"] = clampi(points, 0, cap - 1)
+		if clear_flower_lock or tier >= RelationshipTier.BESTFRIEND_MAX:
+			rec["flower_rejected_bestfriend_locked"] = false
+	var milestones: Dictionary = rec.get("achieved_milestones", {}) as Dictionary
+	milestones[tier] = true
+	rec["achieved_milestones"] = milestones
+	_relationships[npc_id] = rec
+	var out: Dictionary = get_relationship(npc_id)
+	relationship_changed.emit(npc_id, out)
+	return out
+
+
+func is_tier_max(tier: RelationshipTier) -> bool:
+	return tier in RELATIONSHIP_MAX_TIERS
+
+
+func get_tier_threshold(tier: RelationshipTier) -> int:
+	return int(RELATIONSHIP_TIER_THRESHOLDS.get(tier, 0))
+
+
+func get_tier_display_name(tier: RelationshipTier) -> String:
+	match tier:
+		RelationshipTier.STRANGER:
+			return "Stranger"
+		RelationshipTier.ACQUAINTANCE:
+			return "Acquaintance"
+		RelationshipTier.CLOSE:
+			return "Close"
+		RelationshipTier.FRIEND:
+			return "Friend"
+		RelationshipTier.BESTFRIEND:
+			return "Bestfriend"
+		RelationshipTier.BESTFRIEND_MAX:
+			return "BESTFRIEND_MAX"
+		RelationshipTier.DATING:
+			return "Dating"
+		RelationshipTier.LOVERS:
+			return "Lovers"
+		RelationshipTier.LOVERS_MAX:
+			return "LOVERS_MAX"
+		RelationshipTier.MARRIED:
+			return "Married"
+		RelationshipTier.SOULMATE:
+			return "Soulmate"
+		RelationshipTier.SOULMATE_MAX:
+			return "SOULMATE_MAX"
+		_:
+			return "Stranger"
+
+
+func get_thread_sprite_key(tier: RelationshipTier) -> String:
+	match tier:
+		RelationshipTier.STRANGER:
+			return "stranger"
+		RelationshipTier.ACQUAINTANCE:
+			return "acquaintance"
+		RelationshipTier.CLOSE:
+			return "close"
+		RelationshipTier.FRIEND:
+			return "friend"
+		RelationshipTier.BESTFRIEND:
+			return "bestfriend"
+		RelationshipTier.BESTFRIEND_MAX:
+			return "bestfriend_max"
+		RelationshipTier.DATING:
+			return "dating"
+		RelationshipTier.LOVERS:
+			return "lovers"
+		RelationshipTier.LOVERS_MAX:
+			return "lovers_max"
+		RelationshipTier.MARRIED:
+			return "married"
+		RelationshipTier.SOULMATE:
+			return "soulmate"
+		RelationshipTier.SOULMATE_MAX:
+			return "soulmate_max"
+		_:
+			return "stranger"
+
+
+func _record_milestone_unlocked(rec: Dictionary, tier: RelationshipTier) -> bool:
+	var milestones: Dictionary = rec.get("achieved_milestones", {}) as Dictionary
+	if bool(milestones.get(tier, false)):
+		return false
+	milestones[tier] = true
+	rec["achieved_milestones"] = milestones
+	return true
+
+
+func has_achieved_milestone(npc_id: StringName, tier: RelationshipTier) -> bool:
+	if npc_id.is_empty():
+		return false
+	var rec: Dictionary = _ensure_relationship_record(npc_id)
+	var milestones: Dictionary = rec.get("achieved_milestones", {}) as Dictionary
+	return bool(milestones.get(tier, false))
+
+
+func _mutate_relationship_points(npc_id: StringName, delta: int) -> Dictionary:
+	var rec: Dictionary = _ensure_relationship_record(npc_id)
+	var cur_tier: RelationshipTier = int(rec.get("tier", RelationshipTier.STRANGER)) as RelationshipTier
+	var cur_points: int = int(rec.get("points", 0))
+	var old_tier: RelationshipTier = cur_tier
+	var newly_unlocked_milestones: Array[RelationshipTier] = []
+
+	if is_tier_max(cur_tier):
+		return {
+			"old_tier": old_tier,
+			"new_tier": cur_tier,
+			"points": 0,
+			"changed": false,
+			"is_max_locked": true,
+			"new_milestones": newly_unlocked_milestones,
+		}
+
+	var working_points: int = cur_points + delta
+
+	if delta > 0:
+		while not is_tier_max(cur_tier):
+			var threshold: int = get_tier_threshold(cur_tier)
+			if threshold <= 0 or working_points < threshold:
+				break
+			var next_tier: RelationshipTier = int(RELATIONSHIP_NEXT_TIER.get(cur_tier, cur_tier)) as RelationshipTier
+			working_points -= threshold
+			cur_tier = next_tier
+			if _record_milestone_unlocked(rec, cur_tier):
+				newly_unlocked_milestones.append(cur_tier)
+			if is_tier_max(cur_tier):
+				working_points = 0
+				rec["flower_rejected_bestfriend_locked"] = false
+				break
+	elif delta < 0:
+		while working_points < 0:
+			if cur_tier in RELATIONSHIP_PROTECTED_FLOORS or not RELATIONSHIP_PREV_TIER.has(cur_tier):
+				working_points = 0
+				break
+			var prev_tier: RelationshipTier = int(RELATIONSHIP_PREV_TIER[cur_tier]) as RelationshipTier
+			var prev_threshold: int = get_tier_threshold(prev_tier)
+			cur_tier = prev_tier
+			working_points = prev_threshold + working_points - FRIENDSHIP_DEMOTION_PENALTY
+
+	rec["tier"] = cur_tier
+	rec["points"] = maxi(0, working_points) if not is_tier_max(cur_tier) else 0
+	if cur_tier >= RelationshipTier.BESTFRIEND_MAX:
+		rec["flower_rejected_bestfriend_locked"] = false
+	_relationships[npc_id] = rec
+
+	var rel_copy: Dictionary = get_relationship(npc_id)
+	relationship_changed.emit(npc_id, rel_copy)
+	return {
+		"old_tier": old_tier,
+		"new_tier": cur_tier,
+		"points": int(rec["points"]),
+		"changed": (cur_tier != old_tier or int(rec["points"]) != cur_points),
+		"is_max_locked": false,
+		"new_milestones": newly_unlocked_milestones,
+	}
+
+
+func apply_friendship_delta(npc_id: StringName, delta: int) -> Dictionary:
+	if npc_id.is_empty():
+		return {"changed": false}
+	return _mutate_relationship_points(npc_id, delta)
+
+
+func propose_marriage(npc_id: StringName) -> Dictionary:
+	if npc_id.is_empty() or not _is_npc_romance_capable(npc_id):
+		return {"ok": false, "reason": "not_romanceable"}
+	var rec: Dictionary = _ensure_relationship_record(npc_id)
+	var cur_tier: RelationshipTier = int(rec.get("tier", RelationshipTier.STRANGER)) as RelationshipTier
+	if cur_tier != RelationshipTier.LOVERS_MAX:
+		return {"ok": false, "reason": "requires_lovers_max", "tier": cur_tier}
+	rec["tier"] = RelationshipTier.MARRIED
+	rec["points"] = 0
+	_record_milestone_unlocked(rec, RelationshipTier.MARRIED)
+	_relationships[npc_id] = rec
+	var out: Dictionary = get_relationship(npc_id)
+	relationship_changed.emit(npc_id, out)
+	return {"ok": true, "reason": "ok", "relationship": out}
+
+
+func record_npc_conversation(npc_id: StringName) -> Dictionary:
+	if npc_id.is_empty():
+		return {"ok": false, "awarded": 0}
+	var rec: Dictionary = _ensure_relationship_record(npc_id)
+	var day_idx: int = GameClock.get_calendar_day_index()
+	if int(rec.get("last_talked_day_index", -1)) == day_idx:
+		return {"ok": true, "awarded": 0, "already_talked_today": true, "relationship": get_relationship(npc_id)}
+	rec["last_talked_day_index"] = day_idx
+	_relationships[npc_id] = rec
+	var mut: Dictionary = _mutate_relationship_points(npc_id, 1)
+	var awarded: int = 0 if bool(mut.get("is_max_locked", false)) else 1
+	return {
+		"ok": true,
+		"awarded": awarded,
+		"already_talked_today": false,
+		"relationship": get_relationship(npc_id),
+	}
+
+
+func has_gifted_npc_today(npc_id: StringName) -> bool:
+	if npc_id.is_empty():
+		return false
+	var rec: Dictionary = _ensure_relationship_record(npc_id)
+	return int(rec.get("last_gifted_day_index", -1)) == GameClock.get_calendar_day_index()
+
+
+func get_discovered_gift_reactions(npc_id: StringName) -> Dictionary:
+	if npc_id.is_empty():
+		return {}
+	var rec: Dictionary = _ensure_relationship_record(npc_id)
+	return (rec.get("discovered_gifts", {}) as Dictionary).duplicate(true)
+
+
+func get_ordinary_gift_catalog_items() -> Array[ItemData]:
+	var out: Array[ItemData] = []
+	for item_id: StringName in ORDINARY_STARTER_GIFT_IDS:
+		var item: ItemData = resolve_item(item_id)
+		if item != null:
+			out.append(item)
+	return out
+
+
+func format_reaction_label(reaction_key: StringName) -> String:
+	match reaction_key:
+		&"favorite":
+			return "FAVORITE (+10)"
+		&"like":
+			return "LIKE (+5)"
+		&"neutral":
+			return "NEUTRAL (+2)"
+		&"dislike":
+			return "DISLIKE (-5)"
+		&"hate":
+			return "HATE (-10)"
+		_:
+			return "???"
+
+
+func validate_and_deliver_hotbar_gift(target_node: Node, slot_index: int) -> Dictionary:
+	var slot_data: Dictionary = get_hotbar_slot(slot_index)
+	if slot_data.is_empty():
+		return {"ok": false, "reason": "empty_slot", "consumed": false, "monologue": ""}
+	var item: ItemData = slot_data.get("item", null) as ItemData
+	var qty: int = int(slot_data.get("quantity", 0))
+	if item == null or qty <= 0:
+		return {"ok": false, "reason": "invalid_item", "consumed": false, "monologue": ""}
+
+	if target_node != null and target_node.is_in_group(&"ambient_npcs"):
+		return {
+			"ok": false,
+			"reason": "ambient_npc",
+			"consumed": false,
+			"monologue": "Aku nggak kenal dia siapa.",
+		}
+
+	if target_node == null or not target_node.is_in_group(&"living_npcs"):
+		return {"ok": false, "reason": "invalid_target", "consumed": false, "monologue": ""}
+
+	var prof: NpcProfile = target_node.get("profile") as NpcProfile
+	if prof == null or prof.npc_id.is_empty():
+		return {"ok": false, "reason": "missing_profile", "consumed": false, "monologue": ""}
+	var npc_id: StringName = prof.npc_id
+
+	if item.is_story_or_quest_protected:
+		return {
+			"ok": false,
+			"reason": "quest_protected",
+			"consumed": false,
+			"monologue": "Item misi atau item story tidak dapat diberikan kepada sembarang orang.",
+		}
+
+	var rec: Dictionary = _ensure_relationship_record(npc_id)
+	var day_idx: int = GameClock.get_calendar_day_index()
+	if int(rec.get("last_gifted_day_index", -1)) == day_idx:
+		return {
+			"ok": false,
+			"reason": "already_gifted_today",
+			"consumed": false,
+			"monologue": "Aku sudah memberikan dia hadiah hari ini.",
+		}
+
+	if item.is_dating_unlock_flower:
+		return _deliver_dating_flower_from_hotbar(npc_id, prof, rec, slot_index, day_idx)
+
+	var rem_res: Dictionary = remove_item_from_slot(ContainerType.HOTBAR, slot_index, 1)
+	if not bool(rem_res.get("ok", false)):
+		return {"ok": false, "reason": "remove_failed", "consumed": false, "monologue": ""}
+
+	rec["last_gifted_day_index"] = day_idx
+	var reaction_key: StringName = prof.get_gift_reaction_key(item.id)
+	var delta: int = int(GIFT_REACTION_DELTAS.get(reaction_key, 2))
+	var discovered: Dictionary = rec.get("discovered_gifts", {}) as Dictionary
+	discovered[item.id] = reaction_key
+	rec["discovered_gifts"] = discovered
+	_relationships[npc_id] = rec
+
+	var mut: Dictionary = _mutate_relationship_points(npc_id, delta)
+	var result: Dictionary = {
+		"ok": true,
+		"reason": "ok",
+		"is_flower": false,
+		"npc_id": npc_id,
+		"item_id": item.id,
+		"item_name": item.display_name,
+		"reaction_key": reaction_key,
+		"reaction_label": format_reaction_label(reaction_key),
+		"delta": delta,
+		"consumed": true,
+		"npc_response": _build_ordinary_gift_response(prof, item, reaction_key),
+		"relationship": get_relationship(npc_id),
+		"new_milestones": mut.get("new_milestones", []),
+	}
+	gift_delivered.emit(npc_id, result)
+	return result
+
+
+func _deliver_dating_flower_from_hotbar(
+	npc_id: StringName,
+	prof: NpcProfile,
+	rec: Dictionary,
+	slot_index: int,
+	day_idx: int
+) -> Dictionary:
+	var cur_tier: RelationshipTier = int(rec.get("tier", RelationshipTier.STRANGER)) as RelationshipTier
+
+	# Case 5: Lock active at BESTFRIEND (pre-MAX) -> reject without consuming item or allowance!
+	if prof.romance_capable and cur_tier == RelationshipTier.BESTFRIEND and bool(rec.get("flower_rejected_bestfriend_locked", false)):
+		return {
+			"ok": false,
+			"reason": "flower_locked",
+			"is_flower": true,
+			"consumed": false,
+			"monologue": "Aku belum boleh memberikannya sekarang.",
+		}
+
+	var rem_res: Dictionary = remove_item_from_slot(ContainerType.HOTBAR, slot_index, 1)
+	if not bool(rem_res.get("ok", false)):
+		return {"ok": false, "reason": "remove_failed", "consumed": false, "monologue": ""}
+
+	rec["last_gifted_day_index"] = day_idx
+	_relationships[npc_id] = rec
+
+	# Case 4: Non-romanceable NPC (Bu Sari / Raka)
+	if not prof.romance_capable:
+		var msg: String = prof.flower_rejection_lines[0] if not prof.flower_rejection_lines.is_empty() else "Maaf, saya tidak bisa menerima bunga ini dengan cara itu."
+		var res_non := {
+			"ok": true,
+			"reason": "flower_rejected_non_romance",
+			"is_flower": true,
+			"flower_outcome": "non_romanceable",
+			"npc_id": npc_id,
+			"delta": 0,
+			"consumed": true,
+			"npc_response": msg,
+			"relationship": get_relationship(npc_id),
+		}
+		gift_delivered.emit(npc_id, res_non)
+		return res_non
+
+	# Case 3: BESTFRIEND_MAX -> Explicit transition to DATING (0)
+	if cur_tier == RelationshipTier.BESTFRIEND_MAX:
+		rec["tier"] = RelationshipTier.DATING
+		rec["points"] = 0
+		rec["flower_rejected_bestfriend_locked"] = false
+		_record_milestone_unlocked(rec, RelationshipTier.DATING)
+		_relationships[npc_id] = rec
+		var rel_dating: Dictionary = get_relationship(npc_id)
+		relationship_changed.emit(npc_id, rel_dating)
+		var res_accept := {
+			"ok": true,
+			"reason": "ok",
+			"is_flower": true,
+			"flower_outcome": "accepted_dating",
+			"npc_id": npc_id,
+			"delta": 0,
+			"consumed": true,
+			"npc_response": "Terima kasih... Kalau kamu memang serius, mulai hari ini kita jalanin bersama ya.",
+			"relationship": rel_dating,
+		}
+		gift_delivered.emit(npc_id, res_accept)
+		return res_accept
+
+	# Case 2: BESTFRIEND below BESTFRIEND_MAX -> 0 delta + activate persistent rejection lock
+	if cur_tier == RelationshipTier.BESTFRIEND:
+		rec["flower_rejected_bestfriend_locked"] = true
+		_relationships[npc_id] = rec
+		var rel_bf: Dictionary = get_relationship(npc_id)
+		relationship_changed.emit(npc_id, rel_bf)
+		var res_lock := {
+			"ok": true,
+			"reason": "flower_rejected_bestfriend_lock",
+			"is_flower": true,
+			"flower_outcome": "rejected_bestfriend_lock",
+			"npc_id": npc_id,
+			"delta": 0,
+			"consumed": true,
+			"npc_response": "Maaf... saya menghargaimu, tapi rasanya waktunya belum tepat untuk ini.",
+			"relationship": rel_bf,
+		}
+		gift_delivered.emit(npc_id, res_lock)
+		return res_lock
+
+	# Case 1: Below BESTFRIEND (STRANGER, ACQUAINTANCE, CLOSE, FRIEND) -> -15 Friendship
+	if cur_tier < RelationshipTier.BESTFRIEND:
+		_mutate_relationship_points(npc_id, FLOWER_PENALTY_BELOW_BESTFRIEND)
+		var res_pen := {
+			"ok": true,
+			"reason": "flower_rejected_penalty",
+			"is_flower": true,
+			"flower_outcome": "rejected_penalty",
+			"npc_id": npc_id,
+			"delta": FLOWER_PENALTY_BELOW_BESTFRIEND,
+			"consumed": true,
+			"npc_response": "Maaf... kita baru saling kenal. Memberikan ini terlalu mendadak buat saya.",
+			"relationship": get_relationship(npc_id),
+		}
+		gift_delivered.emit(npc_id, res_pen)
+		return res_pen
+
+	# Already Dating / Lovers / Married / Soulmate: gentle warm appreciation, 0 change
+	var res_already := {
+		"ok": true,
+		"reason": "flower_already_together",
+		"is_flower": true,
+		"flower_outcome": "already_together",
+		"npc_id": npc_id,
+		"delta": 0,
+		"consumed": true,
+		"npc_response": "Bunganya cantik sekali. Terima kasih selalu ingat padaku.",
+		"relationship": get_relationship(npc_id),
+	}
+	gift_delivered.emit(npc_id, res_already)
+	return res_already
+
+
+func _build_ordinary_gift_response(prof: NpcProfile, item: ItemData, reaction_key: StringName) -> String:
+	var item_label: String = item.display_name if not item.display_name.is_empty() else String(item.id)
+	if prof.npc_id == &"syera":
+		match reaction_key:
+			&"favorite":
+				return "%s?! Wah, ini kesukaan saya sekali... Terima kasih banyak ya." % item_label
+			&"like":
+				return "Terima kasih, %s ini manis dan enak sekali buat teman santai." % item_label
+			&"dislike":
+				return "Oh... %s ya. Terima kasih niatnya, meski saya kurang cocok dengan ini." % item_label
+			&"hate":
+				return "Maaf, saya benar-benar tidak biasa makan %s..." % item_label
+			_:
+				return "Terima kasih ya sudah repot-repot membawakan %s." % item_label
+	match reaction_key:
+		&"favorite":
+			return "Wah, %s! Ini favoritku, terima kasih banyak!" % item_label
+		&"like":
+			return "Makasih ya! Saya suka sekali sama %s." % item_label
+		&"dislike":
+			return "Hmm, %s ya... makasih deh, walau sebenarnya saya kurang suka." % item_label
+		&"hate":
+			return "Aduh, sejujurnya saya kurang cocok sama %s..." % item_label
+		_:
+			return "Terima kasih ya atas %s-nya." % item_label

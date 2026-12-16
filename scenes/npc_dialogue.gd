@@ -29,21 +29,49 @@ func _on_interacted(actor: Node2D) -> void:
 	var npc_root: Node = get_parent()
 	if actor != null and npc_root.has_method("face_toward"):
 		npc_root.call("face_toward", actor.global_position)
+
+	var is_living: bool = npc_root.is_in_group(&"living_npcs")
+	var living_npc_id: StringName = &""
+	if is_living:
+		var prof: Variant = npc_root.get("profile")
+		if prof != null:
+			living_npc_id = StringName(prof.get("npc_id"))
+
+	if not living_npc_id.is_empty() and _dialogue.has_method("set_thread_context"):
+		_dialogue.call("set_thread_context", living_npc_id)
+	elif _dialogue.has_method("clear_thread_context"):
+		_dialogue.call("clear_thread_context")
+
+	var started: bool = false
 	if npc_root.has_method("get_dialogue_request") and _dialogue.has_method("start_conversation"):
 		var req: Dictionary = npc_root.call("get_dialogue_request")
 		var src: String = String(req.get("source", ""))
 		if not src.is_empty():
-			var ok: bool = bool(_dialogue.call(
+			var ctx: Dictionary = (req.get("context", {}) as Dictionary).duplicate(true)
+			if not living_npc_id.is_empty():
+				ctx["thread_npc_id"] = living_npc_id
+			started = bool(_dialogue.call(
 				"start_conversation",
 				src,
 				StringName(req.get("entry_node", &"")),
-				req.get("context", {}) as Dictionary
+				ctx
 			))
-			if ok:
-				return
-	if npc_root.has_method("get_next_dialogue_lines"):
+
+	if not started and npc_root.has_method("get_next_dialogue_lines"):
 		var lines: Array = npc_root.call("get_next_dialogue_lines")
 		if not lines.is_empty() and _dialogue.has_method("start_lines"):
+			if not living_npc_id.is_empty() and _dialogue.has_method("set_thread_context"):
+				_dialogue.call("set_thread_context", living_npc_id)
 			_dialogue.call("start_lines", lines)
-			return
-	_dialogue.start()
+			started = bool(_dialogue.get("d_active"))
+
+	if not started:
+		if not living_npc_id.is_empty() and _dialogue.has_method("set_thread_context"):
+			_dialogue.call("set_thread_context", living_npc_id)
+		_dialogue.start()
+		started = bool(_dialogue.get("d_active"))
+
+	if started and not living_npc_id.is_empty():
+		GameState.record_npc_conversation(living_npc_id)
+		if _dialogue.has_method("refresh_thread_indicator"):
+			_dialogue.call("refresh_thread_indicator")

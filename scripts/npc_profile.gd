@@ -10,6 +10,12 @@ const NpcScheduleEntryScript := preload("res://scripts/npc_schedule_entry.gd")
 @export var sprite_frames: SpriteFrames = null
 @export_file("*.json") var dialogue_file: String = ""
 @export var default_dialogue_lines: Array[String] = []
+@export var romance_capable: bool = false
+@export var gift_favorite_ids: Array[StringName] = []
+@export var gift_like_ids: Array[StringName] = []
+@export var gift_dislike_ids: Array[StringName] = []
+@export var gift_hate_ids: Array[StringName] = []
+@export var flower_rejection_lines: Array[String] = []
 @export var schedule: Array[NpcScheduleEntry] = []
 
 
@@ -47,4 +53,16 @@ func build_fallback_dialogue_entries() -> Array[Dictionary]:
 	if out.is_empty():
 		out.append({"name": speaker, "text": "Halo, selamat beraktivitas hari ini."})
 	return out
+
+
+func get_gift_reaction_key(item_id: StringName) -> StringName:
+	if item_id in gift_favorite_ids:
+		return &"favorite"
+	if item_id in gift_like_ids:
+		return &"like"
+	if item_id in gift_dislike_ids:
+		return &"dislike"
+	if item_id in gift_hate_ids:
+		return &"hate"
+	return &"neutral"
 

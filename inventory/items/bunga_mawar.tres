@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" uid="uid://tm5n62r8x2jv" path="res://inventory/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" path="res://arts/items/bunga_mawar.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"bunga_mawar"
+display_name = "Bunga Mawar"
+icon = ExtResource("2_icon")
+category = 1
+stackable = true
+max_stack = 10
+retain_in_world_if_inventory_full = false
+is_dating_unlock_flower = true
+buy_price = 150
+description = "Fragrant crimson rose. A meaningful gift when a close bond is ready."
+

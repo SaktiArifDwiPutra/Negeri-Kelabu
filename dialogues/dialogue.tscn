@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://ck10dyp0nhenp" path="res://dialogues/dialogueNPC.gd" id="1_o03r2"]
 [ext_resource type="Texture2D" uid="uid://oc2hsh442qgs" path="res://arts/dialogue_box.png" id="1_xwfa0"]
+[ext_resource type="Script" uid="uid://dl0vfkfa11rf5" path="res://scripts/thread_indicator_widget.gd" id="3_da2ak"]
 
 [node name="dialogue" type="CanvasLayer" unique_id=656992186]
 script = ExtResource("1_o03r2")
@@ -54,13 +55,14 @@ anchor_right = 0.5
 anchor_bottom = 1.0
 offset_left = -69.76784
 offset_top = -33.1781
-offset_right = 69.76784
+offset_right = 50.0
 offset_bottom = -5.3862915
 grow_horizontal = 2
 grow_vertical = 0
 theme_override_colors/default_color = Color(0, 0, 0, 1)
 theme_override_font_sizes/normal_font_size = 9
 text = "Chatting......."
+scroll_active = false
 
 [node name="Timer" type="Timer" parent="." unique_id=1185662472]
 wait_time = 0.4
@@ -81,5 +83,21 @@ grow_horizontal = 0
 grow_vertical = 0
 mouse_filter = 2
 alignment = 2
+
+[node name="ThreadIndicator" type="TextureRect" parent="." unique_id=203088583]
+visible = false
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = 93.0
+offset_top = -35.0
+offset_right = 121.0
+offset_bottom = -13.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+script = ExtResource("3_da2ak")
 
 [connection signal="timeout" from="Timer" to="." method="_on_timer_timeout"]

@@ -15,6 +15,9 @@
 [ext_resource type="Script" uid="uid://c4lxy5kq0w7q4" path="res://scripts/ambient_npc_spawn_point.gd" id="13_o8fc1"]
 [ext_resource type="Script" uid="uid://b8goy08fwqfm2" path="res://scripts/npc_scene_host.gd" id="14_xo05s"]
 [ext_resource type="Script" uid="uid://b00pllfwu7qjo" path="res://scripts/npc_anchor.gd" id="15_dss4m"]
+[ext_resource type="Script" path="res://scripts/world_wild_pickup.gd" id="16_lakw3"]
+[ext_resource type="Resource" path="res://inventory/items/mainan.tres" id="17_pm21f"]
+[ext_resource type="Resource" path="res://inventory/items/kue_stroberi.tres" id="18_2lf6f"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_i7141"]
 size = Vector2(56, 16)
@@ -184,3 +187,21 @@ position = Vector2(156, 248)
 script = ExtResource("15_dss4m")
 anchor_id = &"to_kos_courtyard"
 default_facing = &"b"
+
+[node name="AnchorSyeraSunsetWalk" type="Marker2D" parent="NpcSceneHost" unique_id=2106576930]
+position = Vector2(728, 250)
+script = ExtResource("15_dss4m")
+anchor_id = &"syera_sunset_walk"
+stroll_bounds = Rect2(692, 234, 68, 40)
+
+[node name="WildPickupMainan" type="Node2D" parent="." unique_id=1412575301]
+position = Vector2(840, 316)
+script = ExtResource("16_lakw3")
+pickup_id = &"wild_mainan_park"
+item_data = ExtResource("17_pm21f")
+
+[node name="WildPickupKueStroberi" type="Node2D" parent="." unique_id=1296122163]
+position = Vector2(248, 536)
+script = ExtResource("16_lakw3")
+pickup_id = &"wild_kue_stroberi_resto"
+item_data = ExtResource("18_2lf6f")

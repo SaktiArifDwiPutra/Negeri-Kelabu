@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" uid="uid://tm5n62r8x2jv" path="res://inventory/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" path="res://arts/items/mainan.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"mainan"
+display_name = "Mainan"
+icon = ExtResource("2_icon")
+category = 1
+stackable = true
+max_stack = 10
+retain_in_world_if_inventory_full = false
+buy_price = 0
+description = "Retro tin-style miniature robot toy found outdoors."
+

@@ -59,6 +59,14 @@ func get_current_target() -> Interactable:
 	return _current_target
 
 
+func is_interactable_in_range(interactable: Interactable) -> bool:
+	if interactable == null or not is_instance_valid(interactable):
+		return false
+	if _overlapping.has(interactable) or overlaps_area(interactable):
+		return true
+	return false
+
+
 func _on_area_entered(area: Area2D) -> void:
 	if area is Interactable and not _overlapping.has(area):
 		_overlapping.append(area as Interactable)

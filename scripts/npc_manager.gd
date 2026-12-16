@@ -14,6 +14,7 @@ enum ScheduleState {
 const DEFAULT_PROFILE_PATHS: Array[String] = [
 	"res://resources/npcs/profiles/bu_sari.tres",
 	"res://resources/npcs/profiles/raka.tres",
+	"res://resources/npcs/profiles/syera.tres",
 ]
 const MINUTES_PER_DAY: int = 1440
 const LARGE_JUMP_THRESHOLD_MINUTES: int = 15

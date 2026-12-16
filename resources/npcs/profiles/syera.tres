@@ -1,0 +1,65 @@
+[gd_resource type="Resource" script_class="NpcProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/npc_schedule_entry.gd" id="1_sched"]
+[ext_resource type="Script" path="res://scripts/npc_profile.gd" id="2_prof"]
+[ext_resource type="SpriteFrames" path="res://resources/npcs/syera_frames.tres" id="3_frames"]
+
+[sub_resource type="Resource" id="Resource_morning"]
+script = ExtResource("1_sched")
+entry_id = &"syera_morning_kos"
+start_hour = 5
+scene_path = "res://scenes/kos_courtyard.tscn"
+anchor_id = &"courtyard_syera"
+portal_anchor_id = &"to_kos_courtyard"
+facing = &"f"
+activity_label = "Bersiap pagi di halaman kos"
+dialogue_lines = Array[String](["Selamat pagi. Sebentar lagi saya berangkat kerja ke kafe."])
+
+[sub_resource type="Resource" id="Resource_cafe"]
+script = ExtResource("1_sched")
+entry_id = &"syera_cafe_shift"
+start_hour = 9
+scene_path = ""
+anchor_id = &""
+portal_anchor_id = &"to_world"
+facing = &"f"
+activity_label = "Bekerja di kafe klasik"
+dialogue_lines = Array[String](["Sekarang sedang jam kerja di kafe."])
+
+[sub_resource type="Resource" id="Resource_sunset"]
+script = ExtResource("1_sched")
+entry_id = &"syera_sunset_walk"
+start_hour = 15
+scene_path = "res://scenes/world.tscn"
+anchor_id = &"syera_sunset_walk"
+portal_anchor_id = &"to_world"
+behavior = 1
+facing = &"f"
+activity_label = "Jalan santai menikmati langit sore"
+dialogue_lines = Array[String](["Langit sore hari ini terlihat tenang sepulang kerja."])
+
+[sub_resource type="Resource" id="Resource_night"]
+script = ExtResource("1_sched")
+entry_id = &"syera_night_kos"
+start_hour = 20
+scene_path = "res://scenes/kos_courtyard.tscn"
+anchor_id = &"courtyard_syera"
+portal_anchor_id = &"to_kos_courtyard"
+facing = &"l"
+activity_label = "Beristirahat di halaman kos"
+dialogue_lines = Array[String](["Malam hari paling nyaman beristirahat di kos."])
+
+[resource]
+script = ExtResource("2_prof")
+npc_id = &"syera"
+display_name = "Syera"
+role_title = "Pelayan & Barista Kafe Klasik"
+sprite_frames = ExtResource("3_frames")
+dialogue_file = "res://dialogues/json/syera_dialogue.json"
+default_dialogue_lines = Array[String](["Halo. Semoga hari ini berjalan tenang buatmu."])
+romance_capable = true
+gift_favorite_ids = Array[StringName]([&"kue_stroberi"])
+gift_like_ids = Array[StringName]([&"cokelat"])
+gift_dislike_ids = Array[StringName]([&"mainan"])
+gift_hate_ids = Array[StringName]([&"nasi_bungkus"])
+schedule = Array[ExtResource("1_sched")]([SubResource("Resource_morning"), SubResource("Resource_cafe"), SubResource("Resource_sunset"), SubResource("Resource_night")])

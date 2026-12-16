@@ -3,6 +3,7 @@ extends Control
 
 const TOAST_NORMAL_COLOR: Color = Color(0.12, 0.14, 0.16, 1.0)
 const TOAST_WARNING_COLOR: Color = Color(0.78, 0.12, 0.12, 1.0)
+const ThreadIndicatorScript := preload("res://scripts/thread_indicator_widget.gd")
 const DEFAULT_HINT_TITLE: String = "Backpack"
 const DEFAULT_HINT_DESC: String = "Select an item to inspect details."
 const DEFAULT_PREVIEW_FRAMES_PATHS: Array[String] = [
@@ -12,18 +13,33 @@ const DEFAULT_PREVIEW_FRAMES_PATHS: Array[String] = [
 	"res://arts/characters/NPC/animations/Idle/south/frame_003.png",
 ]
 
+enum TabMode {
+	INVENTORY,
+	PERTEMANAN,
+	HADIAH,
+}
+
 var is_open: bool = false
 var _owns_tree_pause: bool = false
+var _active_tab: TabMode = TabMode.INVENTORY
+var _hadiah_selected_npc_id: StringName = &""
+var _hadiah_detail_open: bool = false
 var _selected_source: StringName = &""
 var _selected_index: int = -1
 var _slots: Array[Node] = []
 var _hotbar_slots: Array[Node] = []
 var _hud_visibility_snapshot: Dictionary = {}
 var _preview_frames_cache: Dictionary = {}
+var _portrait_cache: Dictionary = {}
 
 @onready var _backdrop_root: Control = $BackpackRoot
 @onready var _panel: Control = $BackpackRoot/Panel
 @onready var _close_button: Button = $BackpackRoot/Panel/CloseButton
+@onready var _inventory_tab_btn: Button = get_node_or_null("BackpackRoot/Panel/InventoryTabButton") as Button
+@onready var _pertemanan_tab_btn: Button = get_node_or_null("BackpackRoot/Panel/PertemananTabButton") as Button
+@onready var _hadiah_tab_btn: Button = get_node_or_null("BackpackRoot/Panel/HadiahTabButton") as Button
+@onready var _pertemanan_pane: Control = get_node_or_null("BackpackRoot/Panel/PertemananPane") as Control
+@onready var _hadiah_pane: Control = get_node_or_null("BackpackRoot/Panel/HadiahPane") as Control
 @onready var _character_pane: Control = $BackpackRoot/Panel/CharacterPane
 @onready var _preview_sprite: AnimatedSprite2D = $BackpackRoot/Panel/CharacterPane/PreviewFrame/PreviewSprite
 @onready var _body_equip_slot: Control = $BackpackRoot/Panel/CharacterPane/BodyEquipSlot
@@ -98,7 +114,21 @@ func _ready() -> void:
 		_transfer_button.pressed.connect(_on_transfer_pressed)
 		_transfer_button.visible = false
 	if _close_button != null:
+		_close_button.add_theme_font_size_override(&"font_size", 6)
 		_close_button.pressed.connect(close)
+	for btn: Button in [_inventory_tab_btn, _pertemanan_tab_btn, _hadiah_tab_btn]:
+		if btn != null:
+			btn.add_theme_font_size_override(&"font_size", 6)
+	if _inventory_tab_btn != null:
+		_inventory_tab_btn.pressed.connect(func() -> void: set_active_tab(TabMode.INVENTORY))
+	if _pertemanan_tab_btn != null:
+		_pertemanan_tab_btn.pressed.connect(func() -> void: set_active_tab(TabMode.PERTEMANAN))
+	if _hadiah_tab_btn != null:
+		_hadiah_tab_btn.pressed.connect(func() -> void: set_active_tab(TabMode.HADIAH))
+	if _pertemanan_pane != null:
+		_pertemanan_pane.gui_input.connect(_on_non_action_gui_input)
+	if _hadiah_pane != null:
+		_hadiah_pane.gui_input.connect(_on_non_action_gui_input)
 	if _toast_timer != null:
 		_toast_timer.timeout.connect(_on_toast_timer_timeout)
 	if _pickup_toast != null:
@@ -109,6 +139,10 @@ func _ready() -> void:
 	GameState.pickup_feedback.connect(_on_pickup_feedback)
 	GameState.outfit_changed.connect(_on_outfit_changed)
 	GameState.equipment_changed.connect(_on_equipment_changed)
+	if GameState.has_signal("relationship_changed"):
+		GameState.relationship_changed.connect(_on_relationship_changed)
+	if GameState.has_signal("gift_delivered"):
+		GameState.gift_delivered.connect(_on_gift_delivered)
 
 	is_open = false
 	_owns_tree_pause = false
@@ -126,6 +160,7 @@ func _ready() -> void:
 	_refresh_hotbar_slots()
 	_refresh_equipment_ui()
 	_clear_selection()
+	set_active_tab(TabMode.INVENTORY)
 	_update_toast_position()
 
 
@@ -149,22 +184,22 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		close()
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("move_left"):
+	elif _active_tab == TabMode.INVENTORY and event.is_action_pressed("move_left"):
 		_navigate_grid(-1, 0)
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("move_right"):
+	elif _active_tab == TabMode.INVENTORY and event.is_action_pressed("move_right"):
 		_navigate_grid(1, 0)
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("move_up"):
+	elif _active_tab == TabMode.INVENTORY and event.is_action_pressed("move_up"):
 		_navigate_grid(0, -1)
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("move_down"):
+	elif _active_tab == TabMode.INVENTORY and event.is_action_pressed("move_down"):
 		_navigate_grid(0, 1)
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("ui_focus_next"):
+	elif _active_tab == TabMode.INVENTORY and event.is_action_pressed("ui_focus_next"):
 		_cycle_focus(1)
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("ui_focus_prev"):
+	elif _active_tab == TabMode.INVENTORY and event.is_action_pressed("ui_focus_prev"):
 		_cycle_focus(-1)
 		get_viewport().set_input_as_handled()
 
@@ -198,6 +233,8 @@ func open() -> void:
 	_hide_conflicting_huds()
 	if _backdrop_root != null:
 		_backdrop_root.visible = true
+	_hadiah_detail_open = false
+	set_active_tab(TabMode.INVENTORY)
 	_update_toast_position()
 	_refresh_slots()
 	_refresh_hotbar_slots()
@@ -707,13 +744,13 @@ func _update_toast_position() -> void:
 	if _pickup_toast == null:
 		return
 	if is_open:
-		# Place cleanly along top header space between TitleLabel and CloseButton without covering slots.
+		# Place cleanly along top-right header gap beside tabs without covering controls.
 		_pickup_toast.anchor_left = 0.5
 		_pickup_toast.anchor_right = 0.5
 		_pickup_toast.anchor_top = 0.0
 		_pickup_toast.anchor_bottom = 0.0
-		_pickup_toast.offset_left = -45.0
-		_pickup_toast.offset_right = 95.0
+		_pickup_toast.offset_left = 74.0
+		_pickup_toast.offset_right = 152.0
 		_pickup_toast.offset_top = 6.0
 		_pickup_toast.offset_bottom = 21.0
 	else:
@@ -910,3 +947,341 @@ func _restore_conflicting_huds() -> void:
 		if hud != null and is_instance_valid(hud):
 			hud.visible = bool(_hud_visibility_snapshot[hud_variant])
 	_hud_visibility_snapshot.clear()
+
+
+func set_active_tab(tab_mode: TabMode) -> void:
+	_active_tab = tab_mode
+	var inv_vis: bool = _active_tab == TabMode.INVENTORY
+	for ctrl: Control in [_character_pane, _backpack_card, _detail_panel, _hotbar_card]:
+		if ctrl != null:
+			ctrl.visible = inv_vis
+	if _pertemanan_pane != null:
+		_pertemanan_pane.visible = _active_tab == TabMode.PERTEMANAN
+	if _hadiah_pane != null:
+		_hadiah_pane.visible = _active_tab == TabMode.HADIAH
+
+	if _inventory_tab_btn != null:
+		_inventory_tab_btn.button_pressed = _active_tab == TabMode.INVENTORY
+	if _pertemanan_tab_btn != null:
+		_pertemanan_tab_btn.button_pressed = _active_tab == TabMode.PERTEMANAN
+	if _hadiah_tab_btn != null:
+		_hadiah_tab_btn.button_pressed = _active_tab == TabMode.HADIAH
+
+	if _active_tab == TabMode.PERTEMANAN:
+		_rebuild_pertemanan_pane()
+	elif _active_tab == TabMode.HADIAH:
+		_rebuild_hadiah_pane()
+	else:
+		_update_action_buttons()
+
+
+func get_active_tab() -> TabMode:
+	return _active_tab
+
+
+func open_hadiah_for_npc(npc_id: StringName) -> void:
+	_hadiah_selected_npc_id = npc_id
+	_hadiah_detail_open = not npc_id.is_empty()
+	set_active_tab(TabMode.HADIAH)
+
+
+func get_hadiah_selected_npc_id() -> StringName:
+	return _hadiah_selected_npc_id
+
+
+func is_hadiah_detail_open() -> bool:
+	return _hadiah_detail_open
+
+
+func _on_relationship_changed(_npc_id: StringName, _state: Dictionary) -> void:
+	if not is_open:
+		return
+	if _active_tab == TabMode.PERTEMANAN:
+		_rebuild_pertemanan_pane()
+	elif _active_tab == TabMode.HADIAH:
+		_rebuild_hadiah_pane()
+
+
+func _on_gift_delivered(_npc_id: StringName, _result: Dictionary) -> void:
+	if not is_open:
+		return
+	if _active_tab == TabMode.PERTEMANAN:
+		_rebuild_pertemanan_pane()
+	elif _active_tab == TabMode.HADIAH:
+		_rebuild_hadiah_pane()
+
+
+func _get_sorted_living_profiles() -> Array[NpcProfile]:
+	var profiles: Array[NpcProfile] = NpcManager.get_registered_profiles()
+	profiles.sort_custom(func(a: NpcProfile, b: NpcProfile) -> bool:
+		return a.display_name < b.display_name
+	)
+	return profiles
+
+
+func _get_portrait_texture(profile: NpcProfile) -> Texture2D:
+	if profile == null or profile.sprite_frames == null:
+		return null
+	if _portrait_cache.has(profile.npc_id):
+		return _portrait_cache[profile.npc_id] as Texture2D
+	var anim_name: StringName = &"idle f" if profile.sprite_frames.has_animation(&"idle f") else &"default"
+	if not profile.sprite_frames.has_animation(anim_name) or profile.sprite_frames.get_frame_count(anim_name) <= 0:
+		return null
+	var full_tex: Texture2D = profile.sprite_frames.get_frame_texture(anim_name, 0)
+	if full_tex == null:
+		return null
+	var atlas := AtlasTexture.new()
+	atlas.atlas = full_tex
+	atlas.region = Rect2(31, 20, 30, 36)
+	_portrait_cache[profile.npc_id] = atlas
+	return atlas
+
+
+func _clear_children(container: Node) -> void:
+	for child: Node in container.get_children():
+		container.remove_child(child)
+		child.queue_free()
+
+
+func _rebuild_pertemanan_pane() -> void:
+	if _pertemanan_pane == null:
+		return
+	_clear_children(_pertemanan_pane)
+
+	var scroll := ScrollContainer.new()
+	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_pertemanan_pane.add_child(scroll)
+
+	var vbox := VBoxContainer.new()
+	vbox.custom_minimum_size = Vector2(288, 0)
+	vbox.add_theme_constant_override(&"separation", 4)
+	scroll.add_child(vbox)
+
+	for prof: NpcProfile in _get_sorted_living_profiles():
+		var rel: Dictionary = GameState.get_relationship(prof.npc_id)
+		var tier_name: String = String(rel.get("tier_name", "Stranger"))
+		var points: int = int(rel.get("points", 0))
+		var threshold: int = int(rel.get("tier_threshold", 25))
+		var is_max: bool = bool(rel.get("is_max", false))
+
+		var row_panel := ColorRect.new()
+		row_panel.name = "RosterRow_%s" % String(prof.npc_id)
+		row_panel.custom_minimum_size = Vector2(288, 46)
+		row_panel.color = Color(0.84, 0.80, 0.74, 0.94)
+		vbox.add_child(row_panel)
+
+		var row_btn := Button.new()
+		row_btn.name = "SelectNpc_%s" % String(prof.npc_id)
+		row_btn.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		row_btn.flat = true
+		row_btn.pressed.connect(func() -> void: open_hadiah_for_npc(prof.npc_id))
+		row_panel.add_child(row_btn)
+
+		var port := TextureRect.new()
+		port.position = Vector2(5, 5)
+		port.size = Vector2(28, 36)
+		port.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		port.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		port.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		port.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		port.texture = _get_portrait_texture(prof)
+		row_panel.add_child(port)
+
+		var name_lbl := Label.new()
+		name_lbl.position = Vector2(39, 4)
+		name_lbl.size = Vector2(180, 12)
+		name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		name_lbl.add_theme_font_size_override(&"font_size", 7)
+		name_lbl.add_theme_color_override(&"font_color", Color(0.10, 0.12, 0.15, 1.0))
+		name_lbl.text = "%s — %s" % [prof.display_name, tier_name]
+		row_panel.add_child(name_lbl)
+
+		var prog_bg := ColorRect.new()
+		prog_bg.position = Vector2(39, 19)
+		prog_bg.size = Vector2(168, 6)
+		prog_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		prog_bg.color = Color(0.62, 0.58, 0.52, 1.0)
+		row_panel.add_child(prog_bg)
+
+		var denom: int = maxi(1, threshold)
+		var fill_ratio: float = 1.0 if is_max else clampf(float(points) / float(denom), 0.0, 1.0)
+		var prog_fill := ColorRect.new()
+		prog_fill.position = Vector2(1, 1)
+		prog_fill.size = Vector2(roundf(166.0 * fill_ratio), 4.0)
+		prog_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		prog_fill.color = Color(0.84, 0.34, 0.44, 1.0) if int(rel.get("tier", 0)) >= GameState.RelationshipTier.DATING else Color(0.32, 0.68, 0.42, 1.0)
+		prog_bg.add_child(prog_fill)
+
+		var pts_lbl := Label.new()
+		pts_lbl.position = Vector2(39, 28)
+		pts_lbl.size = Vector2(190, 12)
+		pts_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pts_lbl.add_theme_font_size_override(&"font_size", 5)
+		pts_lbl.add_theme_color_override(&"font_color", Color(0.24, 0.27, 0.30, 1.0))
+		pts_lbl.text = "Friendship: MAX" if is_max else "Friendship: %d / %d" % [points, threshold]
+		row_panel.add_child(pts_lbl)
+
+		var thread: TextureRect = ThreadIndicatorScript.new() as TextureRect
+		thread.position = Vector2(248, 12)
+		thread.size = Vector2(32, 22)
+		row_panel.add_child(thread)
+		thread.call("apply_relationship", rel, false)
+
+
+func _rebuild_hadiah_pane() -> void:
+	if _hadiah_pane == null:
+		return
+	_clear_children(_hadiah_pane)
+
+	if _hadiah_detail_open and not _hadiah_selected_npc_id.is_empty():
+		_build_hadiah_detail_view(_hadiah_selected_npc_id)
+		return
+	_build_hadiah_character_list()
+
+
+func _build_hadiah_character_list() -> void:
+	var header := Label.new()
+	header.position = Vector2(4, 2)
+	header.size = Vector2(288, 12)
+	header.add_theme_font_size_override(&"font_size", 6)
+	header.add_theme_color_override(&"font_color", Color(0.16, 0.18, 0.21, 1.0))
+	header.text = "Hadiah — Pilih Warga"
+	_hadiah_pane.add_child(header)
+
+	var hbox := HBoxContainer.new()
+	hbox.name = "HadiahCharacterGrid"
+	hbox.position = Vector2(6, 18)
+	hbox.size = Vector2(284, 126)
+	hbox.add_theme_constant_override(&"separation", 8)
+	hbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	_hadiah_pane.add_child(hbox)
+
+	for prof: NpcProfile in _get_sorted_living_profiles():
+		var card := ColorRect.new()
+		card.custom_minimum_size = Vector2(86, 114)
+		card.color = Color(0.84, 0.80, 0.74, 0.94)
+		hbox.add_child(card)
+
+		var btn := Button.new()
+		btn.name = "HadiahNpc_%s" % String(prof.npc_id)
+		btn.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		btn.flat = true
+		btn.pressed.connect(func() -> void:
+			_hadiah_selected_npc_id = prof.npc_id
+			_hadiah_detail_open = true
+			_rebuild_hadiah_pane()
+		)
+		card.add_child(btn)
+
+		var port := TextureRect.new()
+		port.position = Vector2(15, 10)
+		port.size = Vector2(56, 72)
+		port.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		port.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		port.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		port.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		port.texture = _get_portrait_texture(prof)
+		card.add_child(port)
+
+		var name_lbl := Label.new()
+		name_lbl.position = Vector2(4, 88)
+		name_lbl.size = Vector2(78, 18)
+		name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		name_lbl.add_theme_font_size_override(&"font_size", 7)
+		name_lbl.add_theme_color_override(&"font_color", Color(0.10, 0.12, 0.15, 1.0))
+		name_lbl.text = prof.display_name
+		card.add_child(name_lbl)
+
+
+func _build_hadiah_detail_view(npc_id: StringName) -> void:
+	var target_prof: NpcProfile = null
+	for prof: NpcProfile in _get_sorted_living_profiles():
+		if prof.npc_id == npc_id:
+			target_prof = prof
+			break
+	if target_prof == null:
+		_hadiah_detail_open = false
+		_build_hadiah_character_list()
+		return
+
+	var back_btn := Button.new()
+	back_btn.name = "HadiahBackButton"
+	back_btn.position = Vector2(4, 2)
+	back_btn.size = Vector2(48, 15)
+	back_btn.add_theme_font_size_override(&"font_size", 6)
+	back_btn.text = "< Back"
+	back_btn.pressed.connect(func() -> void:
+		_hadiah_detail_open = false
+		_rebuild_hadiah_pane()
+	)
+	_hadiah_pane.add_child(back_btn)
+
+	var mini_port := TextureRect.new()
+	mini_port.position = Vector2(58, 1)
+	mini_port.size = Vector2(14, 17)
+	mini_port.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mini_port.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	mini_port.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	mini_port.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	mini_port.texture = _get_portrait_texture(target_prof)
+	_hadiah_pane.add_child(mini_port)
+
+	var title_lbl := Label.new()
+	title_lbl.position = Vector2(76, 3)
+	title_lbl.size = Vector2(216, 13)
+	title_lbl.add_theme_font_size_override(&"font_size", 7)
+	title_lbl.add_theme_color_override(&"font_color", Color(0.10, 0.12, 0.15, 1.0))
+	title_lbl.text = "Kesukaan Hadiah: %s" % target_prof.display_name
+	_hadiah_pane.add_child(title_lbl)
+
+	var scroll := ScrollContainer.new()
+	scroll.position = Vector2(4, 21)
+	scroll.size = Vector2(288, 128)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_hadiah_pane.add_child(scroll)
+
+	var vbox := VBoxContainer.new()
+	vbox.name = "HadiahPreferenceList"
+	vbox.custom_minimum_size = Vector2(284, 0)
+	vbox.add_theme_constant_override(&"separation", 3)
+	scroll.add_child(vbox)
+
+	var discovered: Dictionary = GameState.get_discovered_gift_reactions(npc_id)
+	for gift_item: ItemData in GameState.get_ordinary_gift_catalog_items():
+		var row := ColorRect.new()
+		row.name = "GiftPrefRow_%s" % String(gift_item.id)
+		row.custom_minimum_size = Vector2(284, 18)
+		row.color = Color(0.84, 0.80, 0.74, 0.94)
+		vbox.add_child(row)
+
+		var icon_rect := TextureRect.new()
+		icon_rect.position = Vector2(4, 2)
+		icon_rect.size = Vector2(14, 14)
+		icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon_rect.texture = gift_item.icon
+		row.add_child(icon_rect)
+
+		var item_lbl := Label.new()
+		item_lbl.position = Vector2(22, 3)
+		item_lbl.size = Vector2(148, 12)
+		item_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		item_lbl.add_theme_font_size_override(&"font_size", 6)
+		item_lbl.add_theme_color_override(&"font_color", Color(0.10, 0.12, 0.15, 1.0))
+		item_lbl.text = gift_item.display_name
+		row.add_child(item_lbl)
+
+		var reaction_key: StringName = StringName(discovered.get(gift_item.id, &""))
+		var react_lbl := Label.new()
+		react_lbl.position = Vector2(174, 3)
+		react_lbl.size = Vector2(104, 12)
+		react_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		react_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		react_lbl.add_theme_font_size_override(&"font_size", 6)
+		react_lbl.add_theme_color_override(&"font_color", Color(0.18, 0.20, 0.25, 1.0))
+		react_lbl.text = GameState.format_reaction_label(reaction_key)
+		row.add_child(react_lbl)

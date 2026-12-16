@@ -9,6 +9,8 @@ extends Interactable
 	preload("res://inventory/items/kopi_hitam.tres"),
 	preload("res://inventory/items/mie_instan.tres"),
 	preload("res://inventory/items/nasi_bungkus.tres"),
+	preload("res://inventory/items/cokelat.tres"),
+	preload("res://inventory/items/bunga_mawar.tres"),
 ]
 
 

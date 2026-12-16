@@ -1,0 +1,205 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" path="res://arts/characters/living/syera/Idle/north/frame_000.png" id="1_syr0"]
+[ext_resource type="Texture2D" path="res://arts/characters/living/syera/Idle/north/frame_001.png" id="2_syr1"]
+[ext_resource type="Texture2D" path="res://arts/characters/living/syera/Idle/north/frame_002.png" id="3_syr2"]
+[ext_resource type="Texture2D" path="res://arts/characters/living/syera/Idle/north/frame_003.png" id="4_syr3"]
+[ext_resource type="Texture2D" path="res://arts/characters/living/syera/Idle/south/frame_000.png" id="5_syr0"]
+[ext_resource type="Texture2D" path="res://arts/characters/living/syera/Idle/south/frame_001.png" id="6_syr1"]
+[ext_resource type="Texture2D" path="res://arts/characters/living/syera/Idle/south/frame_002.png" id="7_syr2"]
+[ext_resource type="Texture2D" path="res://arts/characters/living/syera/Idle/south/frame_003.png" id="8_syr3"]
+[ext_resource type="Texture2D" path="res://arts/characters/living/syera/Idle/west/frame_000.png" id="9_syr0"]
+[ext_resource type="Texture2D" path="res://arts/characters/living/syera/Idle/west/frame_001.png" id="10_syr1"]
+[ext_resource type="Texture2D" path="res://arts/characters/living/syera/Idle/west/frame_002.png" id="11_syr2"]
+[ext_resource type="Texture2D" path="res://arts/characters/living/syera/Idle/west/frame_003.png" id="12_syr3"]
+[ext_resource type="Texture2D" path="res://arts/characters/living/syera/Idle/east/frame_000.png" id="13_syr0"]
+[ext_resource type="Texture2D" path="res://arts/characters/living/syera/Idle/east/frame_001.png" id="14_syr1"]
+[ext_resource type="Texture2D" path="res://arts/characters/living/syera/Idle/east/frame_002.png" id="15_syr2"]
+[ext_resource type="Texture2D" path="res://arts/characters/living/syera/Idle/east/frame_003.png" id="16_syr3"]
+[ext_resource type="Texture2D" path="res://arts/characters/living/syera/Walk/north/frame_000.png" id="17_syr0"]
+[ext_resource type="Texture2D" path="res://arts/characters/living/syera/Walk/north/frame_001.png" id="18_syr1"]
+[ext_resource type="Texture2D" path="res://arts/characters/living/syera/Walk/north/frame_002.png" id="19_syr2"]
+[ext_resource type="Texture2D" path="res://arts/characters/living/syera/Walk/north/frame_003.png" id="20_syr3"]
+[ext_resource type="Texture2D" path="res://arts/characters/living/syera/Walk/north/frame_004.png" id="21_syr4"]
+[ext_resource type="Texture2D" path="res://arts/characters/living/syera/Walk/north/frame_005.png" id="22_syr5"]
+[ext_resource type="Texture2D" path="res://arts/characters/living/syera/Walk/south/frame_000.png" id="23_syr0"]
+[ext_resource type="Texture2D" path="res://arts/characters/living/syera/Walk/south/frame_001.png" id="24_syr1"]
+[ext_resource type="Texture2D" path="res://arts/characters/living/syera/Walk/south/frame_002.png" id="25_syr2"]
+[ext_resource type="Texture2D" path="res://arts/characters/living/syera/Walk/south/frame_003.png" id="26_syr3"]
+[ext_resource type="Texture2D" path="res://arts/characters/living/syera/Walk/south/frame_004.png" id="27_syr4"]
+[ext_resource type="Texture2D" path="res://arts/characters/living/syera/Walk/south/frame_005.png" id="28_syr5"]
+[ext_resource type="Texture2D" path="res://arts/characters/living/syera/Walk/west/frame_000.png" id="29_syr0"]
+[ext_resource type="Texture2D" path="res://arts/characters/living/syera/Walk/west/frame_001.png" id="30_syr1"]
+[ext_resource type="Texture2D" path="res://arts/characters/living/syera/Walk/west/frame_002.png" id="31_syr2"]
+[ext_resource type="Texture2D" path="res://arts/characters/living/syera/Walk/west/frame_003.png" id="32_syr3"]
+[ext_resource type="Texture2D" path="res://arts/characters/living/syera/Walk/west/frame_004.png" id="33_syr4"]
+[ext_resource type="Texture2D" path="res://arts/characters/living/syera/Walk/west/frame_005.png" id="34_syr5"]
+[ext_resource type="Texture2D" path="res://arts/characters/living/syera/Walk/east/frame_000.png" id="35_syr0"]
+[ext_resource type="Texture2D" path="res://arts/characters/living/syera/Walk/east/frame_001.png" id="36_syr1"]
+[ext_resource type="Texture2D" path="res://arts/characters/living/syera/Walk/east/frame_002.png" id="37_syr2"]
+[ext_resource type="Texture2D" path="res://arts/characters/living/syera/Walk/east/frame_003.png" id="38_syr3"]
+[ext_resource type="Texture2D" path="res://arts/characters/living/syera/Walk/east/frame_004.png" id="39_syr4"]
+[ext_resource type="Texture2D" path="res://arts/characters/living/syera/Walk/east/frame_005.png" id="40_syr5"]
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("1_syr0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_syr1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("3_syr2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("4_syr3")
+}],
+"loop": 1,
+"name": &"idle b",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("5_syr0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("6_syr1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("7_syr2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("8_syr3")
+}],
+"loop": 1,
+"name": &"idle f",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("9_syr0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("10_syr1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("11_syr2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("12_syr3")
+}],
+"loop": 1,
+"name": &"idle l",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("13_syr0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("14_syr1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("15_syr2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("16_syr3")
+}],
+"loop": 1,
+"name": &"idle r",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("17_syr0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("18_syr1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("19_syr2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("20_syr3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("21_syr4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("22_syr5")
+}],
+"loop": 1,
+"name": &"walk b",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("23_syr0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("24_syr1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("25_syr2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("26_syr3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("27_syr4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("28_syr5")
+}],
+"loop": 1,
+"name": &"walk f",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("29_syr0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("30_syr1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("31_syr2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("32_syr3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("33_syr4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("34_syr5")
+}],
+"loop": 1,
+"name": &"walk l",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("35_syr0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("36_syr1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("37_syr2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("38_syr3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("39_syr4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("40_syr5")
+}],
+"loop": 1,
+"name": &"walk r",
+"speed": 6.0
+}]
