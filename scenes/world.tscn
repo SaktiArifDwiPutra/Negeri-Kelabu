@@ -15,9 +15,11 @@
 [ext_resource type="Script" uid="uid://c4lxy5kq0w7q4" path="res://scripts/ambient_npc_spawn_point.gd" id="13_o8fc1"]
 [ext_resource type="Script" uid="uid://b8goy08fwqfm2" path="res://scripts/npc_scene_host.gd" id="14_xo05s"]
 [ext_resource type="Script" uid="uid://b00pllfwu7qjo" path="res://scripts/npc_anchor.gd" id="15_dss4m"]
-[ext_resource type="Script" path="res://scripts/world_wild_pickup.gd" id="16_lakw3"]
+[ext_resource type="Script" uid="uid://b6mjolgnn10cn" path="res://scripts/world_wild_pickup.gd" id="16_lakw3"]
 [ext_resource type="Resource" path="res://inventory/items/mainan.tres" id="17_pm21f"]
 [ext_resource type="Resource" path="res://inventory/items/kue_stroberi.tres" id="18_2lf6f"]
+[ext_resource type="Script" uid="uid://ciaay8031vk83" path="res://scripts/service_app/service_discovery_trigger.gd" id="19_2lf6f"]
+[ext_resource type="Script" path="res://scripts/service_app/service_objective_interactable.gd" id="20_7iits"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_i7141"]
 size = Vector2(56, 16)
@@ -33,6 +35,21 @@ size = Vector2(44, 22)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_xo05s"]
 size = Vector2(36, 24)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_oo54l"]
+size = Vector2(72, 32)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_kpybi"]
+size = Vector2(72, 32)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ctatt"]
+size = Vector2(72, 32)
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_xgqkh"]
+radius = 16.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_munwf"]
+radius = 14.0
 
 [node name="world" type="Node2D" unique_id=25193803]
 y_sort_enabled = true
@@ -205,3 +222,70 @@ position = Vector2(248, 536)
 script = ExtResource("16_lakw3")
 pickup_id = &"wild_kue_stroberi_resto"
 item_data = ExtResource("18_2lf6f")
+
+[node name="ServiceAppNodes" type="Node2D" parent="." unique_id=1610249062]
+
+[node name="TriggerMarketStreet" type="Area2D" parent="ServiceAppNodes" unique_id=1438187934]
+position = Vector2(428, 304)
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+script = ExtResource("19_2lf6f")
+trigger_id = &"street_market"
+region_id = &"starter_street"
+trigger_tags = Array[StringName]([&"market", &"street"])
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ServiceAppNodes/TriggerMarketStreet" unique_id=440362569]
+shape = SubResource("RectangleShape2D_oo54l")
+
+[node name="TriggerRestoranPromenade" type="Area2D" parent="ServiceAppNodes" unique_id=163715365]
+position = Vector2(256, 444)
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+script = ExtResource("19_2lf6f")
+trigger_id = &"street_restoran"
+region_id = &"starter_street"
+trigger_tags = Array[StringName]([&"restoran", &"street"])
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ServiceAppNodes/TriggerRestoranPromenade" unique_id=1441025387]
+shape = SubResource("RectangleShape2D_kpybi")
+
+[node name="TriggerEastParkWalk" type="Area2D" parent="ServiceAppNodes" unique_id=81330723]
+position = Vector2(768, 304)
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+script = ExtResource("19_2lf6f")
+trigger_id = &"street_east_park"
+region_id = &"starter_street"
+trigger_tags = Array[StringName]([&"park", &"east_street", &"street"])
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ServiceAppNodes/TriggerEastParkWalk" unique_id=1202202865]
+shape = SubResource("RectangleShape2D_ctatt")
+
+[node name="ServiceRestoSignRepair" type="Area2D" parent="ServiceAppNodes" unique_id=1796009732]
+position = Vector2(204, 488)
+collision_layer = 32
+collision_mask = 0
+script = ExtResource("20_7iits")
+objective_target_id = &"resto_sign"
+prompt_text = "Perbaiki Papan Menu"
+prompt_offset = Vector2(0, -18)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ServiceAppNodes/ServiceRestoSignRepair" unique_id=637978949]
+shape = SubResource("CircleShape2D_xgqkh")
+
+[node name="ServiceSyeraNotePickup" type="Area2D" parent="ServiceAppNodes" unique_id=1338418162]
+position = Vector2(752, 296)
+collision_layer = 32
+collision_mask = 0
+script = ExtResource("20_7iits")
+objective_target_id = &"syera_recipe_note"
+required_objective_type = &"find_missing"
+marker_style = &"note"
+prompt_text = "Ambil Catatan Resep"
+prompt_offset = Vector2(0, -18)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ServiceAppNodes/ServiceSyeraNotePickup" unique_id=2078299185]
+shape = SubResource("CircleShape2D_munwf")

@@ -26,6 +26,7 @@ enum CrossSceneDiscoveryPolicy {
 	ALLOW_AUTHORED_LINKED_REGION,
 }
 
+const CategoryDef := preload("res://scripts/service_app/service_request_category.gd")
 const RngDef := preload("res://scripts/service_app/service_rng_provider.gd")
 const WeatherDef := preload("res://scripts/service_app/service_weather_adapter.gd")
 const RegionDef := preload("res://scripts/service_app/service_region_data.gd")
@@ -79,6 +80,7 @@ var _trigger_cooldowns: Dictionary = {} # String -> Dictionary {"until_total_min
 var _region_cooldowns: Dictionary = {} # String -> int (until_total_minutes)
 var _discovered_requests: Array[Dictionary] = []
 var _next_instance_seq: int = 1
+var _next_accepted_seq: int = 1
 
 ## Ephemeral per-scene visit & exit hysteresis tracking (cleared on scene change, never clears persistent daily caps).
 var _trigger_sessions: Dictionary = {} # String -> Dictionary
@@ -195,14 +197,116 @@ func set_phone_unlocked(unlocked: bool, tier_id: StringName = &"") -> bool:
 
 
 func equip_phone_tier(tier_id: StringName) -> bool:
+	return bool(switch_owned_phone_tier(tier_id).get("ok", false))
+
+
+func has_real_phone() -> bool:
+	return _has_phone
+
+
+func is_phone_tier_owned(tier_id: StringName) -> bool:
+	if not _has_phone or tier_id.is_empty():
+		return false
+	return String(tier_id) in _owned_phone_tier_ids
+
+
+func get_owned_phone_tier_ids() -> Array[StringName]:
+	var out: Array[StringName] = []
+	if not _has_phone:
+		return out
+	for tid: String in _owned_phone_tier_ids:
+		if not tid.is_empty():
+			out.append(StringName(tid))
+	return out
+
+
+func get_registered_phone_tiers() -> Array[PhoneTierDef]:
+	var out: Array[PhoneTierDef] = []
+	for key: Variant in _phone_tiers.keys():
+		var tier: PhoneTierDef = _phone_tiers.get(key, null) as PhoneTierDef
+		if tier != null:
+			out.append(tier)
+	out.sort_custom(func(a: PhoneTierDef, b: PhoneTierDef) -> bool:
+		if a.tier_level != b.tier_level:
+			return a.tier_level < b.tier_level
+		return String(a.tier_id) < String(b.tier_id)
+	)
+	return out
+
+
+func switch_owned_phone_tier(tier_id: StringName) -> Dictionary:
+	if not _has_phone:
+		return {"ok": false, "reason": "no_real_phone"}
 	if tier_id.is_empty() or not _phone_tiers.has(tier_id):
+		return {"ok": false, "reason": "tier_not_registered"}
+	var tid_str: String = String(tier_id)
+	if not (tid_str in _owned_phone_tier_ids):
+		return {"ok": false, "reason": "tier_not_owned"}
+	_equipped_phone_tier_id = tid_str
+	service_state_changed.emit()
+	return {
+		"ok": true,
+		"reason": "ok",
+		"tier_id": tid_str,
+		"equipped_tier_id": _equipped_phone_tier_id,
+	}
+
+
+func can_purchase_phone_tier(tier_id: StringName, current_money: int) -> Dictionary:
+	if not _has_phone:
+		return {"ok": false, "reason": "no_real_phone"}
+	if tier_id.is_empty() or not _phone_tiers.has(tier_id):
+		return {"ok": false, "reason": "tier_not_registered"}
+	var tier: PhoneTierDef = _phone_tiers.get(tier_id, null) as PhoneTierDef
+	if tier == null or not bool(tier.validate_data().get("valid", false)):
+		return {"ok": false, "reason": "invalid_tier_data"}
+	if tier.is_starter or tier.tier_level <= 0:
+		return {"ok": false, "reason": "cannot_purchase_starter_tier"}
+	var tid_str: String = String(tier_id)
+	if tid_str in _owned_phone_tier_ids:
+		return {"ok": false, "reason": "already_owned"}
+
+	var required_prev_level: int = tier.tier_level - 1
+	var has_prerequisite: bool = false
+	for owned_id: String in _owned_phone_tier_ids:
+		var owned_tier: PhoneTierDef = _phone_tiers.get(StringName(owned_id), null) as PhoneTierDef
+		if owned_tier != null and owned_tier.tier_level == required_prev_level:
+			has_prerequisite = true
+			break
+	if not has_prerequisite:
+		return {
+			"ok": false,
+			"reason": "prerequisite_tier_missing",
+			"required_tier_level": required_prev_level,
+		}
+
+	if current_money < tier.buy_price:
+		return {
+			"ok": false,
+			"reason": "insufficient_funds",
+			"price": tier.buy_price,
+		}
+	return {
+		"ok": true,
+		"reason": "ok",
+		"tier_id": tid_str,
+		"tier_level": tier.tier_level,
+		"price": tier.buy_price,
+	}
+
+
+func commit_phone_tier_purchase(tier_id: StringName, simulate_failure_for_test: bool = false) -> bool:
+	var tier: PhoneTierDef = _phone_tiers.get(tier_id, null) as PhoneTierDef
+	var check_price: int = tier.buy_price if tier != null else 0
+	var check: Dictionary = can_purchase_phone_tier(tier_id, maxi(0, check_price))
+	if not bool(check.get("ok", false)):
+		return false
+	if simulate_failure_for_test:
 		return false
 	var tid_str: String = String(tier_id)
 	if not (tid_str in _owned_phone_tier_ids):
 		_owned_phone_tier_ids.append(tid_str)
 	_equipped_phone_tier_id = tid_str
-	if not _has_phone:
-		_has_phone = true
 	service_state_changed.emit()
 	return true
 
@@ -251,11 +355,15 @@ func reset_state(clear_registrations: bool = false) -> void:
 	_discovered_requests.clear()
 	_trigger_sessions.clear()
 	_next_instance_seq = 1
+	_next_accepted_seq = 1
 	_last_reset_day_index = _query_calendar_day_index()
 	if clear_registrations:
 		_regions.clear()
 		_phone_tiers.clear()
 		_request_templates.clear()
+		cooldown_policy = CooldownPolicy.TRIGGER_ONLY
+		regional_spacing_cooldown_minutes = 0
+		cross_scene_policy = CrossSceneDiscoveryPolicy.REQUIRE_CURRENT_REGION
 	service_state_changed.emit()
 
 
@@ -367,6 +475,8 @@ func accept_request(instance_id: String) -> Dictionary:
 
 	rec["state"] = STATE_ACCEPTED
 	rec["accepted_day_index"] = current_day
+	rec["accepted_order"] = _next_accepted_seq
+	_next_accepted_seq += 1
 	if not rec.has("progress"):
 		rec["progress"] = 0
 	_discovered_requests[idx] = rec
@@ -434,12 +544,34 @@ func evaluate_objective(instance_id: String, check_completion_location: bool = f
 	var target_id: StringName = StringName(rec.get("objective_target_id", ""))
 	var tmpl: RequestDef = _request_templates.get(StringName(rec.get("request_id", "")), null) as RequestDef
 	var consumes_items: bool = bool(rec.get("consumes_objective_items", tmpl.consumes_objective_items if tmpl != null else false))
-	var is_item_objective: bool = (not target_id.is_empty()) and ((obj_type in ["purchase_goods", "collect_item", "deliver_item"]) or consumes_items)
-	var current_progress: int = int(rec.get("progress", 0))
+	var tracks_shop_purchase: bool = _requires_purchase_tracking(rec)
+	var is_item_objective: bool = (not tracks_shop_purchase) and (not target_id.is_empty()) and ((obj_type in ["purchase_goods", "collect_item", "deliver_item"]) or consumes_items)
+	var current_progress: int = clampi(int(rec.get("progress", 0)), 0, req_qty)
 	var obj_met: bool = false
 	if cur_state == STATE_READY_TO_CLAIM:
 		obj_met = true
 		current_progress = req_qty
+	elif tracks_shop_purchase:
+		obj_met = current_progress >= req_qty
+		if not obj_met:
+			return {
+				"ok": false,
+				"reason": "objective_incomplete",
+				"met": false,
+				"progress": current_progress,
+				"required": req_qty,
+			}
+		if consumes_items:
+			var inv_count: int = _query_item_count(target_id)
+			if inv_count < req_qty:
+				return {
+					"ok": false,
+					"reason": "insufficient_objective_items",
+					"met": false,
+					"progress": current_progress,
+					"required": req_qty,
+					"inventory_count": inv_count,
+				}
 	elif is_item_objective:
 		current_progress = _query_item_count(target_id)
 		obj_met = current_progress >= req_qty
@@ -678,6 +810,8 @@ func get_state_snapshot() -> Dictionary:
 		"npc_daily_generated_ids": _npc_daily_generated_ids.duplicate(true),
 		"trigger_cooldowns": _trigger_cooldowns.duplicate(true),
 		"region_cooldowns": _region_cooldowns.duplicate(true),
+		"next_instance_seq": _next_instance_seq,
+		"next_accepted_seq": _next_accepted_seq,
 		"requests": get_discovered_requests(),
 	}
 
@@ -856,7 +990,7 @@ func _collect_eligible_candidates(
 			continue
 		if not phone_tier.allows_category(int(req.category)):
 			continue
-		if phone_tier.max_quality_tier > 0 and req.quality_tier > phone_tier.max_quality_tier:
+		if req.quality_tier > phone_tier.max_quality_tier:
 			continue
 		if not req.matches_time(hour, day_phase):
 			continue
@@ -914,11 +1048,13 @@ func _register_discovered_request(
 			reward_summaries.append(reward.to_summary_dict())
 
 	var expires_day: int = (current_day + req.expiration_days) if req.expiration_days > 0 else -1
-	var instance_id: String = "srv_%d_%d" % [current_day, _next_instance_seq]
+	var seq: int = _next_instance_seq
+	var instance_id: String = "srv_%d_%d" % [current_day, seq]
 	_next_instance_seq += 1
 
 	var record: Dictionary = {
 		"instance_id": instance_id,
+		"created_seq": seq,
 		"request_id": req_key,
 		"title": req.title,
 		"description": req.description,
@@ -935,11 +1071,139 @@ func _register_discovered_request(
 		"objective_target_id": String(req.objective_target_id),
 		"objective_quantity": req.objective_quantity,
 		"consumes_objective_items": req.consumes_objective_items,
+		"required_shop_id": String(req.required_shop_id),
+		"require_shop_purchase": req.require_shop_purchase,
 		"progress": 0,
 		"rewards": reward_summaries,
 	}
 	_discovered_requests.append(record)
 	return record
+
+
+func record_shop_purchase(item_id: StringName, quantity: int, shop_id: StringName = &"") -> Array[Dictionary]:
+	var updated: Array[Dictionary] = []
+	if item_id.is_empty() or quantity <= 0:
+		return updated
+	var current_day: int = _query_calendar_day_index()
+	sync_daily_reset(current_day)
+
+	var matching_indices: Array[int] = []
+	for i: int in range(_discovered_requests.size()):
+		var rec: Dictionary = _discovered_requests[i]
+		if String(rec.get("state", "")) != STATE_ACCEPTED:
+			continue
+		if not _requires_purchase_tracking(rec):
+			continue
+		if StringName(rec.get("objective_target_id", "")) != item_id:
+			continue
+		var req_shop: StringName = StringName(rec.get("required_shop_id", ""))
+		if not req_shop.is_empty() and req_shop != shop_id:
+			continue
+		var req_qty: int = maxi(1, int(rec.get("objective_quantity", 1)))
+		var cur_prog: int = clampi(int(rec.get("progress", 0)), 0, req_qty)
+		if cur_prog >= req_qty:
+			continue
+		matching_indices.append(i)
+
+	if matching_indices.is_empty():
+		return updated
+
+	matching_indices.sort_custom(func(a_idx: int, b_idx: int) -> bool:
+		return _is_record_earlier_priority(_discovered_requests[a_idx], _discovered_requests[b_idx])
+	)
+
+	var remaining_units: int = quantity
+	for idx: int in matching_indices:
+		if remaining_units <= 0:
+			break
+		var rec: Dictionary = _discovered_requests[idx]
+		var req_qty: int = maxi(1, int(rec.get("objective_quantity", 1)))
+		var cur_prog: int = clampi(int(rec.get("progress", 0)), 0, req_qty)
+		var needed: int = req_qty - cur_prog
+		if needed <= 0:
+			continue
+		var take: int = mini(remaining_units, needed)
+		rec["progress"] = cur_prog + take
+		_discovered_requests[idx] = rec
+		remaining_units -= take
+		updated.append(rec.duplicate(true))
+
+	if not updated.is_empty():
+		service_state_changed.emit()
+	return updated
+
+
+## Non-mutating lookup returning the oldest eligible ACCEPTED request ready for NPC turn-in.
+func get_ready_turn_in_candidate(npc_id: StringName, required_item_id: StringName = &"") -> Dictionary:
+	if npc_id.is_empty():
+		return {}
+	sync_daily_reset()
+	var npc_str: String = String(npc_id)
+	var item_str: String = String(required_item_id)
+	var candidates: Array[Dictionary] = []
+	for rec: Dictionary in _discovered_requests:
+		if String(rec.get("state", "")) != STATE_ACCEPTED:
+			continue
+		if String(rec.get("requester_npc_id", "")) != npc_str:
+			continue
+		if not item_str.is_empty():
+			if String(rec.get("objective_target_id", "")) != item_str:
+				continue
+			var obj_type: String = String(rec.get("objective_type", "")).to_lower()
+			var consumes_items: bool = bool(rec.get("consumes_objective_items", false))
+			if not consumes_items and not (obj_type in ["purchase_goods", "collect_item", "deliver_item"]):
+				continue
+		candidates.append(rec)
+
+	if candidates.is_empty():
+		return {}
+
+	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return _is_record_earlier_priority(a, b)
+	)
+
+	for rec: Dictionary in candidates:
+		var inst_id: String = String(rec.get("instance_id", ""))
+		var eval_res: Dictionary = evaluate_objective(inst_id, true)
+		if bool(eval_res.get("ok", false)):
+			return rec.duplicate(true)
+	return {}
+
+
+## Single authoritative turn-in transaction processing strictly one oldest eligible request per NPC interaction.
+func turn_in_next_request_for_npc(
+	npc_id: StringName,
+	item_consume_cb: Callable = Callable(),
+	required_item_id: StringName = &""
+) -> Dictionary:
+	var candidate: Dictionary = get_ready_turn_in_candidate(npc_id, required_item_id)
+	if candidate.is_empty():
+		return {"ok": false, "reason": "no_ready_turn_in"}
+	var inst_id: String = String(candidate.get("instance_id", ""))
+	return mark_request_ready_to_claim(inst_id, true, item_consume_cb)
+
+
+func _requires_purchase_tracking(rec: Dictionary) -> bool:
+	var cat_val: int = int(rec.get("category", -1))
+	if cat_val != CategoryDef.Category.PURCHASE_GOODS:
+		return false
+	return bool(rec.get("require_shop_purchase", false)) or not String(rec.get("required_shop_id", "")).is_empty()
+
+
+func _is_record_earlier_priority(a: Dictionary, b: Dictionary) -> bool:
+	var a_acc: int = int(a.get("accepted_order", 999999999))
+	var b_acc: int = int(b.get("accepted_order", 999999999))
+	if a_acc != b_acc:
+		return a_acc < b_acc
+	var a_day: int = int(a.get("discovered_day_index", 999999999))
+	var b_day: int = int(b.get("discovered_day_index", 999999999))
+	if a_day != b_day:
+		return a_day < b_day
+	var a_seq: int = int(a.get("created_seq", 999999999))
+	var b_seq: int = int(b.get("created_seq", 999999999))
+	if a_seq != b_seq:
+		return a_seq < b_seq
+	return String(a.get("instance_id", "")) < String(b.get("instance_id", ""))
 
 
 func _find_request_index(instance_id: String) -> int:

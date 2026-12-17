@@ -21,7 +21,7 @@ func allows_category(category: int) -> bool:
 	if not CategoryDef.is_valid_category(category):
 		return false
 	if unlocked_categories.is_empty():
-		return category != CategoryDef.SPECIAL_REQUEST
+		return not CategoryDef.is_special_category(category)
 	return category in unlocked_categories
 
 
@@ -37,6 +37,8 @@ func validate_data() -> Dictionary:
 		errors.append("PhoneTierData discovery_chance_modifier must be in [0.0, 1.0).")
 	if bonus_daily_capacity < 0:
 		errors.append("PhoneTierData bonus_daily_capacity cannot be negative.")
+	if max_quality_tier < 0:
+		errors.append("PhoneTierData max_quality_tier cannot be negative.")
 	return {
 		"valid": errors.is_empty(),
 		"errors": errors,

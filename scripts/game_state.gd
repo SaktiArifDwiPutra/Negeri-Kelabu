@@ -1522,6 +1522,7 @@ func purchase_item(item_or_id: Variant, quantity: int = 1, shop_id: StringName =
 	var consumed_uses: int = 0
 	if consume_voucher and not voucher_id.is_empty() and discounted_units > 0 and not voucher_unlimited:
 		consumed_uses = _consume_shop_discount_voucher(voucher_id, discounted_units)
+	get_service_engine().record_shop_purchase(item.id, quantity, shop_id)
 	var item_label: String = item.display_name if not item.display_name.is_empty() else String(item.id)
 	pickup_feedback.emit("Bought %d %s (-%d %s)" % [quantity, item_label, total_cost, CURRENCY_SYMBOL], false)
 	return {
@@ -3139,13 +3140,27 @@ func _build_ordinary_gift_response(prof: NpcProfile, item: ItemData, reaction_ke
 # Jasa Warga Service App Foundation (Milestone A — Core Data & Discovery)
 # ---------------------------------------------------------------------------
 
+const DEFAULT_SERVICE_PHONE_TIER_PATHS: Array[String] = [
+	"res://resources/service_app/phone_tiers/starter_used.tres",
+	"res://resources/service_app/phone_tiers/tier1_secondhand.tres",
+	"res://resources/service_app/phone_tiers/tier2_smartphone.tres",
+]
+const DEFAULT_SERVICE_REGION_PATHS: Array[String] = [
+	"res://resources/service_app/regions/starter_street.tres",
+	"res://resources/service_app/regions/kos_courtyard.tres",
+]
+
+
 func _init_service_engine() -> void:
 	if _service_engine == null:
 		_service_engine = ServiceEngineDef.new()
+		_service_engine.cooldown_policy = ServiceEngineDef.CooldownPolicy.HYBRID
+		_service_engine.regional_spacing_cooldown_minutes = 30
+		_service_engine.cross_scene_policy = ServiceEngineDef.CrossSceneDiscoveryPolicy.REQUIRE_SCHEDULED_IN_REGION_TODAY
 		_service_engine.set_item_count_provider(Callable(self, "get_item_count"))
 		_service_engine.set_item_consume_provider(Callable(self, "_consume_service_objective_item"))
-		_service_engine.request_discovered.connect(func(rec: Dictionary) -> void:
-			service_request_discovered.emit(rec)
+		_service_engine.request_discovered.connect(func(res_rec: Dictionary) -> void:
+			service_request_discovered.emit(res_rec)
 		)
 		_service_engine.discovery_evaluated.connect(func(res: Dictionary) -> void:
 			service_discovery_evaluated.emit(res)
@@ -3174,12 +3189,29 @@ func _init_service_engine() -> void:
 		_service_engine.request_completed.connect(func(rec: Dictionary, claim_res: Dictionary) -> void:
 			service_request_completed.emit(rec, claim_res)
 		)
+		register_default_service_catalog()
 	if GameClock != null and GameClock.has_signal("date_changed"):
 		if not GameClock.date_changed.is_connected(_on_service_date_changed):
 			GameClock.date_changed.connect(_on_service_date_changed)
 	if get_tree() != null and get_tree().has_signal("scene_changed"):
 		if not get_tree().scene_changed.is_connected(_on_service_scene_changed):
 			get_tree().scene_changed.connect(_on_service_scene_changed)
+
+
+func register_default_service_catalog() -> void:
+	var eng: ServiceEngineDef = _service_engine
+	if eng == null:
+		return
+	for tier_path: String in DEFAULT_SERVICE_PHONE_TIER_PATHS:
+		if ResourceLoader.exists(tier_path):
+			var tier_res: ServicePhoneTierDef = load(tier_path) as ServicePhoneTierDef
+			if tier_res != null:
+				eng.register_phone_tier(tier_res)
+	for region_path: String in DEFAULT_SERVICE_REGION_PATHS:
+		if ResourceLoader.exists(region_path):
+			var reg_res: ServiceRegionDef = load(region_path) as ServiceRegionDef
+			if reg_res != null:
+				eng.register_region(reg_res)
 
 
 func get_service_engine() -> ServiceEngineDef:
@@ -3206,6 +3238,66 @@ func equip_service_phone_tier(tier_id: StringName) -> bool:
 
 func has_service_phone() -> bool:
 	return get_service_engine().has_phone()
+
+
+func has_real_service_phone() -> bool:
+	return get_service_engine().has_real_phone()
+
+
+func is_phone_tier_owned(tier_id: StringName) -> bool:
+	return get_service_engine().is_phone_tier_owned(tier_id)
+
+
+func get_owned_phone_tier_ids() -> Array[StringName]:
+	return get_service_engine().get_owned_phone_tier_ids()
+
+
+func get_registered_phone_tiers() -> Array[ServicePhoneTierDef]:
+	return get_service_engine().get_registered_phone_tiers()
+
+
+func switch_owned_phone_tier(tier_id: StringName) -> Dictionary:
+	return get_service_engine().switch_owned_phone_tier(tier_id)
+
+
+func can_purchase_phone_tier(tier_id: StringName) -> Dictionary:
+	return get_service_engine().can_purchase_phone_tier(tier_id, _money)
+
+
+## Purchases a sequential phone tier using normal RCH only (never discount vouchers).
+## Wallet balance is committed and signals emit strictly after ownership commit succeeds.
+func purchase_phone_tier(tier_id: StringName, simulate_commit_failure_for_test: bool = false) -> Dictionary:
+	var eng: ServiceEngineDef = get_service_engine()
+	var check: Dictionary = eng.can_purchase_phone_tier(tier_id, _money)
+	if not bool(check.get("ok", false)):
+		return check
+
+	var price: int = maxi(0, int(check.get("price", 0)))
+	if _money < price:
+		return {"ok": false, "reason": "insufficient_funds", "price": price}
+
+	var prev_money: int = _money
+	_money -= price
+	if not eng.commit_phone_tier_purchase(tier_id, simulate_commit_failure_for_test):
+		_money = prev_money
+		return {
+			"ok": false,
+			"reason": "commit_failed",
+			"rolled_back": true,
+			"price": price,
+		}
+
+	if price > 0:
+		money_changed.emit(_money)
+	return {
+		"ok": true,
+		"reason": "ok",
+		"tier_id": String(tier_id),
+		"tier_level": int(check.get("tier_level", 0)),
+		"price": price,
+		"remaining_money": _money,
+		"equipped_tier_id": String(tier_id),
+	}
 
 
 func is_debug_phone_preview_enabled() -> bool:
@@ -3307,6 +3399,60 @@ func update_service_request_progress(instance_id: String, new_progress: int, aut
 func mark_service_request_ready(instance_id: String, check_completion_location: bool = true) -> Dictionary:
 	var consume_cb: Callable = Callable(self, "_consume_service_objective_item")
 	return get_service_engine().mark_request_ready_to_claim(instance_id, check_completion_location, consume_cb)
+
+
+func get_oldest_ready_turn_in_for_npc(npc_id: StringName) -> Dictionary:
+	return get_service_engine().get_ready_turn_in_candidate(npc_id)
+
+
+func has_ready_service_turn_in_for_npc(npc_id: StringName) -> bool:
+	return not get_oldest_ready_turn_in_for_npc(npc_id).is_empty()
+
+
+func try_turn_in_service_request_with_npc(npc_id: StringName, required_item_id: StringName = &"") -> Dictionary:
+	var consume_cb: Callable = Callable(self, "_consume_service_objective_item")
+	var res: Dictionary = get_service_engine().turn_in_next_request_for_npc(npc_id, consume_cb, required_item_id)
+	if not bool(res.get("ok", false)):
+		return res
+	var rec: Dictionary = res.get("record", {}) as Dictionary
+	res["thank_you_line"] = _build_service_turn_in_thank_you(npc_id, rec)
+	return res
+
+
+## Evaluates whether dropping a Hotbar item onto a LivingNPC matches an eligible active quest turn-in.
+## Quest turn-ins never consult or consume the NPC's daily gift allowance.
+func try_turn_in_service_item_via_hotbar(target_node: Node, slot_index: int) -> Dictionary:
+	if target_node == null or not target_node.is_in_group(&"living_npcs"):
+		return {"ok": false, "matched_quest": false, "reason": "invalid_target"}
+	var slot_data: Dictionary = get_hotbar_slot(slot_index)
+	if slot_data.is_empty():
+		return {"ok": false, "matched_quest": false, "reason": "empty_slot"}
+	var item: ItemData = slot_data.get("item", null) as ItemData
+	var qty: int = int(slot_data.get("quantity", 0))
+	if item == null or item.id.is_empty() or qty <= 0:
+		return {"ok": false, "matched_quest": false, "reason": "invalid_item"}
+	var prof: NpcProfile = target_node.get("profile") as NpcProfile
+	if prof == null or prof.npc_id.is_empty():
+		return {"ok": false, "matched_quest": false, "reason": "missing_profile"}
+
+	var res: Dictionary = try_turn_in_service_request_with_npc(prof.npc_id, item.id)
+	if bool(res.get("ok", false)):
+		res["matched_quest"] = true
+		return res
+	return {"ok": false, "matched_quest": false, "reason": String(res.get("reason", "no_ready_turn_in"))}
+
+
+func _build_service_turn_in_thank_you(npc_id: StringName, rec: Dictionary) -> String:
+	var title: String = String(rec.get("title", "bantuan ini")).strip_edges()
+	match npc_id:
+		&"bu_sari":
+			return "Wah, terima kasih banyak soal \"%s\"! Upahnya sudah ibu siapkan, silakan klaim lewat Jasa Warga di ponselmu ya." % title
+		&"raka":
+			return "Mantap, \"%s\" beres! Makasih banyak ya, langsung klaim bayarannya di aplikasi Jasa Warga saja." % title
+		&"syera":
+			return "Terima kasih banyak sudah bantu \"%s\"... Jangan lupa klaim imbalannya di aplikasi Jasa Warga ya." % title
+		_:
+			return "Terima kasih atas bantuannya untuk \"%s\"! Silakan klaim imbalannya di aplikasi Jasa Warga." % title
 
 
 func _consume_service_objective_item(item_id: StringName, qty: int) -> bool:

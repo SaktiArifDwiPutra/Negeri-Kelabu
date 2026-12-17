@@ -473,6 +473,8 @@ func _reason_label_id(reason: String) -> String:
 			return "Temui di lokasi tugas"
 		"npc_off_scene":
 			return "Warga sedang tidak tersedia"
+		"insufficient_objective_items":
+			return "Bawa barang ke warga"
 		"objective_incomplete":
 			return "Belum selesai"
 		_:
@@ -518,6 +520,8 @@ func _category_name(cat_val: int) -> String:
 			return "Bantuan"
 		CategoryDef.Category.SPECIAL_REQUEST:
 			return "Khusus"
+		CategoryDef.Category.SPECIAL_COMMISSION:
+			return "Komisi Khusus"
 	return "Jasa"
 
 

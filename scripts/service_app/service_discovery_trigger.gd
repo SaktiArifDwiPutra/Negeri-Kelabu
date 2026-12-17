@@ -11,6 +11,10 @@ extends Area2D
 
 
 func _ready() -> void:
+	# Detect the player body (physics layer 2) without interfering with InteractionDetector (layer 32).
+	collision_layer = 0
+	collision_mask = 2
+	monitorable = false
 	monitoring = true
 	body_entered.connect(_on_body_entered)
 	body_exited.connect(_on_body_exited)

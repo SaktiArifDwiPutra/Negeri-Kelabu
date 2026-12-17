@@ -9,6 +9,7 @@ enum Category {
 	DELIVER_ITEM,
 	PERSONAL_ERRAND,
 	SPECIAL_REQUEST,
+	SPECIAL_COMMISSION,
 }
 
 const PURCHASE_GOODS: int = Category.PURCHASE_GOODS
@@ -17,10 +18,15 @@ const FIND_MISSING: int = Category.FIND_MISSING
 const DELIVER_ITEM: int = Category.DELIVER_ITEM
 const PERSONAL_ERRAND: int = Category.PERSONAL_ERRAND
 const SPECIAL_REQUEST: int = Category.SPECIAL_REQUEST
+const SPECIAL_COMMISSION: int = Category.SPECIAL_COMMISSION
 
 
 static func is_valid_category(value: int) -> bool:
-	return value >= Category.PURCHASE_GOODS and value <= Category.SPECIAL_REQUEST
+	return value >= Category.PURCHASE_GOODS and value <= Category.SPECIAL_COMMISSION
+
+
+static func is_special_category(value: int) -> bool:
+	return value == Category.SPECIAL_REQUEST or value == Category.SPECIAL_COMMISSION
 
 
 static func category_to_string(value: int) -> String:
@@ -37,6 +43,8 @@ static func category_to_string(value: int) -> String:
 			return "PERSONAL_ERRAND"
 		Category.SPECIAL_REQUEST:
 			return "SPECIAL_REQUEST"
+		Category.SPECIAL_COMMISSION:
+			return "SPECIAL_COMMISSION"
 		_:
 			return "UNKNOWN"
 

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="PhoneTierData" format=3]
+
+[ext_resource type="Script" path="res://scripts/service_app/phone_tier_data.gd" id="1_tier"]
+
+[resource]
+script = ExtResource("1_tier")
+tier_id = &"tier2_smartphone"
+tier_level = 2
+display_name = "Ponsel Pintar"
+is_starter = false
+buy_price = 750
+discovery_chance_modifier = 0.25
+bonus_daily_capacity = 2
+max_quality_tier = 2
+unlocked_categories = Array[int]([0, 1, 2, 3, 4, 5, 6])
+description = "Ponsel pintar modern dengan jangkauan terbaik, membuka kualitas tertinggi dan seluruh kategori Khusus serta Komisi Khusus."
+

@@ -7,12 +7,29 @@
 [ext_resource type="Script" uid="uid://dxc0jls6acl45" path="res://scripts/day_phase_lighting.gd" id="6_5gxsb"]
 [ext_resource type="Script" uid="uid://b8goy08fwqfm2" path="res://scripts/npc_scene_host.gd" id="6_lov1b"]
 [ext_resource type="Script" uid="uid://b00pllfwu7qjo" path="res://scripts/npc_anchor.gd" id="7_0mcve"]
+[ext_resource type="Script" uid="uid://ciaay8031vk83" path="res://scripts/service_app/service_discovery_trigger.gd" id="8_vl4ow"]
+[ext_resource type="Script" path="res://scripts/service_app/service_objective_interactable.gd" id="9_iv546"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_l6fvs"]
 size = Vector2(56, 20)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_5gxsb"]
 size = Vector2(18, 24)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_dvor0"]
+size = Vector2(48, 32)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ldybh"]
+size = Vector2(44, 28)
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_2pm7c"]
+radius = 16.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_lu1nm"]
+radius = 16.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_w82ad"]
+radius = 14.0
 
 [node name="KosCourtyard" type="Node2D" unique_id=674415146]
 y_sort_enabled = true
@@ -116,3 +133,69 @@ anchor_id = &"to_world"
 position = Vector2(160, 424)
 script = ExtResource("7_0mcve")
 anchor_id = &"courtyard_syera"
+
+[node name="ServiceAppNodes" type="Node2D" parent="." unique_id=1937908083]
+
+[node name="TriggerCourtyardCenter" type="Area2D" parent="ServiceAppNodes" unique_id=1158277875]
+position = Vector2(112, 448)
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+script = ExtResource("8_vl4ow")
+trigger_id = &"kos_center"
+region_id = &"kos_courtyard"
+trigger_tags = Array[StringName]([&"courtyard", &"facility"])
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ServiceAppNodes/TriggerCourtyardCenter" unique_id=1963755459]
+shape = SubResource("RectangleShape2D_dvor0")
+
+[node name="TriggerCourtyardCorridor" type="Area2D" parent="ServiceAppNodes" unique_id=1740816683]
+position = Vector2(138, 304)
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+script = ExtResource("8_vl4ow")
+trigger_id = &"kos_corridor"
+region_id = &"kos_courtyard"
+trigger_tags = Array[StringName]([&"courtyard", &"search", &"facility"])
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ServiceAppNodes/TriggerCourtyardCorridor" unique_id=891265456]
+shape = SubResource("RectangleShape2D_ldybh")
+
+[node name="ServiceKosFaucetRepair" type="Area2D" parent="ServiceAppNodes" unique_id=793185249]
+position = Vector2(106, 402)
+collision_layer = 32
+collision_mask = 0
+script = ExtResource("9_iv546")
+objective_target_id = &"kos_faucet"
+prompt_text = "Perbaiki Kran Air"
+prompt_offset = Vector2(0, -18)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ServiceAppNodes/ServiceKosFaucetRepair" unique_id=1206007632]
+shape = SubResource("CircleShape2D_2pm7c")
+
+[node name="ServiceKosBenchRepair" type="Area2D" parent="ServiceAppNodes" unique_id=463389984]
+position = Vector2(152, 406)
+collision_layer = 32
+collision_mask = 0
+script = ExtResource("9_iv546")
+objective_target_id = &"kos_bench"
+prompt_text = "Perbaiki Bangku Teras"
+prompt_offset = Vector2(0, -18)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ServiceAppNodes/ServiceKosBenchRepair" unique_id=198692672]
+shape = SubResource("CircleShape2D_lu1nm")
+
+[node name="ServiceRakaKeyPickup" type="Area2D" parent="ServiceAppNodes" unique_id=107499755]
+position = Vector2(96, 268)
+collision_layer = 32
+collision_mask = 0
+script = ExtResource("9_iv546")
+objective_target_id = &"raka_locker_key"
+required_objective_type = &"find_missing"
+marker_style = &"key"
+prompt_text = "Ambil Kunci Loker"
+prompt_offset = Vector2(0, -18)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ServiceAppNodes/ServiceRakaKeyPickup" unique_id=1933152445]
+shape = SubResource("CircleShape2D_w82ad")

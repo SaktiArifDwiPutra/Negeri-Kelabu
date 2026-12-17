@@ -7,6 +7,7 @@ const RequestDef := preload("res://scripts/service_app/service_request_data.gd")
 const PhoneTierDef := preload("res://scripts/service_app/phone_tier_data.gd")
 
 @export var region_id: StringName = &""
+@export var display_name: String = ""
 @export_file("*.tscn") var scene_path: String = ""
 @export_range(0, 50, 1) var base_daily_capacity: int = 0
 ## Hard upper daily cap when >= 0; -1 indicates unconfigured / no extra cap beyond base + bonus.

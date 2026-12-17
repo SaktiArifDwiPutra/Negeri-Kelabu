@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="ServiceRequestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/service_app/service_request_data.gd" id="1_req"]
+[ext_resource type="Script" path="res://scripts/service_app/service_reward_data.gd" id="2_rew"]
+
+[sub_resource type="Resource" id="Reward_money"]
+script = ExtResource("2_rew")
+reward_type = 0
+amount = 50
+
+[sub_resource type="Resource" id="Reward_discount"]
+script = ExtResource("2_rew")
+reward_type = 3
+discount_target_shop_id = &"warung_kelabu"
+discount_percent = 0.1
+discount_uses = 1
+discount_valid_days = 2
+
+[resource]
+script = ExtResource("1_req")
+request_id = &"req_bu_sari_air_warung"
+title = "Stok Air Mineral Warung"
+description = "Bu Sari butuh 2 Air Mineral baru dibeli dari Warung Kelabu untuk stok siang."
+category = 0
+requester_npc_id = &"bu_sari"
+request_scope = 0
+completion_location_mode = 0
+allowed_regions = Array[StringName]([&"starter_street"])
+allowed_trigger_tags = Array[StringName]([&"market", &"street"])
+time_window = 3
+start_hour = 7
+end_hour = 18
+objective_type = &"purchase_goods"
+objective_target_id = &"air_mineral"
+objective_quantity = 2
+consumes_objective_items = true
+required_shop_id = &"warung_kelabu"
+require_shop_purchase = true
+expiration_days = 2
+rewards = Array[ExtResource("2_rew")]([SubResource("Reward_money"), SubResource("Reward_discount")])
+

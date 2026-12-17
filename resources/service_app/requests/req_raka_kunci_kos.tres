@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="ServiceRequestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/service_app/service_request_data.gd" id="1_req"]
+[ext_resource type="Script" path="res://scripts/service_app/service_reward_data.gd" id="2_rew"]
+
+[sub_resource type="Resource" id="Reward_money"]
+script = ExtResource("2_rew")
+reward_type = 0
+amount = 30
+
+[resource]
+script = ExtResource("1_req")
+request_id = &"req_raka_kunci_kos"
+title = "Cari Kunci Loker Raka"
+description = "Raka menjatuhkan kunci loker kerjanya di koridor halaman kos. Bantu cari dan kembalikan."
+category = 2
+requester_npc_id = &"raka"
+request_scope = 0
+completion_location_mode = 1
+allowed_regions = Array[StringName]([&"kos_courtyard"])
+allowed_trigger_tags = Array[StringName]([&"courtyard", &"search"])
+objective_type = &"find_missing"
+objective_target_id = &"raka_locker_key"
+objective_quantity = 1
+consumes_objective_items = false
+expiration_days = 2
+rewards = Array[ExtResource("2_rew")]([SubResource("Reward_money")])
+

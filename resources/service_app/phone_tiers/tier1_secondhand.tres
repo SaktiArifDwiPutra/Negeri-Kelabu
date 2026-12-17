@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="PhoneTierData" format=3]
+
+[ext_resource type="Script" path="res://scripts/service_app/phone_tier_data.gd" id="1_tier"]
+
+[resource]
+script = ExtResource("1_tier")
+tier_id = &"tier1_secondhand"
+tier_level = 1
+display_name = "Ponsel Layak"
+is_starter = false
+buy_price = 250
+discovery_chance_modifier = 0.12
+bonus_daily_capacity = 1
+max_quality_tier = 1
+unlocked_categories = Array[int]([0, 1, 2, 3, 4, 5])
+description = "Ponsel bekas terawat dengan sinyal lebih stabil, menambah peluang, kapasitas harian, kualitas tingkat 1, dan kategori Khusus."
+

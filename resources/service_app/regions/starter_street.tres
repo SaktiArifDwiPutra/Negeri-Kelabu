@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ServiceRegionData" format=3]
+
+[ext_resource type="Script" path="res://scripts/service_app/service_region_data.gd" id="1_reg"]
+[ext_resource type="Script" path="res://scripts/service_app/service_request_data.gd" id="2_req"]
+[ext_resource type="Resource" path="res://resources/service_app/requests/req_bu_sari_air_warung.tres" id="3_r1"]
+[ext_resource type="Resource" path="res://resources/service_app/requests/req_bu_sari_camilan_apel.tres" id="4_r2"]
+[ext_resource type="Resource" path="res://resources/service_app/requests/req_raka_bekal_nasi.tres" id="5_r3"]
+[ext_resource type="Resource" path="res://resources/service_app/requests/req_raka_papan_resto.tres" id="6_r4"]
+[ext_resource type="Resource" path="res://resources/service_app/requests/req_syera_kertas_senja.tres" id="7_r5"]
+[ext_resource type="Resource" path="res://resources/service_app/requests/req_syera_antar_kopi.tres" id="8_r6"]
+[ext_resource type="Resource" path="res://resources/service_app/requests/req_bu_sari_stok_mie_q1.tres" id="9_q1a"]
+[ext_resource type="Resource" path="res://resources/service_app/requests/req_raka_paket_malam_q1.tres" id="10_q1b"]
+[ext_resource type="Resource" path="res://resources/service_app/requests/req_syera_kudapan_senja_q2.tres" id="11_q2a"]
+[ext_resource type="Resource" path="res://resources/service_app/requests/req_bu_sari_jamuan_kos_q2.tres" id="12_q2b"]
+
+[resource]
+script = ExtResource("1_reg")
+region_id = &"starter_street"
+display_name = "Jalan Kelabu"
+scene_path = "res://scenes/world.tscn"
+base_daily_capacity = 3
+base_discovery_chance = 0.5
+trigger_cooldown_minutes = 30
+hard_max_daily_capacity = 5
+request_pool = Array[ExtResource("2_req")]([ExtResource("3_r1"), ExtResource("4_r2"), ExtResource("5_r3"), ExtResource("6_r4"), ExtResource("7_r5"), ExtResource("8_r6"), ExtResource("9_q1a"), ExtResource("10_q1b"), ExtResource("11_q2a"), ExtResource("12_q2b")])
+

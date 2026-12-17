@@ -46,8 +46,14 @@ enum DiscoveryTimeWindow {
 @export var objective_target_id: StringName = &""
 @export_range(1, 999, 1) var objective_quantity: int = 1
 @export var consumes_objective_items: bool = false
+@export var required_shop_id: StringName = &""
+@export var require_shop_purchase: bool = false
 @export_range(0, 365, 1) var expiration_days: int = 0
 @export var rewards: Array[RewardDef] = []
+
+
+func requires_shop_purchase() -> bool:
+	return require_shop_purchase or not required_shop_id.is_empty()
 
 
 func matches_region_and_trigger(region_id: StringName, trigger_tags: Array[StringName]) -> bool:
@@ -103,6 +109,11 @@ func validate_data() -> Dictionary:
 		errors.append("ServiceRequestData expiration_days cannot be negative.")
 	if request_scope == RequestScope.LOCATION_BOUND and allowed_regions.is_empty():
 		errors.append("LOCATION_BOUND requests must define at least one region in allowed_regions.")
+	if requires_shop_purchase():
+		if int(category) != CategoryDef.Category.PURCHASE_GOODS:
+			errors.append("Only PURCHASE_GOODS requests may require shop purchase tracking.")
+		if objective_target_id.is_empty():
+			errors.append("Shop purchase requests must specify objective_target_id.")
 
 	for i: int in range(rewards.size()):
 		var reward: RewardDef = rewards[i]

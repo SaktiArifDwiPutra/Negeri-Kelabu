@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="ServiceRequestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/service_app/service_request_data.gd" id="1_req"]
+[ext_resource type="Script" path="res://scripts/service_app/service_reward_data.gd" id="2_rew"]
+
+[sub_resource type="Resource" id="Reward_money"]
+script = ExtResource("2_rew")
+reward_type = 0
+amount = 25
+
+[sub_resource type="Resource" id="Reward_discount"]
+script = ExtResource("2_rew")
+reward_type = 3
+discount_target_shop_id = &"warung_kelabu"
+discount_percent = 0.2
+discount_uses = 1
+discount_valid_days = 2
+
+[resource]
+script = ExtResource("1_req")
+request_id = &"req_syera_bangku_kos"
+title = "Perbaiki Bangku Teras Kos"
+description = "Bangku di halaman kos agak goyang saat diduduki. Bantu kencangkan sambungannya."
+category = 1
+requester_npc_id = &"syera"
+request_scope = 0
+completion_location_mode = 0
+allowed_regions = Array[StringName]([&"kos_courtyard"])
+allowed_trigger_tags = Array[StringName]([&"courtyard", &"facility"])
+objective_type = &"repair_object"
+objective_target_id = &"kos_bench"
+objective_quantity = 1
+consumes_objective_items = false
+expiration_days = 2
+rewards = Array[ExtResource("2_rew")]([SubResource("Reward_money"), SubResource("Reward_discount")])
+

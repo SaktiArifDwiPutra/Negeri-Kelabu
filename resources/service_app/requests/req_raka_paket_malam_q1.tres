@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="ServiceRequestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/service_app/service_request_data.gd" id="1_req"]
+[ext_resource type="Script" path="res://scripts/service_app/service_reward_data.gd" id="2_rew"]
+
+[sub_resource type="Resource" id="Reward_money"]
+script = ExtResource("2_rew")
+reward_type = 0
+amount = 90
+
+[sub_resource type="Resource" id="Reward_discount"]
+script = ExtResource("2_rew")
+reward_type = 3
+discount_target_shop_id = &"warung_kelabu"
+discount_percent = 0.15
+discount_uses = 1
+discount_valid_days = 2
+
+[resource]
+script = ExtResource("1_req")
+request_id = &"req_raka_paket_malam_q1"
+title = "Kopi Bergadang Raka"
+description = "Raka sedang menyelesaikan catatan shift malam dan butuh 2 Kopi Hitam."
+category = 3
+requester_npc_id = &"raka"
+min_phone_tier_level = 1
+quality_tier = 1
+request_scope = 1
+completion_location_mode = 1
+allowed_regions = Array[StringName]([&"starter_street", &"kos_courtyard"])
+allowed_trigger_tags = Array[StringName]([&"street", &"courtyard"])
+objective_type = &"deliver_item"
+objective_target_id = &"kopi_hitam"
+objective_quantity = 2
+consumes_objective_items = true
+expiration_days = 2
+rewards = Array[ExtResource("2_rew")]([SubResource("Reward_money"), SubResource("Reward_discount")])
+

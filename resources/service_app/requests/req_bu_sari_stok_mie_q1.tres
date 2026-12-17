@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="ServiceRequestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/service_app/service_request_data.gd" id="1_req"]
+[ext_resource type="Script" path="res://scripts/service_app/service_reward_data.gd" id="2_rew"]
+
+[sub_resource type="Resource" id="Reward_money"]
+script = ExtResource("2_rew")
+reward_type = 0
+amount = 95
+
+[sub_resource type="Resource" id="Reward_food"]
+script = ExtResource("2_rew")
+reward_type = 2
+item_id = &"kue_stroberi"
+item_quantity = 1
+
+[resource]
+script = ExtResource("1_req")
+request_id = &"req_bu_sari_stok_mie_q1"
+title = "Stok Mie Instan Warung"
+description = "Bu Sari butuh 2 Mie Instan baru dibeli dari Warung Kelabu untuk menambah stok rak sore."
+category = 0
+requester_npc_id = &"bu_sari"
+min_phone_tier_level = 1
+quality_tier = 1
+request_scope = 0
+completion_location_mode = 0
+allowed_regions = Array[StringName]([&"starter_street"])
+allowed_trigger_tags = Array[StringName]([&"market", &"street"])
+time_window = 3
+start_hour = 7
+end_hour = 18
+objective_type = &"purchase_goods"
+objective_target_id = &"mie_instan"
+objective_quantity = 2
+consumes_objective_items = true
+required_shop_id = &"warung_kelabu"
+require_shop_purchase = true
+expiration_days = 2
+rewards = Array[ExtResource("2_rew")]([SubResource("Reward_money"), SubResource("Reward_food")])
+

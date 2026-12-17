@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="ServiceRequestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/service_app/service_request_data.gd" id="1_req"]
+[ext_resource type="Script" path="res://scripts/service_app/service_reward_data.gd" id="2_rew"]
+
+[sub_resource type="Resource" id="Reward_money"]
+script = ExtResource("2_rew")
+reward_type = 0
+amount = 35
+
+[sub_resource type="Resource" id="Reward_item"]
+script = ExtResource("2_rew")
+reward_type = 2
+item_id = &"air_mineral"
+item_quantity = 1
+
+[resource]
+script = ExtResource("1_req")
+request_id = &"req_raka_papan_resto"
+title = "Perbaiki Papan Menu Restoran"
+description = "Papan menu di sebelah Restoran Kelabu miring dan longgar. Kencangkan bautnya."
+category = 1
+requester_npc_id = &"raka"
+request_scope = 0
+completion_location_mode = 0
+allowed_regions = Array[StringName]([&"starter_street"])
+allowed_trigger_tags = Array[StringName]([&"restoran", &"street"])
+time_window = 3
+start_hour = 8
+end_hour = 16
+objective_type = &"repair_object"
+objective_target_id = &"resto_sign"
+objective_quantity = 1
+consumes_objective_items = false
+expiration_days = 2
+rewards = Array[ExtResource("2_rew")]([SubResource("Reward_money"), SubResource("Reward_item")])
+

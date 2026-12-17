@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="PhoneTierData" format=3]
+
+[ext_resource type="Script" path="res://scripts/service_app/phone_tier_data.gd" id="1_tier"]
+
+[resource]
+script = ExtResource("1_tier")
+tier_id = &"starter_used"
+tier_level = 0
+display_name = "Ponsel Lama"
+is_starter = true
+buy_price = 0
+discovery_chance_modifier = 0.0
+bonus_daily_capacity = 0
+max_quality_tier = 0
+description = "Ponsel lawas pemberian warga untuk mengakses aplikasi Jasa Warga."
+

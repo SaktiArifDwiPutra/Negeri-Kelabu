@@ -149,6 +149,20 @@ func attempt_world_gift_drop(world_pos: Vector2, slot_index: int) -> Dictionary:
 		# Out of range: do nothing, preserve item and allowance, and show zero feedback.
 		return {"ok": false, "reason": "out_of_range"}
 
+	if GameState.has_method("try_turn_in_service_item_via_hotbar"):
+		var quest_res: Dictionary = GameState.call("try_turn_in_service_item_via_hotbar", target_npc, slot_index)
+		if bool(quest_res.get("ok", false)):
+			var q_player: Node2D = get_tree().get_first_node_in_group(&"player") as Node2D
+			if q_player != null and target_npc.has_method("face_toward"):
+				target_npc.call("face_toward", q_player.global_position)
+			var q_speaker: String = "Warga"
+			var q_prof: Variant = target_npc.get("profile")
+			if q_prof != null and not String(q_prof.get("display_name")).is_empty():
+				q_speaker = String(q_prof.get("display_name"))
+			var thank_you_line: String = String(quest_res.get("thank_you_line", "Terima kasih atas bantuannya!"))
+			_show_npc_dialogue_line(target_npc, q_speaker, thank_you_line, true)
+			return quest_res
+
 	var res: Dictionary = GameState.validate_and_deliver_hotbar_gift(target_npc, slot_index)
 	var player: Node2D = get_tree().get_first_node_in_group(&"player") as Node2D
 	var monologue: String = String(res.get("monologue", ""))

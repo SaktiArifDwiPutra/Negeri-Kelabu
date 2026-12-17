@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="ServiceRequestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/service_app/service_request_data.gd" id="1_req"]
+[ext_resource type="Script" path="res://scripts/service_app/service_reward_data.gd" id="2_rew"]
+
+[sub_resource type="Resource" id="Reward_money"]
+script = ExtResource("2_rew")
+reward_type = 0
+amount = 40
+
+[resource]
+script = ExtResource("1_req")
+request_id = &"req_syera_kertas_senja"
+title = "Catatan Resep Syera Tercecer"
+description = "Kertas catatan resep minuman Syera terbawa angin di jalan timur dekat taman. Tolong ambilkan."
+category = 2
+requester_npc_id = &"syera"
+request_scope = 0
+completion_location_mode = 0
+allowed_regions = Array[StringName]([&"starter_street"])
+allowed_trigger_tags = Array[StringName]([&"park", &"east_street"])
+time_window = 3
+start_hour = 15
+end_hour = 19
+objective_type = &"find_missing"
+objective_target_id = &"syera_recipe_note"
+objective_quantity = 1
+consumes_objective_items = false
+expiration_days = 2
+rewards = Array[ExtResource("2_rew")]([SubResource("Reward_money")])
+
