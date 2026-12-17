@@ -817,12 +817,13 @@ flowchart TD
 ---
 
 ### Optional Side Activity — *Jasa Warga* (Neighborhood Service App)
-**Status:** IN PROGRESS (Milestones A & B `VERIFIED / COMPLETED`; Milestones C–F `NOT STARTED`)
+**Status:** IN PROGRESS (Milestones A, B & C `VERIFIED / COMPLETED`; Milestones D–F `NOT STARTED`)
 **Design Reference:** [`../design/NEIGHBORHOOD_SERVICE_APP_DESIGN.md`](../design/NEIGHBORHOOD_SERVICE_APP_DESIGN.md)
 **Boundary:** Independent of `GOAL 22` Save/Load implementation (keeps runtime state JSON-compatible; no Save/Load hooks included until `GOAL 22`).
 - **Milestone A — Core Data & Discovery Engine (`VERIFIED / COMPLETED`):** Data resources (`ServiceRequestData`, `ServiceRegionData`, `ServiceRewardData`, `PhoneTierData`, `ServiceRequestCategory`), injectable RNG & Weather adapter, `ServiceDiscoveryEngine`, `ServiceDiscoveryTrigger`, `NpcManager.get_npc_availability()`, regional caps, visit hysteresis, and `00:00` daily resets (`73/73` tests passed). Documented in [`features/MILESTONE-A-JASA-WARGA-DISCOVERY-ENGINE.md`](../development/features/MILESTONE-A-JASA-WARGA-DISCOVERY-ENGINE.md).
 - **Milestone B — Request Lifecycle, Rewards & Shop Hooks (`VERIFIED / COMPLETED`):** Full request lifecycle (`discovered`, `accepted`, `ready_to_claim`, `completed`, `rejected`, `cancelled`, `expired`), completion-location & item-consumption guards, 9-point atomic multi-reward claim/rollback transactions, explicit finite vs. unlimited discount vouchers, deterministic voucher tie-breaking & cleanup, multi-unit pricing, `WarungShopUI` live discount refresh, and item-selling prerequisites with explicit non-sellables (`123/123` tests passed). Documented in [`features/MILESTONE-B-JASA-WARGA-LIFECYCLE-AND-REWARDS.md`](../development/features/MILESTONE-B-JASA-WARGA-LIFECYCLE-AND-REWARDS.md).
-- **Milestones C–F (`NOT STARTED`):** Phone shell & `Jasa Warga` UI (Milestone C), starter world triggers & NPC request pools (Milestone D), Phone tier upgrades & expansions (Milestone E), and narrative hand-off event (Milestone F).
+- **Milestone C — Phone Shell & `Jasa Warga` UI (`VERIFIED / COMPLETED`):** Bottom-left `PhoneHud` (`P` + badge) + non-blocking top-center discovery toast, centered 3-tab `PhoneAppUI` (`Tersedia`, `Aktif`, `Riwayat`) with no manual completion bypass, modal/pause isolation, and `OS.is_debug_build()` `F9` debug phone preview (`64/64` tests passed). Documented in [`features/MILESTONE-C-PHONE-SHELL-AND-JASA-WARGA-UI.md`](../development/features/MILESTONE-C-PHONE-SHELL-AND-JASA-WARGA-UI.md).
+- **Milestones D–F (`NOT STARTED`):** Starter world triggers & NPC request pools (Milestone D), Phone tier upgrades & expansions (Milestone E), and narrative hand-off event (Milestone F).
 
 ---
 
