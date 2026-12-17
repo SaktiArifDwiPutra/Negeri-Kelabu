@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="ServiceRequestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/service_app/service_request_data.gd" id="1_req"]
+[ext_resource type="Script" path="res://scripts/service_app/service_reward_data.gd" id="2_rew"]
+
+[sub_resource type="Resource" id="Reward_money"]
+script = ExtResource("2_rew")
+reward_type = 0
+amount = 80
+
+[sub_resource type="Resource" id="Reward_item"]
+script = ExtResource("2_rew")
+reward_type = 1
+item_id = &"mainan"
+item_quantity = 1
+
+[sub_resource type="Resource" id="Reward_access"]
+script = ExtResource("2_rew")
+reward_type = 5
+access_voucher_id = &"vch_lencana_kelabu"
+access_target_id = &"lencana_kelabu"
+access_valid_days = 7
+
+[resource]
+script = ExtResource("1_req")
+request_id = &"req_special_pak_danu_suku_cadang"
+title = "Khusus: Bekal Tugas Pak Danu"
+description = "Pak Danu meminta bantuan membawakan 2 Air Mineral saat bertugas di sudut Jalan Kelabu."
+category = 5
+requester_npc_id = &"pak_danu"
+min_phone_tier_level = 1
+quality_tier = 1
+request_scope = 0
+completion_location_mode = 0
+allowed_regions = Array[StringName]([&"starter_street"])
+allowed_trigger_tags = Array[StringName]([&"street"])
+objective_type = &"deliver_item"
+objective_target_id = &"air_mineral"
+objective_quantity = 2
+consumes_objective_items = true
+expiration_days = 2
+rewards = Array[ExtResource("2_rew")]([SubResource("Reward_money"), SubResource("Reward_item"), SubResource("Reward_access")])
+

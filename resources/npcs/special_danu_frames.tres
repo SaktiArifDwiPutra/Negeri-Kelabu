@@ -1,0 +1,90 @@
+[gd_resource type="SpriteFrames" format=3]
+
+[ext_resource type="Texture2D" path="res://arts/characters/special_danu/Idle/north/frame_000.png" id="1_b0"]
+[ext_resource type="Texture2D" path="res://arts/characters/special_danu/Idle/north/frame_001.png" id="2_b1"]
+[ext_resource type="Texture2D" path="res://arts/characters/special_danu/Idle/north/frame_002.png" id="3_b2"]
+[ext_resource type="Texture2D" path="res://arts/characters/special_danu/Idle/north/frame_003.png" id="4_b3"]
+[ext_resource type="Texture2D" path="res://arts/characters/special_danu/Idle/south/frame_000.png" id="5_f0"]
+[ext_resource type="Texture2D" path="res://arts/characters/special_danu/Idle/south/frame_001.png" id="6_f1"]
+[ext_resource type="Texture2D" path="res://arts/characters/special_danu/Idle/south/frame_002.png" id="7_f2"]
+[ext_resource type="Texture2D" path="res://arts/characters/special_danu/Idle/south/frame_003.png" id="8_f3"]
+[ext_resource type="Texture2D" path="res://arts/characters/special_danu/Idle/west/frame_000.png" id="9_l0"]
+[ext_resource type="Texture2D" path="res://arts/characters/special_danu/Idle/west/frame_001.png" id="10_l1"]
+[ext_resource type="Texture2D" path="res://arts/characters/special_danu/Idle/west/frame_002.png" id="11_l2"]
+[ext_resource type="Texture2D" path="res://arts/characters/special_danu/Idle/west/frame_003.png" id="12_l3"]
+[ext_resource type="Texture2D" path="res://arts/characters/special_danu/Idle/east/frame_000.png" id="13_r0"]
+[ext_resource type="Texture2D" path="res://arts/characters/special_danu/Idle/east/frame_001.png" id="14_r1"]
+[ext_resource type="Texture2D" path="res://arts/characters/special_danu/Idle/east/frame_002.png" id="15_r2"]
+[ext_resource type="Texture2D" path="res://arts/characters/special_danu/Idle/east/frame_003.png" id="16_r3"]
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("1_b0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_b1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("3_b2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("4_b3")
+}],
+"loop": true,
+"name": &"idle b",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("5_f0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("6_f1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("7_f2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("8_f3")
+}],
+"loop": true,
+"name": &"idle f",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("9_l0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("10_l1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("11_l2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("12_l3")
+}],
+"loop": true,
+"name": &"idle l",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("13_r0")
+}, {
+"duration": 1.0,
+"texture": ExtResource("14_r1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("15_r2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("16_r3")
+}],
+"loop": true,
+"name": &"idle r",
+"speed": 6.0
+}]
+

@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "default_speaker": "Bang Hendra",
+  "entry_node": "start",
+  "nodes": {
+    "start": {
+      "type": "interactive",
+      "lines": [
+        {
+          "name": "Bang Hendra",
+          "text": "Halo! Selamat datang di Konter Ponsel Kelabu. Mau cek upgrade ponsel atau tukar unit yang sudah kamu punya?"
+        }
+      ],
+      "choices": [
+        {
+          "id": "open_counter",
+          "label": "Lihat Etalase Ponsel",
+          "outcome_id": "open_phone_counter"
+        },
+        {
+          "id": "ask_info",
+          "label": "Tanya soal upgrade ponsel",
+          "next": "info_reply",
+          "outcome_id": "ask_counter_info"
+        },
+        {
+          "id": "leave",
+          "label": "Nanti saja",
+          "outcome_id": "close_counter_talk"
+        }
+      ]
+    },
+    "info_reply": {
+      "type": "automatic",
+      "lines": [
+        {
+          "name": "Bang Hendra",
+          "text": "Upgrade ponsel dibeli bertahap dengan RCH tunai, tanpa potongan voucher. Unit lama tetap tersimpan dan bisa ditukar pakai gratis di sini kapan saja."
+        }
+      ]
+    }
+  }
+}
+

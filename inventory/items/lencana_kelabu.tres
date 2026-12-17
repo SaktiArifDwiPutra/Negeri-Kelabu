@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" uid="uid://tm5n62r8x2jv" path="res://inventory/item_data.gd" id="1_item"]
+[ext_resource type="Texture2D" path="res://arts/items/lencana_kelabu.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_item")
+id = &"lencana_kelabu"
+display_name = "Lencana Kelabu"
+icon = ExtResource("2_icon")
+category = 1
+stackable = false
+max_stack = 1
+retain_in_world_if_inventory_full = false
+is_story_or_quest_protected = true
+buy_price = 0
+sell_price = 0
+description = "Lencana logam edisi terbatas Kelabu yang hanya bisa ditebus dengan voucher akses khusus di Konter Bang Hendra."
+

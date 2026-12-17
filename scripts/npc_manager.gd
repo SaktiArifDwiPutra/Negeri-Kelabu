@@ -16,17 +16,33 @@ const DEFAULT_PROFILE_PATHS: Array[String] = [
 	"res://resources/npcs/profiles/raka.tres",
 	"res://resources/npcs/profiles/syera.tres",
 ]
+const DEFAULT_STATIC_NPCS: Array[Dictionary] = [
+	{
+		"npc_id": &"bang_hendra",
+		"display_name": "Bang Hendra",
+		"scene_path": "res://scenes/world.tscn",
+		"story_available": true,
+	},
+	{
+		"npc_id": &"pak_danu",
+		"display_name": "Pak Danu",
+		"scene_path": "res://scenes/world.tscn",
+		"story_available": true,
+	},
+]
 const MINUTES_PER_DAY: int = 1440
 const LARGE_JUMP_THRESHOLD_MINUTES: int = 15
 
 var _profiles: Dictionary = {}
 var _states: Dictionary = {}
+var _static_npcs: Dictionary = {} # StringName -> Dictionary
 var _last_sync_total_minutes: int = -1
 var _last_sync_day_index: int = -1
 
 
 func _ready() -> void:
 	load_default_profiles()
+	load_default_static_npcs()
 	if GameClock.has_signal("time_changed"):
 		GameClock.time_changed.connect(_on_clock_time_changed)
 	if GameClock.has_signal("day_phase_changed"):
@@ -54,6 +70,58 @@ func register_profile(profile: NpcProfile) -> void:
 		_states[profile.npc_id] = _create_empty_state(profile)
 	else:
 		_states[profile.npc_id]["profile"] = profile
+
+
+func load_default_static_npcs() -> void:
+	for entry: Dictionary in DEFAULT_STATIC_NPCS:
+		register_static_npc(
+			StringName(entry.get("npc_id", &"")),
+			String(entry.get("display_name", "")),
+			String(entry.get("scene_path", "res://scenes/world.tscn")),
+			bool(entry.get("story_available", true))
+		)
+
+
+## Registers a lightweight static NPC (without schedule/friendship/reputation overhead) for service requests and availability checks.
+func register_static_npc(
+	npc_id: StringName,
+	display_name: String,
+	scene_path: String = "res://scenes/world.tscn",
+	story_available: bool = true
+) -> void:
+	if npc_id.is_empty():
+		return
+	_static_npcs[npc_id] = {
+		"npc_id": npc_id,
+		"display_name": display_name if not display_name.strip_edges().is_empty() else String(npc_id),
+		"scene_path": scene_path,
+		"story_available": story_available,
+	}
+
+
+func unregister_static_npc(npc_id: StringName) -> void:
+	_static_npcs.erase(npc_id)
+
+
+func clear_static_npcs() -> void:
+	_static_npcs.clear()
+
+
+func has_npc_registered(npc_id: StringName) -> bool:
+	return not npc_id.is_empty() and (_profiles.has(npc_id) or _static_npcs.has(npc_id))
+
+
+func get_npc_display_name(npc_id: StringName) -> String:
+	if _profiles.has(npc_id):
+		var prof: NpcProfile = _profiles[npc_id] as NpcProfile
+		if prof != null and not prof.display_name.is_empty():
+			return prof.display_name
+	if _static_npcs.has(npc_id):
+		var info: Dictionary = _static_npcs[npc_id] as Dictionary
+		var d_name: String = String(info.get("display_name", ""))
+		if not d_name.is_empty():
+			return d_name
+	return String(npc_id)
 
 
 func clear_profiles() -> void:
@@ -286,7 +354,7 @@ func _on_date_changed(_day: int, _month: int, _year: int) -> void:
 ## Centralized read-only availability query combining schedule state, scene presence,
 ## live LivingNPC interaction availability, and global modal/transition locks (Jasa Warga Milestone A).
 func get_npc_availability(npc_id: StringName, required_scene_path: String = "") -> Dictionary:
-	if npc_id.is_empty() or not _profiles.has(npc_id):
+	if npc_id.is_empty() or (not _profiles.has(npc_id) and not _static_npcs.has(npc_id)):
 		return {
 			"registered": false,
 			"valid_identity": false,
@@ -302,6 +370,34 @@ func get_npc_availability(npc_id: StringName, required_scene_path: String = "") 
 			"global_locks_clear": false,
 		}
 
+	var loaded_scene_path: String = _get_current_scene_path()
+	var scene_is_loaded: bool = not required_scene_path.is_empty() and loaded_scene_path == required_scene_path
+	var live_actor: Node = _find_live_npc_actor(npc_id)
+	var has_live_actor: bool = live_actor != null and is_instance_valid(live_actor)
+	var actor_available: bool = bool(live_actor.call("is_available_for_interaction")) if (has_live_actor and live_actor.has_method("is_available_for_interaction")) else true
+	var global_locks_clear: bool = _are_global_locks_clear()
+
+	if _static_npcs.has(npc_id) and not _profiles.has(npc_id):
+		var info: Dictionary = _static_npcs[npc_id] as Dictionary
+		var static_scene: String = String(info.get("scene_path", ""))
+		var in_static_scene: bool = not required_scene_path.is_empty() and static_scene == required_scene_path
+		var story_ok: bool = bool(info.get("story_available", true))
+		return {
+			"registered": true,
+			"valid_identity": true,
+			"has_active_entry": true,
+			"story_available": story_ok,
+			"current_scene_path": static_scene,
+			"schedule_state": ScheduleState.AT_DESTINATION,
+			"in_target_scene": in_static_scene,
+			"scheduled_in_target_scene_today": in_static_scene,
+			"scene_is_loaded": scene_is_loaded,
+			"has_live_actor": has_live_actor,
+			"actor_available": actor_available and global_locks_clear,
+			"global_locks_clear": global_locks_clear,
+			"is_static": true,
+		}
+
 	var prof: NpcProfile = _profiles[npc_id] as NpcProfile
 	var st: Dictionary = _states.get(npc_id, {})
 	var active_entry: NpcScheduleEntry = st.get("active_entry") as NpcScheduleEntry
@@ -314,25 +410,6 @@ func get_npc_availability(npc_id: StringName, required_scene_path: String = "") 
 			if entry != null and entry.scene_path == required_scene_path:
 				scheduled_in_target = true
 				break
-
-	var loaded_scene_path: String = _get_current_scene_path()
-	var scene_is_loaded: bool = not required_scene_path.is_empty() and loaded_scene_path == required_scene_path
-
-	var live_actor: Node = _find_live_npc_actor(npc_id)
-	var has_live_actor: bool = live_actor != null and is_instance_valid(live_actor)
-	var actor_available: bool = bool(live_actor.call("is_available_for_interaction")) if (has_live_actor and live_actor.has_method("is_available_for_interaction")) else true
-
-	var global_locks_clear: bool = true
-	if get_tree() != null:
-		var phone_only_pause: bool = GameState != null and GameState.has_method("is_only_phone_modal_pausing") and bool(GameState.call("is_only_phone_modal_pausing"))
-		if get_tree().paused and not phone_only_pause:
-			global_locks_clear = false
-		elif GameState != null and GameState.is_waiter_minigame_active():
-			global_locks_clear = false
-		elif GameState != null and GameState.is_modal_open() and not phone_only_pause:
-			global_locks_clear = false
-		elif SceneTransition != null and SceneTransition.is_transitioning():
-			global_locks_clear = false
 
 	return {
 		"registered": true,
@@ -350,12 +427,28 @@ func get_npc_availability(npc_id: StringName, required_scene_path: String = "") 
 	}
 
 
+func _are_global_locks_clear() -> bool:
+	if get_tree() == null:
+		return true
+	var phone_only_pause: bool = GameState != null and GameState.has_method("is_only_phone_modal_pausing") and bool(GameState.call("is_only_phone_modal_pausing"))
+	if get_tree().paused and not phone_only_pause:
+		return false
+	if GameState != null and GameState.is_waiter_minigame_active():
+		return false
+	if GameState != null and GameState.is_modal_open() and not phone_only_pause:
+		return false
+	if SceneTransition != null and SceneTransition.is_transitioning():
+		return false
+	return true
+
+
 func _find_live_npc_actor(npc_id: StringName) -> Node:
 	if get_tree() == null or npc_id.is_empty():
 		return null
-	for node: Node in get_tree().get_nodes_in_group(&"living_npcs"):
-		if node != null and is_instance_valid(node) and node.has_method("get_npc_id") and StringName(node.call("get_npc_id")) == npc_id:
-			return node
+	for grp: StringName in [&"living_npcs", &"phone_counter_npcs", &"special_offer_npcs"]:
+		for node: Node in get_tree().get_nodes_in_group(grp):
+			if node != null and is_instance_valid(node) and node.has_method("get_npc_id") and StringName(node.call("get_npc_id")) == npc_id:
+				return node
 	return null
 
 

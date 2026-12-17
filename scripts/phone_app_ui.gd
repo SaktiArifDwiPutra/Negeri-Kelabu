@@ -139,6 +139,8 @@ func _connect_game_state_signals() -> void:
 		GameState.service_state_changed.connect(_on_service_data_changed)
 	if not GameState.service_discounts_changed.is_connected(_on_service_data_changed):
 		GameState.service_discounts_changed.connect(_on_service_data_changed)
+	if not GameState.service_access_vouchers_changed.is_connected(_on_service_data_changed):
+		GameState.service_access_vouchers_changed.connect(_on_service_data_changed)
 	if not GameState.inventory_changed.is_connected(_on_service_data_changed):
 		GameState.inventory_changed.connect(_on_service_data_changed)
 	if not GameState.hotbar_changed.is_connected(_on_service_data_changed):
@@ -154,6 +156,8 @@ func _disconnect_game_state_signals() -> void:
 		GameState.service_state_changed.disconnect(_on_service_data_changed)
 	if GameState.service_discounts_changed.is_connected(_on_service_data_changed):
 		GameState.service_discounts_changed.disconnect(_on_service_data_changed)
+	if GameState.service_access_vouchers_changed.is_connected(_on_service_data_changed):
+		GameState.service_access_vouchers_changed.disconnect(_on_service_data_changed)
 	if GameState.inventory_changed.is_connected(_on_service_data_changed):
 		GameState.inventory_changed.disconnect(_on_service_data_changed)
 	if GameState.hotbar_changed.is_connected(_on_service_data_changed):
@@ -193,7 +197,7 @@ func _refresh_tabs() -> void:
 	var acc_list: Array = GameState.get_service_requests_by_state(EngineDef.STATE_ACCEPTED)
 	var ready_list: Array = GameState.get_service_requests_by_state(EngineDef.STATE_READY_TO_CLAIM)
 	var active_count: int = acc_list.size() + ready_list.size()
-	var history_count: int = _get_history_requests().size() + GameState.get_active_shop_discounts().size()
+	var history_count: int = _get_history_requests().size() + GameState.get_active_shop_discounts().size() + GameState.get_active_access_vouchers().size()
 
 	_update_tab_button(_tersedia_btn, "Tersedia (%d)" % disc_count, _active_tab == AppTab.TERSEDIA)
 	_update_tab_button(_aktif_btn, "Aktif (%d)" % active_count, _active_tab == AppTab.AKTIF)
@@ -247,10 +251,15 @@ func _build_aktif_list() -> void:
 
 func _build_riwayat_list() -> void:
 	var vouchers: Array = GameState.get_active_shop_discounts()
+	var access_vouchers: Array = GameState.get_active_access_vouchers()
 	var history: Array = _get_history_requests()
-	if vouchers.is_empty() and history.is_empty():
+	if vouchers.is_empty() and access_vouchers.is_empty() and history.is_empty():
 		_add_empty_message("Belum ada riwayat jasa maupun voucher aktif.")
 		return
+	if not access_vouchers.is_empty():
+		_add_section_heading("Voucher Khusus Aktif (%d)" % access_vouchers.size())
+		for av: Dictionary in access_vouchers:
+			_content_vbox.add_child(_create_access_voucher_card(av))
 	if not vouchers.is_empty():
 		_add_section_heading("Voucher Diskon Aktif (%d)" % vouchers.size())
 		for v: Dictionary in vouchers:
@@ -390,14 +399,40 @@ func _create_voucher_card(v: Dictionary) -> Control:
 	var lbl := Label.new()
 	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var shop_name: String = String(v.get("shop_id", "")).capitalize()
+	var target_cat: int = int(v.get("target_category", -1))
+	var cat_suffix: String = (" [%s]" % _item_category_label(target_cat)) if target_cat >= 0 else ""
 	var pct_int: int = roundi(float(v.get("discount_percent", 0.0)) * 100.0)
 	var is_unlim: bool = bool(v.get("unlimited_uses", false))
 	var uses_txt: String = "Tanpa batas" if is_unlim else "Sisa %dx" % int(v.get("remaining_uses", 0))
 	var exp_day: int = int(v.get("expires_day_index", -1))
 	var exp_txt: String = ("s.d. Hari %d" % exp_day) if exp_day > 0 else "Tanpa kedaluwarsa"
-	lbl.text = "%s — Diskon %d%% (%s • %s)" % [shop_name, pct_int, uses_txt, exp_txt]
+	lbl.text = "%s%s — Diskon %d%% (%s • %s)" % [shop_name, cat_suffix, pct_int, uses_txt, exp_txt]
 	lbl.add_theme_font_size_override("font_size", 5)
 	lbl.add_theme_color_override("font_color", INFO_TEXT_COLOR)
+	card.add_child(lbl)
+	return card
+
+
+func _create_access_voucher_card(av: Dictionary) -> Control:
+	var card := PanelContainer.new()
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var style := StyleBoxFlat.new()
+	style.bg_color = ROW_BG_COLOR
+	style.content_margin_left = 4
+	style.content_margin_right = 4
+	style.content_margin_top = 3
+	style.content_margin_bottom = 3
+	card.add_theme_stylebox_override("panel", style)
+
+	var lbl := Label.new()
+	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var target_id: String = String(av.get("target_id", "")).capitalize()
+	var exp_day: int = int(av.get("expires_day_index", -1))
+	var exp_txt: String = ("s.d. Hari %d" % exp_day) if exp_day > 0 else "Tanpa kedaluwarsa"
+	var uses_rem: int = int(av.get("uses_remaining", 0))
+	lbl.text = "Akses Eksklusif: %s (Bang Hendra • Sisa %dx • %s)" % [target_id, uses_rem, exp_txt]
+	lbl.add_theme_font_size_override("font_size", 5)
+	lbl.add_theme_color_override("font_color", SUCCESS_TEXT_COLOR)
 	card.add_child(lbl)
 	return card
 
@@ -444,10 +479,15 @@ func _get_state_color(st: String) -> Color:
 func _format_request_meta(rec: Dictionary, tab: AppTab) -> String:
 	var npc_id: StringName = StringName(rec.get("requester_npc_id", ""))
 	var npc_name: String = String(npc_id).capitalize()
-	if NpcManager != null and NpcManager.has_method("get_npc_profile"):
-		var prof: Variant = NpcManager.call("get_npc_profile", npc_id)
-		if prof != null and not String(prof.get("display_name")).is_empty():
-			npc_name = String(prof.get("display_name"))
+	if NpcManager != null:
+		if NpcManager.has_method("get_npc_display_name"):
+			var mgr_name: String = String(NpcManager.call("get_npc_display_name", npc_id))
+			if not mgr_name.is_empty():
+				npc_name = mgr_name
+		elif NpcManager.has_method("get_npc_profile"):
+			var prof: Variant = NpcManager.call("get_npc_profile", npc_id)
+			if prof != null and not String(prof.get("display_name")).is_empty():
+				npc_name = String(prof.get("display_name"))
 
 	var exp_day: int = int(rec.get("expires_day_index", -1))
 	var exp_txt: String = ("Batas Hari %d" % exp_day) if exp_day > 0 else "Tanpa batas"
@@ -502,8 +542,30 @@ func _format_rewards_summary(rewards_arr: Array) -> String:
 			RewardDef.RewardType.SHOP_DISCOUNT:
 				var pct_int: int = roundi(float(r.get("discount_percent", 0.0)) * 100.0)
 				var shop_name: String = String(r.get("discount_target_shop_id", "")).capitalize()
-				parts.append("Diskon %d%% (%s)" % [pct_int, shop_name])
+				var target_cat: int = int(r.get("discount_target_category", -1))
+				if target_cat >= 0:
+					parts.append("Diskon %d%% (%s [%s])" % [pct_int, shop_name, _item_category_label(target_cat)])
+				else:
+					parts.append("Diskon %d%% (%s)" % [pct_int, shop_name])
+			RewardDef.RewardType.ACCESS_VOUCHER:
+				var av_target: String = String(r.get("access_target_id", "")).capitalize()
+				parts.append("Voucher Akses (%s)" % av_target)
 	return ", ".join(parts)
+
+
+func _item_category_label(cat_id: int) -> String:
+	match cat_id:
+		ItemData.Category.FOOD:
+			return "Makanan"
+		ItemData.Category.GIFT:
+			return "Hadiah"
+		ItemData.Category.CLOTHING:
+			return "Pakaian"
+		ItemData.Category.KEY:
+			return "Kunci"
+		ItemData.Category.MATERIAL:
+			return "Bahan"
+	return "Kategori"
 
 
 func _category_name(cat_val: int) -> String:

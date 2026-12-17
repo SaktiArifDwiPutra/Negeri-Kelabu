@@ -13,6 +13,8 @@ signal request_cancelled(record: Dictionary)
 signal request_expired(record: Dictionary)
 signal request_ready(record: Dictionary)
 signal request_completed(record: Dictionary, claim_result: Dictionary)
+signal special_offer_accepted(record: Dictionary)
+signal special_offer_declined(npc_id: StringName, request_id: StringName)
 
 enum CooldownPolicy {
 	TRIGGER_ONLY,
@@ -48,6 +50,11 @@ const STATE_COMPLETED: String = "completed"
 const STATE_REJECTED: String = "rejected"
 const STATE_CANCELLED: String = "cancelled"
 const STATE_EXPIRED: String = "expired"
+const MAX_DAILY_SPECIAL_REQUESTS: int = 1
+const DEFAULT_SPECIAL_EXPIRATION_DAYS: int = 2
+const MAX_DAILY_SPECIAL_COMMISSIONS: int = 1
+const DEFAULT_SPECIAL_COMMISSION_EXPIRATION_DAYS: int = 3
+const COMMISSION_MIN_PHONE_TIER_LEVEL: int = 2
 
 ## Configurable policies reflecting unresolved design decisions (not hardcoded final gameplay rules).
 var cooldown_policy: CooldownPolicy = CooldownPolicy.TRIGGER_ONLY
@@ -68,6 +75,7 @@ var _item_consume_provider: Callable = Callable()
 var _regions: Dictionary = {} # StringName -> ServiceRegionData
 var _phone_tiers: Dictionary = {} # StringName -> PhoneTierData
 var _request_templates: Dictionary = {} # StringName -> ServiceRequestData
+var _special_offer_templates: Dictionary = {} # StringName -> ServiceRequestData
 
 ## Persistent JSON-compatible runtime state (ready for future GOAL 22 serialization without Save/Load code here).
 var _has_phone: bool = false
@@ -76,6 +84,9 @@ var _owned_phone_tier_ids: Array[String] = []
 var _last_reset_day_index: int = -1
 var _region_daily_discovered_counts: Dictionary = {} # String -> int
 var _npc_daily_generated_ids: Dictionary = {} # String -> Array[String]
+var _npc_daily_declined_special_ids: Dictionary = {} # String -> Array[String]
+var _daily_special_requests_count: int = 0
+var _daily_special_commissions_count: int = 0
 var _trigger_cooldowns: Dictionary = {} # String -> Dictionary {"until_total_minutes": int}
 var _region_cooldowns: Dictionary = {} # String -> int (until_total_minutes)
 var _discovered_requests: Array[Dictionary] = []
@@ -164,9 +175,26 @@ func register_request_template(req: RequestDef) -> bool:
 	return true
 
 
+func register_special_request_offer(req: RequestDef) -> bool:
+	if req == null or not bool(req.validate_data().get("valid", false)):
+		return false
+	if not CategoryDef.is_special_category(int(req.category)):
+		return false
+	_request_templates[req.request_id] = req
+	_special_offer_templates[req.request_id] = req
+	return true
+
+
+func register_special_commission_offer(req: RequestDef) -> bool:
+	if req == null or int(req.category) != CategoryDef.Category.SPECIAL_COMMISSION:
+		return false
+	return register_special_request_offer(req)
+
+
 func clear_regions() -> void:
 	_regions.clear()
 	_request_templates.clear()
+	_special_offer_templates.clear()
 
 
 func get_region(region_id: StringName) -> RegionDef:
@@ -342,6 +370,36 @@ func get_equipped_phone_tier() -> PhoneTierDef:
 	return null
 
 
+func _get_real_equipped_phone_tier() -> PhoneTierDef:
+	if _has_phone and not _equipped_phone_tier_id.is_empty():
+		return _phone_tiers.get(StringName(_equipped_phone_tier_id), null) as PhoneTierDef
+	return null
+
+
+func get_daily_special_requests_remaining() -> int:
+	sync_daily_reset()
+	return maxi(0, MAX_DAILY_SPECIAL_REQUESTS - _daily_special_requests_count)
+
+
+func is_special_quota_available() -> bool:
+	return get_daily_special_requests_remaining() > 0
+
+
+func get_daily_special_commissions_remaining() -> int:
+	sync_daily_reset()
+	return maxi(0, MAX_DAILY_SPECIAL_COMMISSIONS - _daily_special_commissions_count)
+
+
+func is_commission_quota_available() -> bool:
+	return get_daily_special_commissions_remaining() > 0
+
+
+func has_npc_declined_special_today(npc_id: StringName, request_id: StringName) -> bool:
+	sync_daily_reset()
+	var ids: Array = _npc_daily_declined_special_ids.get(String(npc_id), [])
+	return String(request_id) in ids
+
+
 func reset_state(clear_registrations: bool = false) -> void:
 	_has_phone = false
 	_equipped_phone_tier_id = ""
@@ -350,6 +408,9 @@ func reset_state(clear_registrations: bool = false) -> void:
 	_debug_preview_tier_id = &""
 	_region_daily_discovered_counts.clear()
 	_npc_daily_generated_ids.clear()
+	_npc_daily_declined_special_ids.clear()
+	_daily_special_requests_count = 0
+	_daily_special_commissions_count = 0
 	_trigger_cooldowns.clear()
 	_region_cooldowns.clear()
 	_discovered_requests.clear()
@@ -361,6 +422,7 @@ func reset_state(clear_registrations: bool = false) -> void:
 		_regions.clear()
 		_phone_tiers.clear()
 		_request_templates.clear()
+		_special_offer_templates.clear()
 		cooldown_policy = CooldownPolicy.TRIGGER_ONLY
 		regional_spacing_cooldown_minutes = 0
 		cross_scene_policy = CrossSceneDiscoveryPolicy.REQUIRE_CURRENT_REGION
@@ -378,6 +440,9 @@ func sync_daily_reset(day_index_override: int = -1) -> bool:
 	_last_reset_day_index = current_day
 	_region_daily_discovered_counts.clear()
 	_npc_daily_generated_ids.clear()
+	_npc_daily_declined_special_ids.clear()
+	_daily_special_requests_count = 0
+	_daily_special_commissions_count = 0
 	expire_overdue_requests(current_day)
 	service_daily_reset.emit(current_day)
 	service_state_changed.emit()
@@ -716,6 +781,7 @@ func claim_request_rewards(
 	var money_total: int = 0
 	var item_bundle: Array[Dictionary] = []
 	var vouchers: Array[Dictionary] = []
+	var access_vouchers: Array[Dictionary] = []
 	var rewards_arr: Array = rec.get("rewards", [])
 
 	for entry: Variant in rewards_arr:
@@ -741,7 +807,8 @@ func claim_request_rewards(
 				var uses: int = int(r.get("discount_uses", 0))
 				var unlimited_uses: bool = bool(r.get("discount_unlimited_uses", false))
 				var v_days: int = int(r.get("discount_valid_days", 0))
-				var disc_val: Dictionary = RewardDef.validate_discount_params(StringName(shop_id), pct, uses, v_days, unlimited_uses)
+				var target_cat: int = int(r.get("discount_target_category", -1))
+				var disc_val: Dictionary = RewardDef.validate_discount_params(StringName(shop_id), pct, uses, v_days, unlimited_uses, target_cat)
 				if not bool(disc_val.get("valid", false)):
 					return {"ok": false, "reason": "invalid_discount_reward"}
 				vouchers.append({
@@ -750,6 +817,19 @@ func claim_request_rewards(
 					"uses": uses,
 					"unlimited_uses": unlimited_uses,
 					"valid_days": v_days,
+					"target_category": target_cat,
+				})
+			RewardDef.RewardType.ACCESS_VOUCHER:
+				var av_id: StringName = StringName(r.get("access_voucher_id", ""))
+				var av_target: StringName = StringName(r.get("access_target_id", ""))
+				var av_days: int = int(r.get("access_valid_days", 7))
+				var av_val: Dictionary = RewardDef.validate_access_voucher_params(av_id, av_target, av_days)
+				if not bool(av_val.get("valid", false)):
+					return {"ok": false, "reason": "invalid_access_voucher_reward"}
+				access_vouchers.append({
+					"access_voucher_id": av_id,
+					"target_id": av_target,
+					"valid_days": av_days,
 				})
 			RewardDef.RewardType.OTHER:
 				pass
@@ -759,14 +839,26 @@ func claim_request_rewards(
 	if not bundle_executor.is_valid():
 		return {"ok": false, "reason": "missing_reward_executor"}
 
-	var exec_res: Variant = bundle_executor.call(
-		money_total,
-		item_bundle,
-		vouchers,
-		current_day,
-		instance_id,
-		simulate_failure_after_items
-	)
+	var exec_res: Variant
+	if access_vouchers.is_empty():
+		exec_res = bundle_executor.call(
+			money_total,
+			item_bundle,
+			vouchers,
+			current_day,
+			instance_id,
+			simulate_failure_after_items
+		)
+	else:
+		exec_res = bundle_executor.call(
+			money_total,
+			item_bundle,
+			vouchers,
+			current_day,
+			instance_id,
+			simulate_failure_after_items,
+			access_vouchers
+		)
 	if not (exec_res is Dictionary) or not bool((exec_res as Dictionary).get("ok", false)):
 		var fail_reason: String = String((exec_res as Dictionary).get("reason", "transaction_failed")) if exec_res is Dictionary else "transaction_failed"
 		return {
@@ -808,6 +900,9 @@ func get_state_snapshot() -> Dictionary:
 		"last_reset_day_index": _last_reset_day_index,
 		"region_daily_discovered_counts": _region_daily_discovered_counts.duplicate(true),
 		"npc_daily_generated_ids": _npc_daily_generated_ids.duplicate(true),
+		"npc_daily_declined_special_ids": _npc_daily_declined_special_ids.duplicate(true),
+		"daily_special_requests_count": _daily_special_requests_count,
+		"daily_special_commissions_count": _daily_special_commissions_count,
 		"trigger_cooldowns": _trigger_cooldowns.duplicate(true),
 		"region_cooldowns": _region_cooldowns.duplicate(true),
 		"next_instance_seq": _next_instance_seq,
@@ -885,17 +980,19 @@ func evaluate_trigger(
 
 	var effective_cap: int = region.get_effective_daily_capacity(phone_tier)
 	var used_count: int = int(_region_daily_discovered_counts.get(String(region_id), 0))
-	if used_count >= effective_cap:
-		return _emit_eval(false, false, "daily_capacity_reached", region_id, trigger_id)
+	var normal_cap_reached: bool = used_count >= effective_cap
 
 	var candidates: Array[RequestDef] = _collect_eligible_candidates(
 		region,
 		trigger_tags,
 		phone_tier,
 		int(clock_state.get("hour", 6)),
-		int(clock_state.get("day_phase", GameClock.DayPhase.PAGI))
+		int(clock_state.get("day_phase", GameClock.DayPhase.PAGI)),
+		not normal_cap_reached
 	)
 	if candidates.is_empty():
+		if normal_cap_reached:
+			return _emit_eval(false, false, "daily_capacity_reached", region_id, trigger_id)
 		return _emit_eval(false, false, "no_eligible_requests", region_id, trigger_id)
 
 	var chance: float = get_effective_discovery_chance(region, phone_tier, local_chance_multiplier)
@@ -975,23 +1072,63 @@ func is_npc_eligible_for_request(req: RequestDef, region: RegionDef) -> Dictiona
 	return {"eligible": true, "reason": "ok"}
 
 
+func _is_quota_available_for_category(cat_val: int) -> bool:
+	if cat_val == CategoryDef.Category.SPECIAL_REQUEST:
+		return is_special_quota_available()
+	if cat_val == CategoryDef.Category.SPECIAL_COMMISSION:
+		return is_commission_quota_available()
+	return true
+
+
+func _validate_special_category_tier(req: RequestDef, real_tier: PhoneTierDef) -> Dictionary:
+	var cat_val: int = int(req.category)
+	if not CategoryDef.is_special_category(cat_val):
+		return {"ok": true, "reason": "ok"}
+	# Both SPECIAL_REQUEST (Tier 1+) and SPECIAL_COMMISSION (Tier 2+) require a legitimate real phone.
+	if not _has_phone or real_tier == null:
+		return {"ok": false, "reason": "no_real_phone"}
+	if cat_val == CategoryDef.Category.SPECIAL_COMMISSION and real_tier.tier_level < COMMISSION_MIN_PHONE_TIER_LEVEL:
+		return {"ok": false, "reason": "phone_tier_insufficient"}
+	if not real_tier.allows_category(cat_val):
+		return {"ok": false, "reason": "category_not_allowed"}
+	if real_tier.tier_level < req.min_phone_tier_level or req.quality_tier > real_tier.max_quality_tier:
+		return {"ok": false, "reason": "phone_tier_insufficient"}
+	return {"ok": true, "reason": "ok"}
+
+
 func _collect_eligible_candidates(
 	region: RegionDef,
 	trigger_tags: Array[StringName],
 	phone_tier: PhoneTierDef,
 	hour: int,
-	day_phase: int
+	day_phase: int,
+	allow_normal: bool = true
 ) -> Array[RequestDef]:
 	var eligible: Array[RequestDef] = []
+	var real_tier: PhoneTierDef = _get_real_equipped_phone_tier()
 	for req: RequestDef in region.get_valid_requests():
+		var cat_val: int = int(req.category)
+		var is_special: bool = CategoryDef.is_special_category(cat_val)
+		if not is_special and not allow_normal:
+			continue
 		if not req.matches_region_and_trigger(region.region_id, trigger_tags):
 			continue
-		if phone_tier.tier_level < req.min_phone_tier_level:
-			continue
-		if not phone_tier.allows_category(int(req.category)):
-			continue
-		if req.quality_tier > phone_tier.max_quality_tier:
-			continue
+		var eval_tier: PhoneTierDef = real_tier if is_special else phone_tier
+		if is_special:
+			var sp_tier_chk: Dictionary = _validate_special_category_tier(req, eval_tier)
+			if not bool(sp_tier_chk.get("ok", false)):
+				continue
+			if not _is_quota_available_for_category(cat_val):
+				continue
+			if has_npc_declined_special_today(req.requester_npc_id, req.request_id):
+				continue
+		else:
+			if eval_tier == null or eval_tier.tier_level < req.min_phone_tier_level:
+				continue
+			if not eval_tier.allows_category(cat_val):
+				continue
+			if req.quality_tier > eval_tier.max_quality_tier:
+				continue
 		if not req.matches_time(hour, day_phase):
 			continue
 		if not _weather_adapter.does_request_match_weather(req.weather_requirement):
@@ -1005,6 +1142,175 @@ func _collect_eligible_candidates(
 			continue
 		eligible.append(req)
 	return eligible
+
+
+func get_available_special_offer_for_npc(npc_id: StringName) -> Dictionary:
+	sync_daily_reset()
+	if npc_id.is_empty():
+		return {}
+	# Real owned phone required (F9 debug preview must never grant Special Requests or Special Commissions).
+	var real_tier: PhoneTierDef = _get_real_equipped_phone_tier()
+	if not _has_phone or real_tier == null:
+		return {}
+	var can_sp_req: bool = real_tier.allows_category(CategoryDef.Category.SPECIAL_REQUEST) and is_special_quota_available()
+	var can_sp_comm: bool = real_tier.tier_level >= COMMISSION_MIN_PHONE_TIER_LEVEL and real_tier.allows_category(CategoryDef.Category.SPECIAL_COMMISSION) and is_commission_quota_available()
+	if not can_sp_req and not can_sp_comm:
+		return {}
+	if _is_globally_blocked():
+		return {}
+
+	var avail: Dictionary = _query_npc_availability(npc_id, "")
+	if not _is_npc_avail_valid_for_direct_offer(avail):
+		return {}
+
+	var clock_state: Dictionary = _query_clock_state()
+	var hour: int = int(clock_state.get("hour", 6))
+	var day_phase: int = int(clock_state.get("day_phase", 0))
+
+	var matching_reqs: Array[RequestDef] = []
+	for key: Variant in _special_offer_templates.keys():
+		var req: RequestDef = _special_offer_templates.get(key, null) as RequestDef
+		if req == null or not bool(req.validate_data().get("valid", false)):
+			continue
+		if req.requester_npc_id != npc_id:
+			continue
+		var cat_val: int = int(req.category)
+		if not CategoryDef.is_special_category(cat_val):
+			continue
+		if not bool(_validate_special_category_tier(req, real_tier).get("ok", false)):
+			continue
+		if not _is_quota_available_for_category(cat_val):
+			continue
+		if not req.matches_time(hour, day_phase):
+			continue
+		if not _weather_adapter.does_request_match_weather(req.weather_requirement):
+			continue
+		if has_npc_generated_request_today(npc_id, req.request_id):
+			continue
+		if has_npc_declined_special_today(npc_id, req.request_id):
+			continue
+		if _has_active_request(npc_id, req.request_id):
+			continue
+		matching_reqs.append(req)
+
+	if matching_reqs.is_empty():
+		return {}
+	matching_reqs.sort_custom(func(a: RequestDef, b: RequestDef) -> bool:
+		if int(a.category) != int(b.category):
+			return int(a.category) < int(b.category)
+		return String(a.request_id) < String(b.request_id)
+	)
+	var chosen: RequestDef = matching_reqs[0]
+	var reward_summaries: Array[Dictionary] = []
+	for rw: RewardDef in chosen.rewards:
+		if rw != null:
+			reward_summaries.append(rw.to_summary_dict())
+	var default_exp: int = DEFAULT_SPECIAL_COMMISSION_EXPIRATION_DAYS if int(chosen.category) == CategoryDef.Category.SPECIAL_COMMISSION else DEFAULT_SPECIAL_EXPIRATION_DAYS
+	var exp_days: int = chosen.expiration_days if chosen.expiration_days > 0 else default_exp
+	return {
+		"request_id": String(chosen.request_id),
+		"title": chosen.title,
+		"description": chosen.description,
+		"category": int(chosen.category),
+		"requester_npc_id": String(chosen.requester_npc_id),
+		"region_id": String(_resolve_default_region_for_request(chosen)),
+		"expiration_days": exp_days,
+		"objective_quantity": chosen.objective_quantity,
+		"objective_target_id": String(chosen.objective_target_id),
+		"rewards": reward_summaries,
+	}
+
+
+func decline_special_offer(npc_id: StringName, request_id: StringName) -> Dictionary:
+	sync_daily_reset()
+	if npc_id.is_empty() or request_id.is_empty():
+		return {"ok": false, "reason": "invalid_args"}
+	var npc_key: String = String(npc_id)
+	var req_key: String = String(request_id)
+	var declined_list: Array = _npc_daily_declined_special_ids.get(npc_key, [])
+	if not (req_key in declined_list):
+		declined_list.append(req_key)
+	_npc_daily_declined_special_ids[npc_key] = declined_list
+	special_offer_declined.emit(npc_id, request_id)
+	service_state_changed.emit()
+	return {"ok": true, "reason": "declined_for_today"}
+
+
+func accept_special_offer(
+	npc_id: StringName,
+	request_id: StringName,
+	region_id_override: StringName = &"",
+	from_active_dialogue: bool = false
+) -> Dictionary:
+	var current_day: int = _query_calendar_day_index()
+	sync_daily_reset(current_day)
+	if npc_id.is_empty() or request_id.is_empty():
+		return {"ok": false, "reason": "invalid_args"}
+
+	var real_tier: PhoneTierDef = _get_real_equipped_phone_tier()
+	if not _has_phone or real_tier == null:
+		return {"ok": false, "reason": "no_real_phone"}
+
+	var req: RequestDef = _special_offer_templates.get(request_id, _request_templates.get(request_id, null)) as RequestDef
+	if req == null or req.requester_npc_id != npc_id or not CategoryDef.is_special_category(int(req.category)):
+		return {"ok": false, "reason": "offer_not_found"}
+
+	var cat_val: int = int(req.category)
+	var tier_chk: Dictionary = _validate_special_category_tier(req, real_tier)
+	if not bool(tier_chk.get("ok", false)):
+		return {"ok": false, "reason": String(tier_chk.get("reason", "phone_tier_insufficient"))}
+	if _is_globally_blocked(from_active_dialogue):
+		return {"ok": false, "reason": "global_lock_active"}
+	if not _is_quota_available_for_category(cat_val):
+		return {"ok": false, "reason": "daily_commission_quota_reached" if cat_val == CategoryDef.Category.SPECIAL_COMMISSION else "daily_special_quota_reached"}
+	if has_npc_generated_request_today(npc_id, request_id) or _has_active_request(npc_id, request_id):
+		return {"ok": false, "reason": "already_offered_or_active"}
+
+	var avail: Dictionary = _query_npc_availability(npc_id, "")
+	if not _is_npc_avail_valid_for_direct_offer(avail, from_active_dialogue):
+		return {"ok": false, "reason": "npc_unavailable"}
+
+	var eff_region_id: StringName = region_id_override if not region_id_override.is_empty() else _resolve_default_region_for_request(req)
+	var record: Dictionary = _register_discovered_request(req, eff_region_id, &"npc_direct_offer", current_day, true)
+	var idx: int = _discovered_requests.size() - 1
+	record["state"] = STATE_ACCEPTED
+	record["accepted_day_index"] = current_day
+	record["accepted_order"] = _next_accepted_seq
+	_next_accepted_seq += 1
+	_discovered_requests[idx] = record
+
+	var copy: Dictionary = record.duplicate(true)
+	request_accepted.emit(copy.duplicate(true))
+	special_offer_accepted.emit(copy.duplicate(true))
+	service_state_changed.emit()
+	return {"ok": true, "reason": "ok", "record": copy}
+
+
+func _is_npc_avail_valid_for_direct_offer(avail: Dictionary, from_active_dialogue: bool = false) -> bool:
+	if not bool(avail.get("registered", false)) or not bool(avail.get("valid_identity", false)):
+		return false
+	if not bool(avail.get("has_active_entry", false)) or not bool(avail.get("story_available", true)):
+		return false
+	if int(avail.get("schedule_state", NPC_SCHEDULE_AT_DESTINATION)) == NPC_SCHEDULE_UNAVAILABLE_FALLBACK:
+		return false
+	if String(avail.get("current_scene_path", "")).is_empty():
+		return false
+	if from_active_dialogue:
+		if Engine.get_main_loop() is SceneTree:
+			var gs: Node = (Engine.get_main_loop() as SceneTree).root.get_node_or_null("GameState")
+			if gs != null and gs.has_method("is_only_dialogue_modal_pausing") and bool(gs.call("is_only_dialogue_modal_pausing")):
+				return true
+	if not bool(avail.get("actor_available", true)) or not bool(avail.get("global_locks_clear", true)):
+		return false
+	return true
+
+
+func _resolve_default_region_for_request(req: RequestDef) -> StringName:
+	if req != null and not req.allowed_regions.is_empty():
+		for reg_id: StringName in req.allowed_regions:
+			if not reg_id.is_empty():
+				return reg_id
+	return &"starter_street"
 
 
 func _pick_weighted_candidate(candidates: Array[RequestDef]) -> RequestDef:
@@ -1030,10 +1336,21 @@ func _register_discovered_request(
 	req: RequestDef,
 	region_id: StringName,
 	trigger_id: StringName,
-	current_day: int
+	current_day: int,
+	is_direct_offer: bool = false
 ) -> Dictionary:
 	var reg_key: String = String(region_id)
-	_region_daily_discovered_counts[reg_key] = int(_region_daily_discovered_counts.get(reg_key, 0)) + 1
+	var cat_val: int = int(req.category)
+	var is_special: bool = CategoryDef.is_special_category(cat_val)
+	var is_commission: bool = cat_val == CategoryDef.Category.SPECIAL_COMMISSION
+	if is_commission:
+		# Special Commissions use their own 1/day Tier 2 quota, independent of Special Requests & regional caps.
+		_daily_special_commissions_count += 1
+	elif cat_val == CategoryDef.Category.SPECIAL_REQUEST:
+		# Special Requests share their own 1/day quota and never consume normal regional capacity.
+		_daily_special_requests_count += 1
+	else:
+		_region_daily_discovered_counts[reg_key] = int(_region_daily_discovered_counts.get(reg_key, 0)) + 1
 
 	var npc_key: String = String(req.requester_npc_id)
 	var req_key: String = String(req.request_id)
@@ -1047,7 +1364,12 @@ func _register_discovered_request(
 		if reward != null:
 			reward_summaries.append(reward.to_summary_dict())
 
-	var expires_day: int = (current_day + req.expiration_days) if req.expiration_days > 0 else -1
+	var eff_exp_days: int = req.expiration_days
+	if is_commission and eff_exp_days <= 0:
+		eff_exp_days = DEFAULT_SPECIAL_COMMISSION_EXPIRATION_DAYS
+	elif cat_val == CategoryDef.Category.SPECIAL_REQUEST and eff_exp_days <= 0:
+		eff_exp_days = DEFAULT_SPECIAL_EXPIRATION_DAYS
+	var expires_day: int = (current_day + eff_exp_days) if eff_exp_days > 0 else -1
 	var seq: int = _next_instance_seq
 	var instance_id: String = "srv_%d_%d" % [current_day, seq]
 	_next_instance_seq += 1
@@ -1058,10 +1380,13 @@ func _register_discovered_request(
 		"request_id": req_key,
 		"title": req.title,
 		"description": req.description,
-		"category": int(req.category),
+		"category": cat_val,
 		"requester_npc_id": npc_key,
 		"region_id": reg_key,
 		"trigger_id": String(trigger_id),
+		"origin": "npc_offer" if is_direct_offer else "regional_discovery",
+		"is_special": is_special,
+		"is_commission": is_commission,
 		"request_scope": int(req.request_scope),
 		"completion_location_mode": int(req.completion_location_mode),
 		"state": "discovered",
@@ -1372,19 +1697,21 @@ func _query_npc_availability(npc_id: StringName, required_scene_path: String) ->
 	return {"registered": false}
 
 
-func _is_globally_blocked() -> bool:
+func _is_globally_blocked(allow_active_dialogue: bool = false) -> bool:
 	if _global_lock_provider.is_valid():
 		return bool(_global_lock_provider.call())
 	if Engine.get_main_loop() is SceneTree:
 		var tree: SceneTree = Engine.get_main_loop() as SceneTree
-		if tree.paused:
-			return true
 		var root: Window = tree.root
 		var gs: Node = root.get_node_or_null("GameState")
-		if gs != null and (bool(gs.call("is_modal_open")) or bool(gs.call("is_waiter_minigame_active"))):
-			return true
 		var st: Node = root.get_node_or_null("SceneTransition")
 		if st != null and bool(st.call("is_transitioning")):
+			return true
+		if allow_active_dialogue and gs != null and gs.has_method("is_only_dialogue_modal_pausing") and bool(gs.call("is_only_dialogue_modal_pausing")):
+			return false
+		if tree.paused:
+			return true
+		if gs != null and (bool(gs.call("is_modal_open")) or bool(gs.call("is_waiter_minigame_active"))):
 			return true
 	return false
 

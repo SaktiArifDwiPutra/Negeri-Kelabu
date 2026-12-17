@@ -291,6 +291,23 @@ func get_selected_outcomes() -> Array[StringName]:
 	return _selected_outcomes.duplicate()
 
 
+func resolve_entry_node_for_context(norm_data: Dictionary, requested_entry: StringName = &"", context: Dictionary = {}) -> StringName:
+	return _resolve_entry_node(norm_data, requested_entry, context)
+
+
+func override_node_lines(node_id: StringName, lines: Array) -> void:
+	var key: String = String(node_id)
+	if not _conversation_nodes.has(key):
+		return
+	var node_dict: Dictionary = (_conversation_nodes[key] as Dictionary).duplicate(true)
+	var fallback_speaker: String = String(node_dict.get("speaker", DEFAULT_SPEAKER))
+	var norm_lines: Array[Dictionary] = _validate_line_array(lines, fallback_speaker)
+	if norm_lines.is_empty():
+		return
+	node_dict["lines"] = norm_lines
+	_conversation_nodes[key] = node_dict
+
+
 ## Immediately terminates any active dialogue safely (used by SceneTransition / modal cleanup).
 func force_close() -> void:
 	if _cooldown_timer != null and not _cooldown_timer.is_stopped():

@@ -36,6 +36,7 @@ signal service_request_expired(record: Dictionary)
 signal service_request_ready(record: Dictionary)
 signal service_request_completed(record: Dictionary, claim_result: Dictionary)
 signal service_discounts_changed()
+signal service_access_vouchers_changed()
 
 enum ShiftOutcome {
 	FULL_PAY,
@@ -120,6 +121,7 @@ const JOB_UI_PATH: String = "res://scenes/job_application_ui.tscn"
 const WARDROBE_UI_PATH: String = "res://scenes/wardrobe_ui.tscn"
 const PHONE_HUD_PATH: String = "res://scenes/phone_hud.tscn"
 const PHONE_APP_UI_PATH: String = "res://scenes/phone_app_ui.tscn"
+const PHONE_COUNTER_UI_PATH: String = "res://scenes/phone_counter_ui.tscn"
 const INVENTORY_SIZE: int = 12
 const HOTBAR_SIZE: int = 6
 const FUNCTIONAL_EQUIP_SLOTS: Array[ItemData.EquipSlot] = [
@@ -142,6 +144,7 @@ const ITEM_RESOURCE_PATHS: Array[String] = [
 	"res://inventory/items/mainan.tres",
 	"res://inventory/items/kue_stroberi.tres",
 	"res://inventory/items/bunga_mawar.tres",
+	"res://inventory/items/lencana_kelabu.tres",
 ]
 const ORDINARY_STARTER_GIFT_IDS: Array[StringName] = [
 	&"nasi_bungkus",
@@ -225,6 +228,8 @@ var _wardrobe_ui: Control = null
 var _phone_hud_layer: CanvasLayer = null
 var _phone_app_hud_layer: CanvasLayer = null
 var _phone_app_ui: Control = null
+var _phone_counter_hud_layer: CanvasLayer = null
+var _phone_counter_ui: Control = null
 var _active_dialogue: Node = null
 var _money: int = STARTING_MONEY
 var _debts: Array[Dictionary] = []
@@ -250,6 +255,13 @@ var _wild_pickup_collected_days: Dictionary = {}
 var _service_engine: ServiceEngineDef = null
 var _service_shop_discounts: Array[Dictionary] = []
 var _next_service_voucher_seq: int = 1
+var _service_access_vouchers: Array[Dictionary] = []
+var _next_access_voucher_seq: int = 1
+var _exclusive_access_offers: Dictionary = {} # StringName (target_id) -> Dictionary
+
+const ACCESS_VOUCHER_VENDOR_ID: StringName = &"bang_hendra"
+const MAX_EXCLUSIVE_ACCESS_OFFERS: int = 3
+const LENCANA_KELABU_REDEEM_PRICE: int = 120
 
 ## Modular recovery definitions keyed by RecoveryReason.
 ## Kept data-driven so GOAL 13 can redirect HEALTH_FAINT to a hospital with a fee.
@@ -308,6 +320,7 @@ func _ready() -> void:
 	_mount_wardrobe_ui()
 	_mount_phone_hud()
 	_mount_phone_app_ui()
+	_mount_phone_counter_ui()
 	_init_service_engine()
 
 
@@ -1323,7 +1336,7 @@ func _is_voucher_higher_priority(cand: Dictionary, best: Dictionary) -> bool:
 
 
 ## Read-only active voucher query. Never mutates stored vouchers or emits signals.
-func get_active_shop_discounts(shop_id: StringName = &"", day_index_override: int = -1) -> Array[Dictionary]:
+func get_active_shop_discounts(shop_id: StringName = &"", day_index_override: int = -1, item_category: int = -1) -> Array[Dictionary]:
 	var current_day: int = day_index_override if day_index_override >= 1 else get_current_day_index()
 	var target_shop: String = String(shop_id)
 	var active: Array[Dictionary] = []
@@ -1340,6 +1353,9 @@ func get_active_shop_discounts(shop_id: StringName = &"", day_index_override: in
 			continue
 		var v_shop: String = String(v.get("shop_id", ""))
 		if not target_shop.is_empty() and v_shop != target_shop and v_shop != "*":
+			continue
+		var v_cat: int = int(v.get("target_category", -1))
+		if item_category >= 0 and v_cat >= 0 and v_cat != item_category:
 			continue
 		active.append(v.duplicate(true))
 	active.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
@@ -1396,7 +1412,7 @@ func get_effective_item_price(item_or_id: Variant, shop_id: StringName = &"", qu
 			"voucher_remaining_uses": 0,
 		}
 
-	var active: Array[Dictionary] = get_active_shop_discounts(shop_id)
+	var active: Array[Dictionary] = get_active_shop_discounts(shop_id, -1, int(item.category))
 	if active.is_empty():
 		return {
 			"base_price": base_price,
@@ -1640,6 +1656,23 @@ func close_phone_ui() -> void:
 		_phone_app_ui.close()
 
 
+func open_phone_counter_ui() -> bool:
+	if _phone_counter_ui == null or not is_instance_valid(_phone_counter_ui):
+		return false
+	if _phone_counter_ui.has_method("open_counter"):
+		return bool(_phone_counter_ui.open_counter())
+	return false
+
+
+func is_phone_counter_open() -> bool:
+	return _phone_counter_ui != null and is_instance_valid(_phone_counter_ui) and bool(_phone_counter_ui.get("is_open"))
+
+
+func close_phone_counter_ui() -> void:
+	if _phone_counter_ui != null and is_instance_valid(_phone_counter_ui) and _phone_counter_ui.has_method("close"):
+		_phone_counter_ui.close()
+
+
 func get_phone_hud() -> CanvasLayer:
 	return _phone_hud_layer
 
@@ -1670,7 +1703,7 @@ func close_active_dialogue() -> void:
 
 
 func has_non_dialogue_modal_open() -> bool:
-	return is_inventory_open() or is_shop_open() or is_clinic_open() or is_job_open() or is_wardrobe_open() or is_phone_open()
+	return is_inventory_open() or is_shop_open() or is_clinic_open() or is_job_open() or is_wardrobe_open() or is_phone_open() or is_phone_counter_open()
 
 
 func is_only_phone_modal_pausing() -> bool:
@@ -1682,8 +1715,13 @@ func is_only_phone_modal_pausing() -> bool:
 		and not is_clinic_open()
 		and not is_job_open()
 		and not is_wardrobe_open()
+		and not is_phone_counter_open()
 		and not is_waiter_minigame_active()
 	)
+
+
+func is_only_dialogue_modal_pausing() -> bool:
+	return is_dialogue_open() and not has_non_dialogue_modal_open() and not is_waiter_minigame_active()
 
 
 func is_modal_open() -> bool:
@@ -1698,6 +1736,7 @@ func close_all_modals() -> void:
 	close_job_ui()
 	close_wardrobe_ui()
 	close_phone_ui()
+	close_phone_counter_ui()
 
 
 func get_equipped_outfit() -> StringName:
@@ -2157,9 +2196,10 @@ func add_service_shop_discount_voucher(
 	valid_days: int = 0,
 	source_request_id: String = "",
 	day_index_override: int = -1,
-	unlimited_uses: bool = false
+	unlimited_uses: bool = false,
+	target_category: int = -1
 ) -> Dictionary:
-	var disc_val: Dictionary = ServiceRewardDef.validate_discount_params(shop_id, discount_percent, uses, valid_days, unlimited_uses)
+	var disc_val: Dictionary = ServiceRewardDef.validate_discount_params(shop_id, discount_percent, uses, valid_days, unlimited_uses, target_category)
 	if not bool(disc_val.get("valid", false)):
 		return {}
 	prune_expired_shop_discounts(-1, false)
@@ -2167,6 +2207,7 @@ func add_service_shop_discount_voucher(
 	var voucher: Dictionary = {
 		"voucher_id": "vch_%d_%d" % [current_day, _next_service_voucher_seq],
 		"shop_id": String(shop_id),
+		"target_category": target_category,
 		"discount_percent": clampf(discount_percent, 0.0, 1.0),
 		"remaining_uses": 0 if unlimited_uses else uses,
 		"unlimited_uses": unlimited_uses,
@@ -2180,6 +2221,258 @@ func add_service_shop_discount_voucher(
 	return voucher.duplicate(true)
 
 
+## Read-only query of unused, non-expired Exclusive Access Vouchers.
+func get_active_access_vouchers(target_id: StringName = &"", day_index_override: int = -1) -> Array[Dictionary]:
+	var current_day: int = day_index_override if day_index_override >= 1 else get_current_day_index()
+	var target_str: String = String(target_id)
+	var out: Array[Dictionary] = []
+	for v: Dictionary in _service_access_vouchers:
+		if int(v.get("uses_remaining", 0)) <= 0:
+			continue
+		var exp_day: int = int(v.get("expires_day_index", -1))
+		if exp_day > 0 and current_day > exp_day:
+			continue
+		if not target_str.is_empty() and String(v.get("target_id", "")) != target_str:
+			continue
+		out.append(v.duplicate(true))
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var a_exp: int = int(a.get("expires_day_index", -1))
+		var b_exp: int = int(b.get("expires_day_index", -1))
+		if (a_exp > 0) != (b_exp > 0):
+			return a_exp > 0
+		if a_exp > 0 and b_exp > 0 and a_exp != b_exp:
+			return a_exp < b_exp
+		return int(a.get("created_seq", 0)) < int(b.get("created_seq", 0))
+	)
+	return out
+
+
+func has_active_access_voucher(access_voucher_id: StringName = &"", target_id: StringName = &"", day_index_override: int = -1) -> bool:
+	var av_str: String = String(access_voucher_id)
+	for v: Dictionary in get_active_access_vouchers(target_id, day_index_override):
+		if av_str.is_empty() or String(v.get("access_voucher_id", "")) == av_str:
+			return true
+	return false
+
+
+func prune_expired_access_vouchers(day_index_override: int = -1, emit_if_changed: bool = true) -> int:
+	var current_day: int = day_index_override if day_index_override >= 1 else get_current_day_index()
+	var removed: int = 0
+	for i: int in range(_service_access_vouchers.size() - 1, -1, -1):
+		var v: Dictionary = _service_access_vouchers[i]
+		var exp_day: int = int(v.get("expires_day_index", -1))
+		var is_expired: bool = exp_day > 0 and current_day > exp_day
+		var is_used: bool = int(v.get("uses_remaining", 0)) <= 0
+		if is_expired or is_used:
+			_service_access_vouchers.remove_at(i)
+			removed += 1
+	if removed > 0 and emit_if_changed:
+		service_access_vouchers_changed.emit()
+	return removed
+
+
+func add_service_access_voucher(
+	access_voucher_id: StringName,
+	target_id: StringName,
+	valid_days: int = 7,
+	source_request_id: String = "",
+	day_index_override: int = -1
+) -> Dictionary:
+	var val: Dictionary = ServiceRewardDef.validate_access_voucher_params(access_voucher_id, target_id, valid_days)
+	if not bool(val.get("valid", false)):
+		return {}
+	prune_expired_access_vouchers(-1, false)
+	var current_day: int = day_index_override if day_index_override >= 1 else get_current_day_index()
+	var voucher: Dictionary = {
+		"voucher_id": "avch_%d_%d" % [current_day, _next_access_voucher_seq],
+		"access_voucher_id": String(access_voucher_id),
+		"target_id": String(target_id),
+		"uses_remaining": 1,
+		"expires_day_index": (current_day + valid_days) if valid_days > 0 else -1,
+		"created_seq": _next_access_voucher_seq,
+		"source_request_id": source_request_id,
+	}
+	_next_access_voucher_seq += 1
+	_service_access_vouchers.append(voucher)
+	service_access_vouchers_changed.emit()
+	return voucher.duplicate(true)
+
+
+func register_default_exclusive_access_offers() -> void:
+	_exclusive_access_offers.clear()
+	register_exclusive_access_offer({
+		"voucher_id": &"vch_lencana_kelabu",
+		"target_id": &"lencana_kelabu",
+		"item_id": &"lencana_kelabu",
+		"vendor_id": ACCESS_VOUCHER_VENDOR_ID,
+		"price": LENCANA_KELABU_REDEEM_PRICE,
+		"display_name": "Lencana Kelabu",
+	})
+
+
+func register_exclusive_access_offer(offer_data: Dictionary) -> Dictionary:
+	var target_id: StringName = StringName(offer_data.get("target_id", &""))
+	var av_id: StringName = StringName(offer_data.get("voucher_id", offer_data.get("required_access_voucher_id", &"")))
+	var vendor_id: StringName = StringName(offer_data.get("vendor_id", ACCESS_VOUCHER_VENDOR_ID))
+	var price: int = int(offer_data.get("price", -1))
+	if target_id.is_empty() or av_id.is_empty() or price < 0:
+		return {"ok": false, "reason": "invalid_offer_fields"}
+	if vendor_id != ACCESS_VOUCHER_VENDOR_ID:
+		return {"ok": false, "reason": "invalid_vendor"}
+	if not _exclusive_access_offers.has(target_id) and _exclusive_access_offers.size() >= MAX_EXCLUSIVE_ACCESS_OFFERS:
+		return {"ok": false, "reason": "exclusive_offer_catalog_full"}
+
+	var item_var: Variant = offer_data.get("item", null)
+	var item_res: ItemData = item_var as ItemData if item_var is ItemData else resolve_item(offer_data.get("item_id", target_id))
+	if item_res == null or item_res.id.is_empty():
+		return {"ok": false, "reason": "invalid_exclusive_item"}
+
+	var disp: String = String(offer_data.get("display_name", "")).strip_edges()
+	if disp.is_empty():
+		disp = item_res.display_name if not item_res.display_name.is_empty() else String(target_id).capitalize()
+
+	var normalized: Dictionary = {
+		"target_id": target_id,
+		"item_id": item_res.id,
+		"item": item_res,
+		"voucher_id": av_id,
+		"required_access_voucher_id": av_id,
+		"vendor_id": vendor_id,
+		"price": price,
+		"display_name": disp,
+	}
+	_exclusive_access_offers[target_id] = normalized
+	return {"ok": true, "reason": "ok", "offer": normalized.duplicate()}
+
+
+func unregister_exclusive_access_offer(target_id: StringName) -> bool:
+	return _exclusive_access_offers.erase(target_id)
+
+
+func clear_exclusive_access_offers() -> void:
+	_exclusive_access_offers.clear()
+
+
+func get_registered_exclusive_access_offers() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for key: Variant in _exclusive_access_offers.keys():
+		var rec: Dictionary = _exclusive_access_offers[key] as Dictionary
+		out.append(rec.duplicate())
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return String(a.get("target_id", "")) < String(b.get("target_id", ""))
+	)
+	return out
+
+
+func get_exclusive_access_offer(target_id: StringName) -> Dictionary:
+	if target_id.is_empty() or not _exclusive_access_offers.has(target_id):
+		return {}
+	return (_exclusive_access_offers[target_id] as Dictionary).duplicate()
+
+
+## Atomically redeems an Exclusive Access Voucher with Bang Hendra for the registered target item.
+func redeem_access_voucher(
+	access_voucher_id: StringName,
+	target_id: StringName,
+	vendor_id: StringName = &"bang_hendra",
+	simulate_failure_after_spend: bool = false
+) -> Dictionary:
+	if vendor_id != ACCESS_VOUCHER_VENDOR_ID:
+		return {"ok": false, "reason": "invalid_vendor", "rolled_back": false}
+	var offer: Dictionary = get_exclusive_access_offer(target_id)
+	if offer.is_empty():
+		return {"ok": false, "reason": "unknown_exclusive_target", "rolled_back": false}
+	if vendor_id != StringName(offer.get("vendor_id", &"")):
+		return {"ok": false, "reason": "invalid_vendor", "rolled_back": false}
+	var req_av_id: StringName = StringName(offer.get("voucher_id", offer.get("required_access_voucher_id", &"")))
+	if access_voucher_id != req_av_id:
+		return {"ok": false, "reason": "voucher_target_mismatch", "rolled_back": false}
+
+	var current_day: int = get_current_day_index()
+	var active_matches: Array[Dictionary] = get_active_access_vouchers(target_id, current_day)
+	var chosen_voucher_id: String = ""
+	for cand: Dictionary in active_matches:
+		if StringName(cand.get("access_voucher_id", "")) == access_voucher_id:
+			chosen_voucher_id = String(cand.get("voucher_id", ""))
+			break
+	if chosen_voucher_id.is_empty():
+		return {"ok": false, "reason": "missing_or_expired_access_voucher", "rolled_back": false}
+
+	var item_var: Variant = offer.get("item", null)
+	var item: ItemData = item_var as ItemData if item_var is ItemData else resolve_item(StringName(offer.get("item_id", &"")))
+	if item == null or item.id.is_empty():
+		return {"ok": false, "reason": "invalid_exclusive_item", "rolled_back": false}
+
+	var price: int = maxi(0, int(offer.get("price", LENCANA_KELABU_REDEEM_PRICE)))
+	if not can_afford(price):
+		pickup_feedback.emit("Uang tidak cukup (%d %s)!" % [price, CURRENCY_SYMBOL], true)
+		return {"ok": false, "reason": "insufficient_funds", "price": price, "rolled_back": false}
+	if not can_add_item(item, 1):
+		pickup_feedback.emit("Backpack Full!", true)
+		return {"ok": false, "reason": "backpack_full", "price": price, "rolled_back": false}
+
+	var snap_money: int = _money
+	var snap_hotbar: Array[Dictionary] = _clone_slot_array(_hotbar_slots)
+	var snap_backpack: Array[Dictionary] = _clone_slot_array(_inventory_slots)
+	var snap_access: Array[Dictionary] = _service_access_vouchers.duplicate(true)
+
+	var v_idx: int = -1
+	for i: int in range(_service_access_vouchers.size()):
+		if String(_service_access_vouchers[i].get("voucher_id", "")) == chosen_voucher_id:
+			v_idx = i
+			break
+	if v_idx < 0:
+		return {"ok": false, "reason": "missing_or_expired_access_voucher", "rolled_back": false}
+
+	_money -= price
+	var v_rec: Dictionary = (_service_access_vouchers[v_idx] as Dictionary).duplicate(true)
+	v_rec["uses_remaining"] = 0
+	v_rec["redeemed_day_index"] = current_day
+	_service_access_vouchers[v_idx] = v_rec
+
+	var hotbar_touched: bool = false
+	var backpack_touched: bool = false
+	var rem: int = _merge_and_fill_slots(_hotbar_slots, item, 1)
+	if rem < 1:
+		hotbar_touched = true
+	else:
+		rem = _merge_and_fill_slots(_inventory_slots, item, rem)
+		if rem < 1:
+			backpack_touched = true
+
+	if rem > 0 or simulate_failure_after_spend:
+		_money = snap_money
+		_hotbar_slots = snap_hotbar
+		_inventory_slots = snap_backpack
+		_service_access_vouchers = snap_access
+		return {
+			"ok": false,
+			"reason": "simulated_execution_failure" if simulate_failure_after_spend else "backpack_full",
+			"rolled_back": true,
+			"price": price,
+		}
+
+	prune_expired_access_vouchers(current_day, false)
+	if price > 0:
+		money_changed.emit(_money)
+	item_added.emit(item, 1)
+	if hotbar_touched:
+		_emit_container_changed(ContainerType.HOTBAR)
+	if backpack_touched:
+		_emit_container_changed(ContainerType.BACKPACK)
+	service_access_vouchers_changed.emit()
+	var item_label: String = item.display_name if not item.display_name.is_empty() else String(item.id)
+	pickup_feedback.emit("Menukar voucher: %s (-%d %s)" % [item_label, price, CURRENCY_SYMBOL], false)
+	return {
+		"ok": true,
+		"reason": "ok",
+		"rolled_back": false,
+		"item_id": String(item.id),
+		"price": price,
+		"voucher_id": chosen_voucher_id,
+	}
+
+
 ## Transactional 9-point reward executor: pre-validates money, item rewards, vouchers, and bundle fit;
 ## captures snapshot and rolls back cleanly without emitting signals if any component fails during execution.
 func execute_service_reward_bundle(
@@ -2188,7 +2481,8 @@ func execute_service_reward_bundle(
 	vouchers: Array,
 	current_day: int,
 	source_request_id: String = "",
-	simulate_failure_after_items: bool = false
+	simulate_failure_after_items: bool = false,
+	access_vouchers: Array = []
 ) -> Dictionary:
 	# 1-2. Money bounds validation
 	if money_total < 0 or (_money + money_total) > MAX_SAFE_WALLET:
@@ -2217,7 +2511,8 @@ func execute_service_reward_bundle(
 		var uses: int = int(v.get("uses", 0))
 		var unlimited_uses: bool = bool(v.get("unlimited_uses", false))
 		var v_days: int = int(v.get("valid_days", 0))
-		var disc_val: Dictionary = ServiceRewardDef.validate_discount_params(s_id, pct, uses, v_days, unlimited_uses)
+		var target_cat: int = int(v.get("target_category", -1))
+		var disc_val: Dictionary = ServiceRewardDef.validate_discount_params(s_id, pct, uses, v_days, unlimited_uses, target_cat)
 		if not bool(disc_val.get("valid", false)):
 			return {"ok": false, "reason": "invalid_voucher", "rolled_back": false}
 		validated_vouchers.append({
@@ -2226,6 +2521,25 @@ func execute_service_reward_bundle(
 			"uses": uses,
 			"unlimited_uses": unlimited_uses,
 			"valid_days": v_days,
+			"target_category": target_cat,
+		})
+
+	# 4b. Pre-validate all Exclusive Access Vouchers before any mutation
+	var validated_access_vouchers: Array[Dictionary] = []
+	for av_raw: Variant in access_vouchers:
+		if not (av_raw is Dictionary):
+			return {"ok": false, "reason": "invalid_access_voucher", "rolled_back": false}
+		var av: Dictionary = av_raw as Dictionary
+		var av_id: StringName = StringName(av.get("access_voucher_id", &""))
+		var av_target: StringName = StringName(av.get("target_id", &""))
+		var av_days: int = int(av.get("valid_days", 7))
+		var av_val: Dictionary = ServiceRewardDef.validate_access_voucher_params(av_id, av_target, av_days)
+		if not bool(av_val.get("valid", false)):
+			return {"ok": false, "reason": "invalid_access_voucher", "rolled_back": false}
+		validated_access_vouchers.append({
+			"access_voucher_id": String(av_id),
+			"target_id": String(av_target),
+			"valid_days": av_days,
 		})
 
 	# 5. Pre-validate combined multi-item inventory capacity only after all definitions are valid
@@ -2239,6 +2553,8 @@ func execute_service_reward_bundle(
 	var snap_backpack: Array[Dictionary] = _clone_slot_array(_inventory_slots)
 	var snap_discounts: Array[Dictionary] = _service_shop_discounts.duplicate(true)
 	var snap_voucher_seq: int = _next_service_voucher_seq
+	var snap_access_vouchers: Array[Dictionary] = _service_access_vouchers.duplicate(true)
+	var snap_access_seq: int = _next_access_voucher_seq
 
 	# 7. Execute mutations silently; restore snapshot cleanly on any failure
 	var hotbar_touched: bool = false
@@ -2262,6 +2578,8 @@ func execute_service_reward_bundle(
 			_inventory_slots = snap_backpack
 			_service_shop_discounts = snap_discounts
 			_next_service_voucher_seq = snap_voucher_seq
+			_service_access_vouchers = snap_access_vouchers
+			_next_access_voucher_seq = snap_access_seq
 			return {"ok": false, "reason": "backpack_full", "rolled_back": true}
 		added_events.append({"item": item_res, "quantity": qty})
 
@@ -2271,6 +2589,8 @@ func execute_service_reward_bundle(
 		_inventory_slots = snap_backpack
 		_service_shop_discounts = snap_discounts
 		_next_service_voucher_seq = snap_voucher_seq
+		_service_access_vouchers = snap_access_vouchers
+		_next_access_voucher_seq = snap_access_seq
 		return {"ok": false, "reason": "simulated_execution_failure", "rolled_back": true}
 
 	if money_total > 0:
@@ -2285,6 +2605,7 @@ func execute_service_reward_bundle(
 		var voucher: Dictionary = {
 			"voucher_id": "vch_%d_%d" % [current_day, _next_service_voucher_seq],
 			"shop_id": String(v["shop_id"]),
+			"target_category": int(v["target_category"]),
 			"discount_percent": float(v["discount_percent"]),
 			"remaining_uses": uses_val,
 			"unlimited_uses": unlimited_uses,
@@ -2295,6 +2616,23 @@ func execute_service_reward_bundle(
 		_next_service_voucher_seq += 1
 		_service_shop_discounts.append(voucher)
 		created_vouchers.append(voucher.duplicate(true))
+
+	var pruned_access_count: int = prune_expired_access_vouchers(current_day, false)
+	var created_access_vouchers: Array[Dictionary] = []
+	for av: Dictionary in validated_access_vouchers:
+		var av_days: int = int(av["valid_days"])
+		var av_dict: Dictionary = {
+			"voucher_id": "avch_%d_%d" % [current_day, _next_access_voucher_seq],
+			"access_voucher_id": String(av["access_voucher_id"]),
+			"target_id": String(av["target_id"]),
+			"uses_remaining": 1,
+			"expires_day_index": (current_day + av_days) if av_days > 0 else -1,
+			"created_seq": _next_access_voucher_seq,
+			"source_request_id": source_request_id,
+		}
+		_next_access_voucher_seq += 1
+		_service_access_vouchers.append(av_dict)
+		created_access_vouchers.append(av_dict.duplicate(true))
 
 	# 8. Commit: emit signals only after the full bundle succeeded cleanly
 	if money_total > 0:
@@ -2307,6 +2645,8 @@ func execute_service_reward_bundle(
 		_emit_container_changed(ContainerType.BACKPACK)
 	if not created_vouchers.is_empty() or pruned_count > 0:
 		service_discounts_changed.emit()
+	if not created_access_vouchers.is_empty() or pruned_access_count > 0:
+		service_access_vouchers_changed.emit()
 
 	return {
 		"ok": true,
@@ -2315,6 +2655,7 @@ func execute_service_reward_bundle(
 		"money_granted": money_total,
 		"items_granted": resolved_items.size(),
 		"vouchers_granted": created_vouchers,
+		"access_vouchers_granted": created_access_vouchers,
 	}
 
 
@@ -2590,6 +2931,26 @@ func _mount_phone_app_ui() -> void:
 	_phone_app_ui = ui
 	_phone_app_hud_layer.add_child(_phone_app_ui)
 	add_child(_phone_app_hud_layer)
+
+
+func _mount_phone_counter_ui() -> void:
+	if _phone_counter_ui != null and is_instance_valid(_phone_counter_ui):
+		return
+	if not ResourceLoader.exists(PHONE_COUNTER_UI_PATH):
+		return
+	var packed: PackedScene = load(PHONE_COUNTER_UI_PATH) as PackedScene
+	if packed == null:
+		return
+	var ui: Control = packed.instantiate() as Control
+	if ui == null:
+		return
+	_phone_counter_hud_layer = CanvasLayer.new()
+	_phone_counter_hud_layer.name = "PhoneCounterHud"
+	_phone_counter_hud_layer.layer = 3
+	_phone_counter_hud_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	_phone_counter_ui = ui
+	_phone_counter_hud_layer.add_child(_phone_counter_ui)
+	add_child(_phone_counter_hud_layer)
 
 
 # ==============================================================================
@@ -3149,6 +3510,11 @@ const DEFAULT_SERVICE_REGION_PATHS: Array[String] = [
 	"res://resources/service_app/regions/starter_street.tres",
 	"res://resources/service_app/regions/kos_courtyard.tres",
 ]
+const DEFAULT_SERVICE_SPECIAL_OFFER_PATHS: Array[String] = [
+	"res://resources/service_app/requests/req_special_bu_sari_jamuan.tres",
+	"res://resources/service_app/requests/req_special_pak_danu_suku_cadang.tres",
+	"res://resources/service_app/requests/req_special_raka_arsip_kafe.tres",
+]
 
 
 func _init_service_engine() -> void:
@@ -3212,6 +3578,12 @@ func register_default_service_catalog() -> void:
 			var reg_res: ServiceRegionDef = load(region_path) as ServiceRegionDef
 			if reg_res != null:
 				eng.register_region(reg_res)
+	for offer_path: String in DEFAULT_SERVICE_SPECIAL_OFFER_PATHS:
+		if ResourceLoader.exists(offer_path):
+			var offer_res: ServiceRequestData = load(offer_path) as ServiceRequestData
+			if offer_res != null:
+				eng.register_special_request_offer(offer_res)
+	register_default_exclusive_access_offers()
 
 
 func get_service_engine() -> ServiceEngineDef:
@@ -3419,10 +3791,34 @@ func try_turn_in_service_request_with_npc(npc_id: StringName, required_item_id: 
 	return res
 
 
-## Evaluates whether dropping a Hotbar item onto a LivingNPC matches an eligible active quest turn-in.
+func get_available_special_offer_for_npc(npc_id: StringName) -> Dictionary:
+	return get_service_engine().get_available_special_offer_for_npc(npc_id)
+
+
+func accept_special_offer_for_npc(npc_id: StringName, request_id: StringName, region_id_override: StringName = &"", from_active_dialogue: bool = false) -> Dictionary:
+	return get_service_engine().accept_special_offer(npc_id, request_id, region_id_override, from_active_dialogue)
+
+
+func decline_special_offer_for_npc(npc_id: StringName, request_id: StringName) -> Dictionary:
+	return get_service_engine().decline_special_offer(npc_id, request_id)
+
+
+func get_daily_special_requests_remaining() -> int:
+	return get_service_engine().get_daily_special_requests_remaining()
+
+
+func get_daily_special_commissions_remaining() -> int:
+	return get_service_engine().get_daily_special_commissions_remaining()
+
+
+func register_special_commission_offer(req: ServiceRequestData) -> bool:
+	return get_service_engine().register_special_commission_offer(req)
+
+
+## Evaluates whether dropping a Hotbar item onto an NPC matches an eligible active quest turn-in.
 ## Quest turn-ins never consult or consume the NPC's daily gift allowance.
 func try_turn_in_service_item_via_hotbar(target_node: Node, slot_index: int) -> Dictionary:
-	if target_node == null or not target_node.is_in_group(&"living_npcs"):
+	if target_node == null or not (target_node.is_in_group(&"living_npcs") or target_node.is_in_group(&"phone_counter_npcs") or target_node.is_in_group(&"special_offer_npcs")):
 		return {"ok": false, "matched_quest": false, "reason": "invalid_target"}
 	var slot_data: Dictionary = get_hotbar_slot(slot_index)
 	if slot_data.is_empty():
@@ -3431,11 +3827,17 @@ func try_turn_in_service_item_via_hotbar(target_node: Node, slot_index: int) -> 
 	var qty: int = int(slot_data.get("quantity", 0))
 	if item == null or item.id.is_empty() or qty <= 0:
 		return {"ok": false, "matched_quest": false, "reason": "invalid_item"}
-	var prof: NpcProfile = target_node.get("profile") as NpcProfile
-	if prof == null or prof.npc_id.is_empty():
+	var target_npc_id: StringName = &""
+	if target_node.has_method("get_npc_id"):
+		target_npc_id = StringName(target_node.call("get_npc_id"))
+	else:
+		var prof: NpcProfile = target_node.get("profile") as NpcProfile
+		if prof != null:
+			target_npc_id = prof.npc_id
+	if target_npc_id.is_empty():
 		return {"ok": false, "matched_quest": false, "reason": "missing_profile"}
 
-	var res: Dictionary = try_turn_in_service_request_with_npc(prof.npc_id, item.id)
+	var res: Dictionary = try_turn_in_service_request_with_npc(target_npc_id, item.id)
 	if bool(res.get("ok", false)):
 		res["matched_quest"] = true
 		return res
@@ -3451,6 +3853,10 @@ func _build_service_turn_in_thank_you(npc_id: StringName, rec: Dictionary) -> St
 			return "Mantap, \"%s\" beres! Makasih banyak ya, langsung klaim bayarannya di aplikasi Jasa Warga saja." % title
 		&"syera":
 			return "Terima kasih banyak sudah bantu \"%s\"... Jangan lupa klaim imbalannya di aplikasi Jasa Warga ya." % title
+		&"pak_danu":
+			return "Kerja bagus, nak! Urusan \"%s\" beres. Klaim saja imbalannya di Jasa Warga, dan kalau dapat voucher khusus, temui Bang Hendra." % title
+		&"bang_hendra":
+			return "Mantap, urusan \"%s\" beres! Tinggal klaim imbalannya lewat aplikasi Jasa Warga di ponselmu." % title
 		_:
 			return "Terima kasih atas bantuannya untuk \"%s\"! Silakan klaim imbalannya di aplikasi Jasa Warga." % title
 
@@ -3475,17 +3881,21 @@ func get_service_region_daily_count(region_id: StringName) -> int:
 func get_service_state_snapshot() -> Dictionary:
 	var snap: Dictionary = get_service_engine().get_state_snapshot()
 	snap["active_shop_discounts"] = _service_shop_discounts.duplicate(true)
+	snap["active_access_vouchers"] = _service_access_vouchers.duplicate(true)
 	return snap
 
 
 func reset_service_app_state(clear_registrations: bool = false) -> void:
 	_service_shop_discounts.clear()
 	_next_service_voucher_seq = 1
+	_service_access_vouchers.clear()
+	_next_access_voucher_seq = 1
 	get_service_engine().reset_state(clear_registrations)
 
 
 func _on_service_date_changed(_day: int, _month: int, _year: int) -> void:
 	prune_expired_shop_discounts(get_current_day_index(), true)
+	prune_expired_access_vouchers(get_current_day_index(), true)
 	if _service_engine != null:
 		_service_engine.sync_daily_reset()
 

@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "default_speaker": "Pak Danu",
+  "entry_node": "start",
+  "nodes": {
+    "start": {
+      "type": "interactive",
+      "lines": [
+        {
+          "name": "Pak Danu",
+          "text": "Halo, anak muda. Saya biasa keliling memeriksa barang antik dan kelengkapan warga di sudut jalan sini."
+        }
+      ],
+      "choices": [
+        {
+          "id": "ask_badge",
+          "label": "Tanya soal Lencana Kelabu",
+          "next": "badge_info",
+          "outcome_id": "ask_badge_info"
+        },
+        {
+          "id": "ask_work",
+          "label": "Tanya tugas khusus warga",
+          "next": "work_info",
+          "outcome_id": "ask_special_info"
+        },
+        {
+          "id": "leave",
+          "label": "Sampai nanti",
+          "outcome_id": "close_danu_talk"
+        }
+      ]
+    },
+    "badge_info": {
+      "type": "automatic",
+      "lines": [
+        {
+          "name": "Pak Danu",
+          "text": "Kalau kamu berhasil menyelesaikan permintaan khusus dariku dan dapat voucher akses, bawa saja ke Bang Hendra di konter sebelah."
+        }
+      ]
+    },
+    "work_info": {
+      "type": "automatic",
+      "lines": [
+        {
+          "name": "Pak Danu",
+          "text": "Permintaan khusus hanya muncul kalau kamu sudah punya ponsel milikmu sendiri minimal tingkat satu."
+        }
+      ]
+    }
+  }
+}
+

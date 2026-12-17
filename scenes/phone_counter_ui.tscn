@@ -1,0 +1,125 @@
+[gd_scene format=3 uid="uid://bvfhlatyf2aqk"]
+
+[ext_resource type="Script" uid="uid://bh40bmvq4f2b2" path="res://scripts/phone_counter_ui.gd" id="1_op8sk"]
+[ext_resource type="Texture2D" uid="uid://cn6irpstbfu71" path="res://arts/inventory_art/inventory-background (1).png" id="2_cfbgk"]
+
+[node name="PhoneCounterUI" type="Control" unique_id=1988484464]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("1_op8sk")
+
+[node name="CounterRoot" type="Control" parent="." unique_id=1670078804]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Backdrop" type="ColorRect" parent="CounterRoot" unique_id=1844080122]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0.34)
+
+[node name="Panel" type="NinePatchRect" parent="CounterRoot" unique_id=2122944524]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -118.0
+offset_top = -82.0
+offset_right = 118.0
+offset_bottom = 82.0
+mouse_filter = 0
+texture = ExtResource("2_cfbgk")
+patch_margin_left = 6
+patch_margin_top = 6
+patch_margin_right = 6
+patch_margin_bottom = 6
+
+[node name="HeaderRow" type="HBoxContainer" parent="CounterRoot/Panel" unique_id=1969262373]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 8.0
+offset_top = 5.0
+offset_right = -8.0
+offset_bottom = 19.0
+
+[node name="TitleLabel" type="Label" parent="CounterRoot/Panel/HeaderRow" unique_id=588101915]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Konter Ponsel Kelabu"
+
+[node name="BalanceLabel" type="Label" parent="CounterRoot/Panel/HeaderRow" unique_id=363653942]
+layout_mode = 2
+text = "150 RCH"
+horizontal_alignment = 2
+
+[node name="CloseButton" type="Button" parent="CounterRoot/Panel/HeaderRow" unique_id=117915975]
+custom_minimum_size = Vector2(14, 12)
+layout_mode = 2
+focus_mode = 0
+text = "X"
+
+[node name="InfoBar" type="Control" parent="CounterRoot/Panel" unique_id=1027270752]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 8.0
+offset_top = 20.0
+offset_right = -8.0
+offset_bottom = 31.0
+mouse_filter = 2
+
+[node name="ActiveTierLabel" type="Label" parent="CounterRoot/Panel/InfoBar" unique_id=1166526424]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+text = "Ponsel Aktif: -"
+vertical_alignment = 1
+clip_text = true
+
+[node name="ScrollContainer" type="ScrollContainer" parent="CounterRoot/Panel" unique_id=1459390301]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = 33.0
+offset_right = -8.0
+offset_bottom = -20.0
+horizontal_scroll_mode = 0
+
+[node name="TierVBox" type="VBoxContainer" parent="CounterRoot/Panel/ScrollContainer" unique_id=1126813200]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="StatusBar" type="Control" parent="CounterRoot/Panel" unique_id=899101393]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = -18.0
+offset_right = -8.0
+offset_bottom = -5.0
+mouse_filter = 2
+
+[node name="StatusLabel" type="Label" parent="CounterRoot/Panel/StatusBar" unique_id=610500190]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+text = "Beli upgrade pakai RCH (tanpa voucher) atau ganti ponsel milikmu gratis."
+vertical_alignment = 1
+clip_text = true

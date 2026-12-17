@@ -19,7 +19,16 @@
 [ext_resource type="Resource" path="res://inventory/items/mainan.tres" id="17_pm21f"]
 [ext_resource type="Resource" path="res://inventory/items/kue_stroberi.tres" id="18_2lf6f"]
 [ext_resource type="Script" uid="uid://ciaay8031vk83" path="res://scripts/service_app/service_discovery_trigger.gd" id="19_2lf6f"]
-[ext_resource type="Script" path="res://scripts/service_app/service_objective_interactable.gd" id="20_7iits"]
+[ext_resource type="Script" uid="uid://bl5eyknt1voe" path="res://scripts/service_app/service_objective_interactable.gd" id="20_7iits"]
+[ext_resource type="Texture2D" uid="uid://dgg230luvu5b0" path="res://arts/environment/konter_ponsel_building.png" id="21_munwf"]
+[ext_resource type="Script" uid="uid://fkptx254yg1i" path="res://scripts/service_app/phone_counter_interactable.gd" id="22_ts3gi"]
+[ext_resource type="Script" uid="uid://cwfevibwm5fy4" path="res://scripts/service_app/phone_operator_npc.gd" id="23_0nbtd"]
+[ext_resource type="SpriteFrames" path="res://resources/npcs/operator_hendra_frames.tres" id="24_37qwj"]
+[ext_resource type="Script" uid="uid://bqpt6sq64arkv" path="res://scenes/npc_dialogue.gd" id="25_navra"]
+[ext_resource type="PackedScene" uid="uid://3c6x4snr7heu" path="res://dialogues/dialogue.tscn" id="26_luhhm"]
+[ext_resource type="Script" uid="uid://beq7dpiwno5k" path="res://scripts/service_app/special_offer_npc.gd" id="27_37qwj"]
+[ext_resource type="SpriteFrames" path="res://resources/npcs/special_danu_frames.tres" id="28_navra"]
+[ext_resource type="Script" uid="uid://ck10dyp0nhenp" path="res://dialogues/dialogueNPC.gd" id="29_luhhm"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_i7141"]
 size = Vector2(56, 16)
@@ -50,6 +59,19 @@ radius = 16.0
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_munwf"]
 radius = 14.0
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_fh13f"]
+size = Vector2(90, 44)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_rup4s"]
+size = Vector2(56, 22)
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_4kbfs"]
+radius = 4.0
+height = 8.0
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_f17e3"]
+size = Vector2(30, 28)
 
 [node name="world" type="Node2D" unique_id=25193803]
 y_sort_enabled = true
@@ -153,7 +175,7 @@ shape = SubResource("RectangleShape2D_xo05s")
 
 [node name="AmbientNpcSpawner" type="Node2D" parent="." unique_id=1645034828]
 script = ExtResource("12_jhx03")
-excluded_zones = Array[Rect2]([Rect2(88, 152, 84, 108), Rect2(316, 168, 88, 64), Rect2(460, 168, 72, 60), Rect2(600, 164, 80, 76), Rect2(136, 480, 80, 76), Rect2(780, 112, 72, 68)])
+excluded_zones = Array[Rect2]([Rect2(88, 152, 84, 108), Rect2(316, 168, 88, 64), Rect2(460, 168, 72, 60), Rect2(600, 164, 80, 76), Rect2(136, 480, 80, 76), Rect2(780, 112, 72, 68), Rect2(524, 456, 136, 72)])
 
 [node name="SpawnWarga01" type="Marker2D" parent="AmbientNpcSpawner" unique_id=1493015305]
 position = Vector2(336, 314)
@@ -180,7 +202,7 @@ variation_indices = Array[int]([2, 3, 5])
 
 [node name="NpcSceneHost" type="Node2D" parent="." unique_id=1503213671]
 script = ExtResource("14_xo05s")
-excluded_zones = Array[Rect2]([Rect2(88, 152, 84, 108), Rect2(316, 168, 88, 64), Rect2(460, 168, 72, 60), Rect2(600, 164, 80, 76), Rect2(136, 480, 80, 76), Rect2(780, 112, 72, 68)])
+excluded_zones = Array[Rect2]([Rect2(88, 152, 84, 108), Rect2(316, 168, 88, 64), Rect2(460, 168, 72, 60), Rect2(600, 164, 80, 76), Rect2(136, 480, 80, 76), Rect2(780, 112, 72, 68), Rect2(524, 456, 136, 72)])
 
 [node name="AnchorWarungPost" type="Marker2D" parent="NpcSceneHost" unique_id=314494376]
 position = Vector2(392, 246)
@@ -289,3 +311,87 @@ prompt_offset = Vector2(0, -18)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="ServiceAppNodes/ServiceSyeraNotePickup" unique_id=2078299185]
 shape = SubResource("CircleShape2D_munwf")
+
+[node name="KonterPonselBuilding" type="StaticBody2D" parent="." unique_id=1664297758]
+position = Vector2(576, 512)
+collision_mask = 0
+
+[node name="Sprite2D" type="Sprite2D" parent="KonterPonselBuilding" unique_id=250459197]
+position = Vector2(0, -34)
+texture = ExtResource("21_munwf")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="KonterPonselBuilding" unique_id=1840085020]
+position = Vector2(0, -22)
+shape = SubResource("RectangleShape2D_fh13f")
+
+[node name="PhoneCounterInteractable" type="Area2D" parent="KonterPonselBuilding" unique_id=1411443105]
+position = Vector2(14, 0)
+collision_layer = 32
+collision_mask = 0
+script = ExtResource("22_ts3gi")
+prompt_text = "Konter Ponsel"
+prompt_offset = Vector2(0, -58)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="KonterPonselBuilding/PhoneCounterInteractable" unique_id=165641188]
+position = Vector2(0, 4)
+shape = SubResource("RectangleShape2D_rup4s")
+
+[node name="PhoneOperatorHendra" type="CharacterBody2D" parent="." unique_id=1564624858]
+position = Vector2(646, 504)
+collision_layer = 16
+collision_mask = 19
+motion_mode = 1
+script = ExtResource("23_0nbtd")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="PhoneOperatorHendra" unique_id=370866464]
+position = Vector2(0, -8)
+scale = Vector2(0.5, 0.5)
+sprite_frames = ExtResource("24_37qwj")
+animation = &"idle b"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PhoneOperatorHendra" unique_id=1677575592]
+shape = SubResource("CapsuleShape2D_4kbfs")
+
+[node name="DialogueInteractable" type="Area2D" parent="PhoneOperatorHendra" unique_id=1949734138]
+collision_layer = 32
+collision_mask = 0
+script = ExtResource("25_navra")
+prompt_text = "Bang Hendra"
+prompt_offset = Vector2(0, -26)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="PhoneOperatorHendra/DialogueInteractable" unique_id=1929490642]
+position = Vector2(0, -4)
+shape = SubResource("RectangleShape2D_f17e3")
+
+[node name="dialogue" parent="PhoneOperatorHendra" unique_id=656992186 instance=ExtResource("26_luhhm")]
+
+[node name="SpecialOfferDanu" type="CharacterBody2D" parent="." unique_id=215420887]
+position = Vector2(724, 504)
+collision_layer = 16
+collision_mask = 19
+motion_mode = 1
+script = ExtResource("27_37qwj")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="SpecialOfferDanu" unique_id=1300793721]
+position = Vector2(0, -8)
+scale = Vector2(0.5, 0.5)
+sprite_frames = ExtResource("28_navra")
+animation = &"idle f"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="SpecialOfferDanu" unique_id=337468596]
+shape = SubResource("CapsuleShape2D_4kbfs")
+
+[node name="DialogueInteractable" type="Area2D" parent="SpecialOfferDanu" unique_id=342268281]
+collision_layer = 32
+collision_mask = 0
+script = ExtResource("25_navra")
+prompt_text = "Pak Danu"
+prompt_offset = Vector2(0, -26)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="SpecialOfferDanu/DialogueInteractable" unique_id=1377819829]
+position = Vector2(0, -4)
+shape = SubResource("RectangleShape2D_f17e3")
+
+[node name="dialogue" type="CanvasLayer" parent="SpecialOfferDanu" unique_id=236745804 instance=ExtResource("26_luhhm")]
+script = ExtResource("29_luhhm")
+d_file = "res://dialogues/json/npc_chats.json"
