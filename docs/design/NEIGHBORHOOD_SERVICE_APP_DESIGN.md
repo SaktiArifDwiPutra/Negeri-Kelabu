@@ -1,12 +1,25 @@
 # Negeri Kelabu — Neighborhood Service App & Quest Discovery System (`Jasa Warga`)
 
-**Document Status:** `DESIGN REVISION — AWAITING APPROVAL` *(Strictly documentation & design — not authorized for implementation)*  
-**Working App Title:** `Jasa Warga` *(subject to final localization/naming review)*  
+**Document Status:** `IMPLEMENTED THROUGH MILESTONE E6 (VERIFIED / COMPLETED; MILESTONE F NEXT)` *(Reconciled in Milestone E6 `2026-12-17`; Milestone F, Weather System, and GOAL 22 remain deferred)*  
+**Working App Title:** `Jasa Warga` *(Implemented in Milestones A–E6)*  
 **Target Engine:** Godot 4.7 | **Language:** GDScript 2.0 | **Renderer:** Compatibility  
 **Governance:** Follows [`../DEVELOPMENT_RULESET.md`](../DEVELOPMENT_RULESET.md), [`../PROJECT_CONTEXT.md`](../PROJECT_CONTEXT.md), and [`../technical/GAME_ARCHITECTURE.md`](../technical/GAME_ARCHITECTURE.md). Does **not** modify GOAL 13, GOAL 21, Save/Load, or existing gameplay systems.
 
 > [!NOTE]
-> All narrative specifics for the helpful NPC who gives the MC the initial phone, exact phone prices/statistics, discovery probabilities, daily caps, cooldown durations/scopes, expiration rules, and economic reward values remain intentionally **`TBD`** until approved by the project owner.
+> Sections `12–13` below preserve the original design baseline (`TBD` items for Weather System, `GOAL 22`, and **Milestone F** narrative hand-off specifics remain deferred). Finalized `E1–E5` gameplay parameters are summarized in the Reconciliation Snapshot below.
+
+---
+
+## Implemented Baseline Reconciliation (Milestones A–E5, 2026-12-17)
+
+| System Area | Finalized / Implemented Behavior |
+|---|---|
+| **Phone Tiers (`E1–E2`)** | `starter_used` (*Ponsel Lama*, `Tier 0`, `0 RCH`, standard q`0`), `tier1_secondhand` (*Ponsel Layak*, `Tier 1`, `250 RCH`, `+0.12` chance, `+1` cap, q`1`, `SPECIAL_REQUEST`), `tier2_smartphone` (*Ponsel Pintar*, `Tier 2`, `750 RCH`, `+0.25` chance, `+2` cap, q`2`, `SPECIAL_REQUEST` + `SPECIAL_COMMISSION`). Sequential purchase at Konter Ponsel (`RCH` only, no vouchers); `0 RCH` free switching between owned tiers. |
+| **Regions & Discovery (`D`, `E2`)** | `starter_street` (`res://scenes/world.tscn`, base `3`, hard cap `5`, `0.50` chance, `30m` trigger cd) and `kos_courtyard` (`res://scenes/kos_courtyard.tscn`, base `2`, hard cap `4`, `0.50` chance, `30m` trigger cd); `HYBRID` cooldown (`30m` regional spacing after discovery success); `REQUIRE_SCHEDULED_IN_REGION_TODAY`. |
+| **Quotas, Deadlines & Offers (`E4–E5`)** | `SPECIAL_REQUEST (5)`: shared `1/day` quota (`2`-day deadline, real Tier 1+ only, bypasses regional cap); `SPECIAL_COMMISSION (6)`: independent `1/day` quota (`3`-day deadline, real Tier 2+ only, bypasses regional cap). Same-day decline suppression with next-day recovery; `0`-quota refund on cancel. |
+| **Physical Counter & Exclusives (`E3–E5`)** | Static NPCs `Bang Hendra` (`PhoneOperatorHendra`, sole upgrade & Access Voucher vendor) and `Pak Danu` (`SpecialOfferDanu`). Single-use `7`-day Access Vouchers for `Lencana Kelabu` (`120 RCH`), `Piagam Kelabu` (`180 RCH`), and `Jam Saku Kelabu` (`260 RCH`). Category-restricted `7`-day shop discounts (`Warung Kelabu`, `Toko Baju Kelabu`). |
+| **UI & Debug Preview (`C`, `E6`)** | `P` shortcut + `62×20 px` `PhoneHud`; `264×162 px` `PhoneAppUI` (`Tersedia`, `Aktif`, `Riwayat`) + `InfoStrip`; `OS.is_debug_build()` `F9` debug preview strictly isolated from real ownership and `SPECIAL_REQUEST`/`SPECIAL_COMMISSION` unlocks. |
+| **Still Deferred (`TBD`)** | **Milestone F** (helpful NPC identity/biography & narrative phone hand-off event), **Weather System**, and **GOAL 22 Save/Load serialization** (runtime state remains JSON-primitive compatible). |
 
 ---
 

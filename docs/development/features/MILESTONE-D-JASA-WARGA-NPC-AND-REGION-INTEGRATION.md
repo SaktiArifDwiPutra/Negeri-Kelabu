@@ -1,10 +1,10 @@
 # Jasa Warga — Milestone D: NPC & Region Integration
 
 **Milestone ID:** `Jasa Warga — Milestone D`  
-**Completion Status:** `TESTING` *(Implemented `2026-12-17`; awaiting owner in-game manual verification)*  
+**Completion Status:** `VERIFIED / COMPLETED` *(Implemented & manually verified by owner `2026-12-17`)*  
 **Design Reference:** [`../../design/NEIGHBORHOOD_SERVICE_APP_DESIGN.md`](../../design/NEIGHBORHOOD_SERVICE_APP_DESIGN.md)
 
-> **Scope Boundary:** Implements **Milestone D (starter catalog resources, `HYBRID` cooldown configuration, `REQUIRE_SCHEDULED_IN_REGION_TODAY` policy, shop purchase transaction tracking, deterministic single-request NPC turn-in, world & courtyard discovery triggers, and `REPAIR_OBJECT`/`FIND_MISSING` objective interactables)** in `TESTING` status. Phone tier shop upgrades (`Milestone E`), narrative phone hand-off (`Milestone F`), Weather System, and GOAL 22 Save/Load remain out of scope.
+> **Scope Boundary:** Implements **Milestone D (starter catalog resources, `HYBRID` cooldown configuration, `REQUIRE_SCHEDULED_IN_REGION_TODAY` policy, shop purchase transaction tracking, deterministic single-request NPC turn-in, world & courtyard discovery triggers, and `REPAIR_OBJECT`/`FIND_MISSING` objective interactables)** in `VERIFIED / COMPLETED` status. Phone tier shop upgrades (`Milestone E`), narrative phone hand-off (`Milestone F`), Weather System, and GOAL 22 Save/Load remain out of scope.
 
 ---
 
@@ -55,7 +55,7 @@
 
 ---
 
-## 2. Verification Results (`TESTING`)
+## 2. Verification Results (`VERIFIED / COMPLETED`)
 
 - **LSP Diagnostics (`godot_code_diagnostics`):** Checked modified scripts (`service_discovery_engine.gd`, `game_state.gd`, `hotbar_hud.gd`, `npc_dialogue.gd`) and full `service_app/` folder — **`0` errors, `0` warnings**.
 - **Project Validation (`godot_project_validate`, deep):** Checked `1143` files (`41` resources, `27` scenes, `66` scripts) — **`0` warnings**, **`0` Milestone D errors** (only pre-existing legacy prototype issues in `playerinv.tres`, `kos_kosan.tscn`, and `arts/object/item sample kayu.png`).
@@ -68,8 +68,8 @@
 
 ---
 
-## 3. Remaining Limitations & Manual Test Status
-- Owner in-game manual verification is **pending** (feature remains in `TESTING` status).
+## 3. Verification & Remaining Deferrals
+- Owner in-game manual verification is **confirmed** (`VERIFIED / COMPLETED` `2026-12-17`).
 - Milestone E (purchasable `PhoneTierData` upgrades), Milestone F (narrative phone hand-off), Weather System, and GOAL 22 Save/Load remain deferred.
 - Pre-existing headless `-s` CLI load noise (`clock_hud.gd:13` `Identifier not found: GameClock` when running standalone scripts before full scene initialization) does not occur during normal gameplay or `--headless --quit`.
 

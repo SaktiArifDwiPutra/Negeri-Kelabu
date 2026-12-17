@@ -16,6 +16,8 @@ const DEFAULT_DIALOGUE_PATH: String = "res://dialogues/json/phone_operator_hendr
 @onready var _sprite: AnimatedSprite2D = get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
 @onready var _dialogue: CanvasLayer = get_node_or_null("dialogue") as CanvasLayer
 
+var _pending_redeem_outcomes: Dictionary = {} # StringName (outcome_id) -> Dictionary
+
 
 func _ready() -> void:
 	add_to_group(&"phone_counter_npcs")
@@ -61,14 +63,11 @@ func face_toward(target_position: Vector2) -> void:
 
 
 func get_dialogue_request() -> Dictionary:
+	_pending_redeem_outcomes.clear()
 	if dialogue_path.is_empty():
 		return {}
-	var has_voucher: bool = (
-		GameState != null
-		and GameState.has_method("has_active_access_voucher")
-		and bool(GameState.call("has_active_access_voucher", &"vch_lencana_kelabu", &"lencana_kelabu"))
-	)
-	if not has_voucher:
+	var redeemable: Array[Dictionary] = _collect_redeemable_exclusive_offers()
+	if redeemable.is_empty():
 		return {
 			"source": dialogue_path,
 			"entry_node": &"start",
@@ -86,21 +85,62 @@ func get_dialogue_request() -> Dictionary:
 	var nodes_dict: Dictionary = runtime_dict.get("nodes", {}) as Dictionary
 	var start_node: Dictionary = nodes_dict.get("start", {}) as Dictionary
 	var choices: Array = (start_node.get("choices", []) as Array).duplicate(true)
-	var price: int = GameState.LENCANA_KELABU_REDEEM_PRICE if GameState != null else 120
-	var redeem_choice: Dictionary = {
-		"id": "redeem_lencana",
-		"label": "Tukar Lencana Kelabu (%d RCH)" % price,
-		"next": "redeem_lencana_reply",
-		"outcome_id": "redeem_lencana_kelabu",
-	}
 	var insert_at: int = mini(1, choices.size())
-	choices.insert(insert_at, redeem_choice)
+
+	if redeemable.size() == 1:
+		var single_offer: Dictionary = redeemable[0]
+		var target_id: StringName = StringName(single_offer.get("target_id", &""))
+		var disp_name: String = String(single_offer.get("display_name", String(target_id).capitalize()))
+		var price: int = maxi(0, int(single_offer.get("price", 0)))
+		var out_id: String = "redeem_lencana_kelabu" if target_id == &"lencana_kelabu" else "redeem_access::%s" % String(target_id)
+		_pending_redeem_outcomes[StringName(out_id)] = single_offer
+		choices.insert(insert_at, {
+			"id": "redeem_%s" % String(target_id),
+			"label": "Tukar %s (%d RCH)" % [disp_name, price],
+			"next": "redeem_lencana_reply",
+			"outcome_id": out_id,
+		})
+	else:
+		choices.insert(insert_at, {
+			"id": "open_exclusive_vouchers",
+			"label": "Tukar Voucher Khusus (%d)" % redeemable.size(),
+			"next": "exclusive_voucher_menu",
+			"outcome_id": "open_exclusive_voucher_menu",
+		})
+		var menu_choices: Array[Dictionary] = []
+		for offer: Dictionary in redeemable:
+			var target_id: StringName = StringName(offer.get("target_id", &""))
+			var disp_name: String = String(offer.get("display_name", String(target_id).capitalize()))
+			var price: int = maxi(0, int(offer.get("price", 0)))
+			var out_id: String = "redeem_access::%s" % String(target_id)
+			_pending_redeem_outcomes[StringName(out_id)] = offer
+			menu_choices.append({
+				"id": "redeem_%s" % String(target_id),
+				"label": "Tukar %s (%d RCH)" % [disp_name, price],
+				"next": "redeem_lencana_reply",
+				"outcome_id": out_id,
+			})
+		menu_choices.append({
+			"id": "back_to_start",
+			"label": "Kembali",
+			"next": "start",
+			"outcome_id": "back_from_exclusive_menu",
+		})
+		nodes_dict["exclusive_voucher_menu"] = {
+			"type": "interactive",
+			"lines": [
+				{"name": "Bang Hendra", "text": "Kamu pegang %d voucher akses aktif." % redeemable.size()},
+				{"name": "Bang Hendra", "text": "Mau tukar barang eksklusif yang mana?"},
+			],
+			"choices": menu_choices,
+		}
+
 	start_node["choices"] = choices
 	nodes_dict["start"] = start_node
 	nodes_dict["redeem_lencana_reply"] = {
 		"type": "automatic",
 		"lines": [
-			{"name": "Bang Hendra", "text": "Ini Lencana Kelabu-nya!"},
+			{"name": "Bang Hendra", "text": "Ini barang eksklusifnya!"},
 			{"name": "Bang Hendra", "text": "Voucher khususmu sudah dipakai ya."},
 		],
 	}
@@ -112,28 +152,55 @@ func get_dialogue_request() -> Dictionary:
 	}
 
 
+func _collect_redeemable_exclusive_offers() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if GameState == null or not GameState.has_method("get_registered_exclusive_access_offers") or not GameState.has_method("has_active_access_voucher"):
+		return out
+	var offers: Array = GameState.call("get_registered_exclusive_access_offers") as Array
+	for raw_offer: Variant in offers:
+		if not (raw_offer is Dictionary):
+			continue
+		var offer: Dictionary = raw_offer as Dictionary
+		if StringName(offer.get("vendor_id", &"")) != npc_id:
+			continue
+		var target_id: StringName = StringName(offer.get("target_id", &""))
+		var voucher_id: StringName = StringName(offer.get("voucher_id", offer.get("required_access_voucher_id", &"")))
+		if target_id.is_empty() or voucher_id.is_empty():
+			continue
+		if bool(GameState.call("has_active_access_voucher", voucher_id, target_id)):
+			out.append(offer.duplicate())
+	return out
+
+
 func _on_choice_selected(_choice_id: StringName, outcome_id: StringName, _node_id: StringName) -> void:
-	if outcome_id != &"redeem_lencana_kelabu":
-		return
 	if GameState == null or not GameState.has_method("redeem_access_voucher"):
 		return
-	var res: Dictionary = GameState.call("redeem_access_voucher", &"vch_lencana_kelabu", &"lencana_kelabu", npc_id)
+	var selected_offer: Dictionary = _pending_redeem_outcomes.get(outcome_id, {}) as Dictionary
+	if selected_offer.is_empty() and outcome_id == &"redeem_lencana_kelabu":
+		selected_offer = GameState.call("get_exclusive_access_offer", &"lencana_kelabu") as Dictionary
+	if selected_offer.is_empty():
+		return
+
+	var voucher_id: StringName = StringName(selected_offer.get("voucher_id", selected_offer.get("required_access_voucher_id", &"")))
+	var target_id: StringName = StringName(selected_offer.get("target_id", &""))
+	var disp_name: String = String(selected_offer.get("display_name", String(target_id).capitalize()))
+	var res: Dictionary = GameState.call("redeem_access_voucher", voucher_id, target_id, npc_id)
 	if _dialogue == null or not _dialogue.has_method("override_node_lines"):
 		return
 	if bool(res.get("ok", false)):
-		var price: int = int(res.get("price", GameState.LENCANA_KELABU_REDEEM_PRICE))
-		_dialogue.call("override_node_lines", &"redeem_lencana_reply", [
-			{"name": "Bang Hendra", "text": "Sip, %d RCH diterima!" % price},
-			{"name": "Bang Hendra", "text": "Ini Lencana Kelabu eksklusif buatmu."},
-			{"name": "Bang Hendra", "text": "Voucher khususmu sudah terpakai ya."},
-		])
+		var price: int = int(res.get("price", selected_offer.get("price", 0)))
+		var ok_lines: Array[Dictionary] = [{"name": "Bang Hendra", "text": "Sip, %d RCH diterima!" % price}]
+		for chunk: String in _split_npc_chunks("Ini %s eksklusif buatmu." % disp_name, 44):
+			ok_lines.append({"name": "Bang Hendra", "text": chunk})
+		ok_lines.append({"name": "Bang Hendra", "text": "Voucher khususmu sudah terpakai ya."})
+		_dialogue.call("override_node_lines", &"redeem_lencana_reply", ok_lines)
 	else:
 		var reason: String = String(res.get("reason", ""))
 		var err_lines: Array[Dictionary] = [{"name": "Bang Hendra", "text": "Maaf, penukaran voucher belum berhasil."}]
 		match reason:
 			"insufficient_funds":
 				err_lines = [
-					{"name": "Bang Hendra", "text": "Uangmu masih kurang %d RCH." % int(res.get("price", 120))},
+					{"name": "Bang Hendra", "text": "Uangmu masih kurang %d RCH." % int(res.get("price", selected_offer.get("price", 0)))},
 					{"name": "Bang Hendra", "text": "Vouchermu tetap aman kok."},
 				]
 			"backpack_full":
@@ -150,8 +217,29 @@ func _on_choice_selected(_choice_id: StringName, outcome_id: StringName, _node_i
 
 
 func _on_conversation_completed(_last_node_id: StringName, selected_outcomes: Array[StringName]) -> void:
+	_pending_redeem_outcomes.clear()
 	if &"open_phone_counter" in selected_outcomes and GameState != null and GameState.has_method("open_phone_counter_ui"):
 		GameState.call("open_phone_counter_ui")
+
+
+func _split_npc_chunks(text: String, max_chars: int = 44) -> Array[String]:
+	var clean: String = text.strip_edges()
+	var out: Array[String] = []
+	if clean.is_empty():
+		return out
+	var words: PackedStringArray = clean.split(" ", false)
+	var current: String = ""
+	for w: String in words:
+		if current.is_empty():
+			current = w
+		elif current.length() + 1 + w.length() <= max_chars:
+			current += " " + w
+		else:
+			out.append(current)
+			current = w
+	if not current.is_empty():
+		out.append(current)
+	return out
 
 
 func _normalize_facing(dir_val: StringName) -> StringName:

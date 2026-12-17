@@ -2,9 +2,15 @@ class_name PhoneHud
 extends CanvasLayer
 ## Persistent bottom-left Phone access HUD & non-blocking Jasa Warga discovery toast (Milestone C).
 
+const CategoryDef := preload("res://scripts/service_app/service_request_category.gd")
 const TOAST_DURATION_SEC: float = 3.2
 const TOAST_NORMAL_COLOR: Color = Color(0.12, 0.14, 0.16, 1.0)
 const TOAST_ACCENT_COLOR: Color = Color(0.10, 0.36, 0.52, 1.0)
+const TOAST_SPECIAL_COLOR: Color = Color(0.56, 0.34, 0.06, 1.0)
+const TOAST_COMMISSION_COLOR: Color = Color(0.10, 0.34, 0.62, 1.0)
+const BADGE_ALERT_COLOR: Color = Color(0.76862746, 0.21960784, 0.19607843, 1.0)
+const BADGE_READY_COLOR: Color = Color(0.12, 0.44, 0.20, 1.0)
+const DEBUG_BTN_TEXT_COLOR: Color = Color(0.76, 0.12, 0.12, 1.0)
 
 @onready var _root_ctrl: Control = $PhoneHudRoot
 @onready var _phone_panel: NinePatchRect = $PhoneHudRoot/PhonePanel
@@ -35,6 +41,9 @@ func _ready() -> void:
 		_toast_timer.wait_time = TOAST_DURATION_SEC
 		_toast_timer.timeout.connect(_on_toast_timeout)
 
+	if _toast_label != null:
+		_toast_label.clip_text = true
+		_toast_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	if GameState != null:
 		GameState.service_request_discovered.connect(_on_service_request_discovered)
 		GameState.service_state_changed.connect(_on_service_state_changed)
@@ -42,6 +51,7 @@ func _ready() -> void:
 		GameState.service_request_completed.connect(_on_service_request_completed)
 		GameState.service_daily_reset.connect(_on_service_daily_reset)
 
+	_refresh_debug_cue()
 	_refresh_badge()
 	_sync_visibility()
 
@@ -114,6 +124,7 @@ func _sync_visibility() -> void:
 	var target_visible: bool = should_be_visible()
 	if visible != target_visible:
 		visible = target_visible
+	_refresh_debug_cue()
 	if not visible and _discovery_toast != null and _discovery_toast.visible:
 		_discovery_toast.visible = false
 		if _toast_timer != null:
@@ -131,10 +142,22 @@ func _on_service_request_discovered(record: Dictionary) -> void:
 	var title: String = String(record.get("title", ""))
 	if title.is_empty():
 		title = String(record.get("request_id", "Permintaan Baru"))
-	_show_toast("Info Jasa: %s" % title, true)
+	var cat_val: int = int(record.get("category", 0))
+	var clean_title: String = title
+	if cat_val == CategoryDef.Category.SPECIAL_COMMISSION:
+		if clean_title.begins_with("Komisi: "):
+			clean_title = clean_title.substr(8).strip_edges()
+		_show_toast("Komisi Khusus: %s" % clean_title, true, TOAST_COMMISSION_COLOR)
+	elif cat_val == CategoryDef.Category.SPECIAL_REQUEST:
+		if clean_title.begins_with("Khusus: "):
+			clean_title = clean_title.substr(8).strip_edges()
+		_show_toast("Jasa Khusus: %s" % clean_title, true, TOAST_SPECIAL_COLOR)
+	else:
+		_show_toast("Info Jasa: %s" % title, true, TOAST_ACCENT_COLOR)
 
 
 func _on_service_state_changed() -> void:
+	_refresh_debug_cue()
 	_refresh_badge()
 	_sync_visibility()
 
@@ -151,19 +174,33 @@ func _on_service_daily_reset(_day_idx: int) -> void:
 	_refresh_badge()
 
 
+func _refresh_debug_cue() -> void:
+	if _phone_button == null or GameState == null:
+		return
+	var is_debug_only: bool = GameState.is_debug_phone_preview_enabled() and not GameState.has_real_service_phone()
+	_phone_button.text = "Ponsel* [P]" if is_debug_only else "Ponsel [P]"
+	if is_debug_only:
+		_phone_button.add_theme_color_override("font_color", DEBUG_BTN_TEXT_COLOR)
+	else:
+		_phone_button.remove_theme_color_override("font_color")
+
+
 func _refresh_badge() -> void:
 	var count: int = get_unread_count()
 	if _badge_rect != null:
 		_badge_rect.visible = count > 0
+		if count > 0 and GameState != null:
+			var has_ready: bool = not GameState.get_service_requests_by_state(ServiceDiscoveryEngine.STATE_READY_TO_CLAIM).is_empty()
+			_badge_rect.color = BADGE_READY_COLOR if has_ready else BADGE_ALERT_COLOR
 	if _badge_label != null:
 		_badge_label.text = str(mini(99, count))
 
 
-func _show_toast(message: String, accent: bool) -> void:
+func _show_toast(message: String, accent: bool, accent_color_override: Color = TOAST_ACCENT_COLOR) -> void:
 	if _discovery_toast == null or _toast_label == null or not should_be_visible():
 		return
 	_toast_label.text = message
-	_toast_label.add_theme_color_override("font_color", TOAST_ACCENT_COLOR if accent else TOAST_NORMAL_COLOR)
+	_toast_label.add_theme_color_override("font_color", accent_color_override if accent else TOAST_NORMAL_COLOR)
 	_discovery_toast.visible = true
 	if _toast_timer != null:
 		_toast_timer.start(TOAST_DURATION_SEC)

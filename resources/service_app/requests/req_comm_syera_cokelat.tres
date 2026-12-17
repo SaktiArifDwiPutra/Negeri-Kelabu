@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="ServiceRequestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/service_app/service_request_data.gd" id="1_req"]
+[ext_resource type="Script" path="res://scripts/service_app/service_reward_data.gd" id="2_rew"]
+
+[sub_resource type="Resource" id="Reward_money"]
+script = ExtResource("2_rew")
+reward_type = 0
+amount = 220
+
+[sub_resource type="Resource" id="Reward_discount"]
+script = ExtResource("2_rew")
+reward_type = 3
+discount_target_shop_id = &"toko_baju_kelabu"
+discount_target_category = 2
+discount_percent = 0.3
+discount_uses = 1
+discount_valid_days = 7
+
+[sub_resource type="Resource" id="Reward_access"]
+script = ExtResource("2_rew")
+reward_type = 5
+access_voucher_id = &"vch_piagam_kelabu"
+access_target_id = &"piagam_kelabu"
+access_valid_days = 7
+
+[resource]
+script = ExtResource("1_req")
+request_id = &"req_comm_syera_cokelat"
+title = "Komisi: Cokelat Pesanan Syera"
+description = "Syera menangani pesanan khusus kafe dan membutuhkan 3 Cokelat berkualitas untuk disajikan sore ini."
+category = 6
+requester_npc_id = &"syera"
+min_phone_tier_level = 2
+quality_tier = 2
+request_scope = 1
+completion_location_mode = 1
+allowed_regions = Array[StringName]([&"starter_street", &"kos_courtyard"])
+allowed_trigger_tags = Array[StringName]([&"park", &"east_street", &"courtyard", &"street"])
+objective_type = &"deliver_item"
+objective_target_id = &"cokelat"
+objective_quantity = 3
+consumes_objective_items = true
+expiration_days = 3
+rewards = Array[ExtResource("2_rew")]([SubResource("Reward_money"), SubResource("Reward_discount"), SubResource("Reward_access")])
+

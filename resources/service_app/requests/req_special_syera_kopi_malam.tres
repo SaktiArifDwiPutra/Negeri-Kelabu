@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="ServiceRequestData" format=3]
+
+[ext_resource type="Script" path="res://scripts/service_app/service_request_data.gd" id="1_req"]
+[ext_resource type="Script" path="res://scripts/service_app/service_reward_data.gd" id="2_rew"]
+
+[sub_resource type="Resource" id="Reward_money"]
+script = ExtResource("2_rew")
+reward_type = 0
+amount = 110
+
+[sub_resource type="Resource" id="Reward_discount"]
+script = ExtResource("2_rew")
+reward_type = 3
+discount_target_shop_id = &"warung_kelabu"
+discount_target_category = 0
+discount_percent = 0.2
+discount_uses = 2
+discount_valid_days = 7
+
+[resource]
+script = ExtResource("1_req")
+request_id = &"req_special_syera_kopi_malam"
+title = "Khusus: Kopi Malam Syera"
+description = "Syera ingin menyeduh 2 Kopi Hitam hangat untuk menemaninya beristirahat malam di halaman kos."
+category = 5
+requester_npc_id = &"syera"
+min_phone_tier_level = 1
+quality_tier = 1
+request_scope = 0
+completion_location_mode = 0
+allowed_regions = Array[StringName]([&"kos_courtyard"])
+allowed_trigger_tags = Array[StringName]([&"courtyard"])
+time_window = 2
+objective_type = &"deliver_item"
+objective_target_id = &"kopi_hitam"
+objective_quantity = 2
+consumes_objective_items = true
+expiration_days = 2
+rewards = Array[ExtResource("2_rew")]([SubResource("Reward_money"), SubResource("Reward_discount")])
+

@@ -13,6 +13,8 @@
 [ext_resource type="Resource" path="res://resources/service_app/requests/req_syera_kudapan_senja_q2.tres" id="11_q2a"]
 [ext_resource type="Resource" path="res://resources/service_app/requests/req_bu_sari_jamuan_kos_q2.tres" id="12_q2b"]
 [ext_resource type="Resource" path="res://resources/service_app/requests/req_special_raka_arsip_kafe.tres" id="13_sp1"]
+[ext_resource type="Resource" path="res://resources/service_app/requests/req_comm_syera_cokelat.tres" id="14_cm1"]
+[ext_resource type="Resource" path="res://resources/service_app/requests/req_comm_pak_danu_kopi.tres" id="15_cm2"]
 
 [resource]
 script = ExtResource("1_reg")
@@ -23,5 +25,5 @@ base_daily_capacity = 3
 base_discovery_chance = 0.5
 trigger_cooldown_minutes = 30
 hard_max_daily_capacity = 5
-request_pool = Array[ExtResource("2_req")]([ExtResource("3_r1"), ExtResource("4_r2"), ExtResource("5_r3"), ExtResource("6_r4"), ExtResource("7_r5"), ExtResource("8_r6"), ExtResource("9_q1a"), ExtResource("10_q1b"), ExtResource("11_q2a"), ExtResource("12_q2b"), ExtResource("13_sp1")])
+request_pool = Array[ExtResource("2_req")]([ExtResource("3_r1"), ExtResource("4_r2"), ExtResource("5_r3"), ExtResource("6_r4"), ExtResource("7_r5"), ExtResource("8_r6"), ExtResource("9_q1a"), ExtResource("10_q1b"), ExtResource("11_q2a"), ExtResource("12_q2b"), ExtResource("13_sp1"), ExtResource("14_cm1"), ExtResource("15_cm2")])
 

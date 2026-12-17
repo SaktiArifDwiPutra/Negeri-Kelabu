@@ -201,6 +201,28 @@ func get_region(region_id: StringName) -> RegionDef:
 	return _regions.get(region_id, null) as RegionDef
 
 
+func get_registered_regions() -> Array[RegionDef]:
+	var out: Array[RegionDef] = []
+	for key: Variant in _regions.keys():
+		var reg: RegionDef = _regions.get(key, null) as RegionDef
+		if reg != null:
+			out.append(reg)
+	out.sort_custom(func(a: RegionDef, b: RegionDef) -> bool:
+		return String(a.region_id) < String(b.region_id)
+	)
+	return out
+
+
+func get_region_by_scene_path(scene_path: String) -> RegionDef:
+	var clean_path: String = scene_path.strip_edges()
+	if clean_path.is_empty():
+		return null
+	for reg: RegionDef in get_registered_regions():
+		if reg.scene_path == clean_path:
+			return reg
+	return null
+
+
 func set_phone_unlocked(unlocked: bool, tier_id: StringName = &"") -> bool:
 	if not unlocked:
 		_has_phone = false

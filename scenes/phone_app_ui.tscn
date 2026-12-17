@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://8dw68ia64w1w"]
 
-[ext_resource type="Script" path="res://scripts/phone_app_ui.gd" id="1_eqh38"]
+[ext_resource type="Script" uid="uid://b80j74rdkuow5" path="res://scripts/phone_app_ui.gd" id="1_eqh38"]
 [ext_resource type="Texture2D" uid="uid://cn6irpstbfu71" path="res://arts/inventory_art/inventory-background (1).png" id="2_svkin"]
 
 [node name="PhoneAppUI" type="Control" unique_id=2016200897]
@@ -8,6 +8,8 @@ layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1_eqh38")
 
@@ -104,12 +106,34 @@ theme_override_font_sizes/font_size = 6
 toggle_mode = true
 text = "Riwayat (0)"
 
+[node name="InfoStrip" type="ColorRect" parent="PhoneAppRoot/Panel" unique_id=1137555005]
+layout_mode = 0
+anchor_right = 1.0
+offset_left = 8.0
+offset_top = 40.0
+offset_right = -8.0
+offset_bottom = 51.0
+mouse_filter = 2
+color = Color(0.8392157, 0.78039217, 0.68235296, 0.54901963)
+
+[node name="InfoLabel" type="Label" parent="PhoneAppRoot/Panel/InfoStrip" unique_id=783604774]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 3.0
+offset_right = -3.0
+theme_override_colors/font_color = Color(0.12156863, 0.14117648, 0.16078432, 1)
+theme_override_font_sizes/font_size = 5
+text = "Tier 0 • Info Jasa Warga"
+vertical_alignment = 1
+clip_text = true
+
 [node name="ScrollContainer" type="ScrollContainer" parent="PhoneAppRoot/Panel" unique_id=1354609577]
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 8.0
-offset_top = 38.0
+offset_top = 53.0
 offset_right = -8.0
 offset_bottom = -20.0
 horizontal_scroll_mode = 0

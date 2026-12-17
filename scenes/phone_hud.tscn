@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://c55u5q4pnyfsr"]
 
-[ext_resource type="Script" path="res://scripts/phone_hud.gd" id="1_835yy"]
+[ext_resource type="Script" uid="uid://33acdoq8lian" path="res://scripts/phone_hud.gd" id="1_835yy"]
 [ext_resource type="Texture2D" uid="uid://oc2hsh442qgs" path="res://arts/dialogue_box.png" id="2_e2usj"]
 
 [node name="PhoneHud" type="CanvasLayer" unique_id=751641088]
@@ -12,6 +12,8 @@ layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 
 [node name="PhonePanel" type="NinePatchRect" parent="PhoneHudRoot" unique_id=379235638]
@@ -91,6 +93,7 @@ theme_override_font_sizes/font_size = 6
 text = "Info Jasa Baru"
 horizontal_alignment = 1
 vertical_alignment = 1
+clip_text = true
 
 [node name="ToastTimer" type="Timer" parent="." unique_id=250898265]
 wait_time = 3.2

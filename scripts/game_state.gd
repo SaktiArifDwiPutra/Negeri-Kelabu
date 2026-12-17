@@ -145,6 +145,8 @@ const ITEM_RESOURCE_PATHS: Array[String] = [
 	"res://inventory/items/kue_stroberi.tres",
 	"res://inventory/items/bunga_mawar.tres",
 	"res://inventory/items/lencana_kelabu.tres",
+	"res://inventory/items/piagam_kelabu.tres",
+	"res://inventory/items/jam_saku_kelabu.tres",
 ]
 const ORDINARY_STARTER_GIFT_IDS: Array[StringName] = [
 	&"nasi_bungkus",
@@ -262,6 +264,8 @@ var _exclusive_access_offers: Dictionary = {} # StringName (target_id) -> Dictio
 const ACCESS_VOUCHER_VENDOR_ID: StringName = &"bang_hendra"
 const MAX_EXCLUSIVE_ACCESS_OFFERS: int = 3
 const LENCANA_KELABU_REDEEM_PRICE: int = 120
+const PIAGAM_KELABU_REDEEM_PRICE: int = 180
+const JAM_SAKU_KELABU_REDEEM_PRICE: int = 260
 
 ## Modular recovery definitions keyed by RecoveryReason.
 ## Kept data-driven so GOAL 13 can redirect HEALTH_FAINT to a hospital with a fee.
@@ -2308,6 +2312,22 @@ func register_default_exclusive_access_offers() -> void:
 		"price": LENCANA_KELABU_REDEEM_PRICE,
 		"display_name": "Lencana Kelabu",
 	})
+	register_exclusive_access_offer({
+		"voucher_id": &"vch_piagam_kelabu",
+		"target_id": &"piagam_kelabu",
+		"item_id": &"piagam_kelabu",
+		"vendor_id": ACCESS_VOUCHER_VENDOR_ID,
+		"price": PIAGAM_KELABU_REDEEM_PRICE,
+		"display_name": "Piagam Kelabu",
+	})
+	register_exclusive_access_offer({
+		"voucher_id": &"vch_jam_saku_kelabu",
+		"target_id": &"jam_saku_kelabu",
+		"item_id": &"jam_saku_kelabu",
+		"vendor_id": ACCESS_VOUCHER_VENDOR_ID,
+		"price": JAM_SAKU_KELABU_REDEEM_PRICE,
+		"display_name": "Jam Saku Kelabu",
+	})
 
 
 func register_exclusive_access_offer(offer_data: Dictionary) -> Dictionary:
@@ -3514,6 +3534,9 @@ const DEFAULT_SERVICE_SPECIAL_OFFER_PATHS: Array[String] = [
 	"res://resources/service_app/requests/req_special_bu_sari_jamuan.tres",
 	"res://resources/service_app/requests/req_special_pak_danu_suku_cadang.tres",
 	"res://resources/service_app/requests/req_special_raka_arsip_kafe.tres",
+	"res://resources/service_app/requests/req_special_syera_kopi_malam.tres",
+	"res://resources/service_app/requests/req_comm_syera_cokelat.tres",
+	"res://resources/service_app/requests/req_comm_pak_danu_kopi.tres",
 ]
 
 
@@ -3876,6 +3899,10 @@ func expire_overdue_service_requests(day_index_override: int = -1) -> Array[Dict
 
 func get_service_region_daily_count(region_id: StringName) -> int:
 	return get_service_engine().get_region_daily_count(region_id)
+
+
+func find_service_region_by_scene_path(scene_path: String) -> ServiceRegionDef:
+	return get_service_engine().get_region_by_scene_path(scene_path)
 
 
 func get_service_state_snapshot() -> Dictionary:

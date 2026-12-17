@@ -9,8 +9,14 @@ const NORMAL_TEXT_COLOR: Color = Color(0.12, 0.14, 0.16, 1.0)
 const SUBTLE_TEXT_COLOR: Color = Color(0.28, 0.30, 0.34, 1.0)
 const SUCCESS_TEXT_COLOR: Color = Color(0.12, 0.44, 0.20, 1.0)
 const WARNING_TEXT_COLOR: Color = Color(0.76, 0.12, 0.12, 1.0)
+const AMBER_WARNING_COLOR: Color = Color(0.64, 0.38, 0.04, 1.0)
 const INFO_TEXT_COLOR: Color = Color(0.12, 0.34, 0.56, 1.0)
 const ROW_BG_COLOR: Color = Color(0.92, 0.88, 0.82, 0.92)
+const SPECIAL_REQ_BG: Color = Color(0.95, 0.90, 0.78, 0.96)
+const SPECIAL_REQ_BORDER: Color = Color(0.68, 0.46, 0.14, 0.85)
+const SPECIAL_REQ_TEXT: Color = Color(0.56, 0.34, 0.06, 1.0)
+const SPECIAL_COMM_BG: Color = Color(0.87, 0.90, 0.96, 0.96)
+const SPECIAL_COMM_BORDER: Color = Color(0.22, 0.42, 0.68, 0.90)
 const TAB_ACTIVE_COLOR: Color = Color(0.84, 0.78, 0.68, 1.0)
 const TAB_IDLE_COLOR: Color = Color(0.74, 0.70, 0.64, 0.85)
 const DEFAULT_STATUS_TEXT: String = "Pilih tab untuk melihat atau mengelola Jasa Warga."
@@ -32,6 +38,7 @@ var _active_tab: AppTab = AppTab.TERSEDIA
 @onready var _tersedia_btn: Button = $PhoneAppRoot/Panel/TabRow/TersediaBtn
 @onready var _aktif_btn: Button = $PhoneAppRoot/Panel/TabRow/AktifBtn
 @onready var _riwayat_btn: Button = $PhoneAppRoot/Panel/TabRow/RiwayatBtn
+@onready var _info_label: Label = $PhoneAppRoot/Panel/InfoStrip/InfoLabel
 @onready var _content_vbox: VBoxContainer = $PhoneAppRoot/Panel/ScrollContainer/ContentVBox
 @onready var _status_label: Label = $PhoneAppRoot/Panel/StatusBar/StatusLabel
 
@@ -187,9 +194,56 @@ func _refresh_all() -> void:
 func _refresh_header() -> void:
 	if _title_label != null:
 		_title_label.text = "Jasa Warga"
+	var eng: EngineDef = GameState.get_service_engine()
+	var tier: PhoneTierData = eng.get_equipped_phone_tier()
+	var is_debug_only: bool = GameState.is_debug_phone_preview_enabled() and not GameState.has_real_service_phone()
+	var tier_name: String = tier.display_name if tier != null and not tier.display_name.is_empty() else "Ponsel"
 	if _tier_label != null:
-		var tier: PhoneTierData = GameState.get_service_engine().get_equipped_phone_tier()
-		_tier_label.text = "[%s]" % (tier.display_name if tier != null and not tier.display_name.is_empty() else "Ponsel")
+		_tier_label.text = ("[%s • F9]" % tier_name) if is_debug_only else ("[%s]" % tier_name)
+		_tier_label.add_theme_color_override("font_color", WARNING_TEXT_COLOR if is_debug_only else SUBTLE_TEXT_COLOR)
+	_refresh_progression_strip(eng, tier, is_debug_only)
+
+
+func _refresh_progression_strip(eng: EngineDef, tier: PhoneTierData, is_debug_only: bool) -> void:
+	if _info_label == null:
+		return
+	var reg: ServiceRegionData = _resolve_current_region(eng)
+	var reg_part: String = "Dalam Ruangan"
+	if reg != null:
+		var reg_name: String = reg.display_name if not reg.display_name.is_empty() else String(reg.region_id).capitalize()
+		var used: int = eng.get_region_daily_count(reg.region_id)
+		var cap: int = eng.get_region_effective_cap(reg.region_id)
+		reg_part = "%s %d/%d" % [reg_name, used, cap]
+
+	if is_debug_only:
+		_info_label.text = "Preview F9 • %s • Khusus/Komisi: Terkunci" % reg_part
+		_info_label.add_theme_color_override("font_color", WARNING_TEXT_COLOR)
+		return
+	if tier == null or not GameState.has_real_service_phone():
+		_info_label.text = "%s • Khusus/Komisi: Terkunci" % reg_part
+		_info_label.add_theme_color_override("font_color", SUBTLE_TEXT_COLOR)
+		return
+
+	var can_sp_req: bool = tier.allows_category(CategoryDef.Category.SPECIAL_REQUEST)
+	var can_sp_comm: bool = tier.tier_level >= EngineDef.COMMISSION_MIN_PHONE_TIER_LEVEL and tier.allows_category(CategoryDef.Category.SPECIAL_COMMISSION)
+	if not can_sp_req and not can_sp_comm:
+		_info_label.text = "Tier %d • %s • Khusus/Komisi: Terkunci" % [tier.tier_level, reg_part]
+		_info_label.add_theme_color_override("font_color", SUBTLE_TEXT_COLOR)
+		return
+
+	var sp_req_txt: String = ("Khusus %d/%d" % [eng.get_daily_special_requests_remaining(), EngineDef.MAX_DAILY_SPECIAL_REQUESTS]) if can_sp_req else "Khusus: T1+"
+	var sp_comm_txt: String = ("Komisi %d/%d" % [eng.get_daily_special_commissions_remaining(), EngineDef.MAX_DAILY_SPECIAL_COMMISSIONS]) if can_sp_comm else "Komisi: T2"
+	_info_label.text = "Tier %d • %s • %s • %s" % [tier.tier_level, reg_part, sp_req_txt, sp_comm_txt]
+	_info_label.add_theme_color_override("font_color", NORMAL_TEXT_COLOR)
+
+
+func _resolve_current_region(eng: EngineDef) -> ServiceRegionData:
+	if eng == null or not is_inside_tree() or get_tree() == null or get_tree().current_scene == null:
+		return null
+	var scene_path: String = String(get_tree().current_scene.scene_file_path)
+	if scene_path.is_empty():
+		return null
+	return eng.get_region_by_scene_path(scene_path)
 
 
 func _refresh_tabs() -> void:
@@ -300,11 +354,20 @@ func _add_empty_message(text_val: String) -> void:
 func _create_request_card(rec: Dictionary, tab: AppTab) -> Control:
 	var instance_id: String = String(rec.get("instance_id", ""))
 	var st: String = String(rec.get("state", ""))
+	var cat_val: int = int(rec.get("category", 0))
 
 	var card := PanelContainer.new()
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var style := StyleBoxFlat.new()
 	style.bg_color = ROW_BG_COLOR
+	if cat_val == CategoryDef.Category.SPECIAL_REQUEST:
+		style.bg_color = SPECIAL_REQ_BG
+		style.border_color = SPECIAL_REQ_BORDER
+		style.set_border_width_all(1)
+	elif cat_val == CategoryDef.Category.SPECIAL_COMMISSION:
+		style.bg_color = SPECIAL_COMM_BG
+		style.border_color = SPECIAL_COMM_BORDER
+		style.set_border_width_all(1)
 	style.content_margin_left = 4
 	style.content_margin_right = 4
 	style.content_margin_top = 3
@@ -332,7 +395,7 @@ func _create_request_card(rec: Dictionary, tab: AppTab) -> Control:
 	var badge_lbl := Label.new()
 	badge_lbl.text = _format_state_or_category(rec, st, tab)
 	badge_lbl.add_theme_font_size_override("font_size", 5)
-	badge_lbl.add_theme_color_override("font_color", _get_state_color(st))
+	badge_lbl.add_theme_color_override("font_color", _get_badge_color(cat_val, st, tab))
 	top_row.add_child(badge_lbl)
 
 	# Meta line: NPC + Expiry + Objective
@@ -340,7 +403,7 @@ func _create_request_card(rec: Dictionary, tab: AppTab) -> Control:
 	meta_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	meta_lbl.text = _format_request_meta(rec, tab)
 	meta_lbl.add_theme_font_size_override("font_size", 5)
-	meta_lbl.add_theme_color_override("font_color", SUBTLE_TEXT_COLOR)
+	meta_lbl.add_theme_color_override("font_color", _get_meta_expiry_color(rec, tab))
 	vbox.add_child(meta_lbl)
 
 	# Rewards summary line
@@ -426,11 +489,11 @@ func _create_access_voucher_card(av: Dictionary) -> Control:
 
 	var lbl := Label.new()
 	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var target_id: String = String(av.get("target_id", "")).capitalize()
+	var target_name: String = _resolve_exclusive_target_name(StringName(av.get("target_id", "")))
 	var exp_day: int = int(av.get("expires_day_index", -1))
 	var exp_txt: String = ("s.d. Hari %d" % exp_day) if exp_day > 0 else "Tanpa kedaluwarsa"
 	var uses_rem: int = int(av.get("uses_remaining", 0))
-	lbl.text = "Akses Eksklusif: %s (Bang Hendra • Sisa %dx • %s)" % [target_id, uses_rem, exp_txt]
+	lbl.text = "Akses Eksklusif: %s (Bang Hendra • Sisa %dx • %s)" % [target_name, uses_rem, exp_txt]
 	lbl.add_theme_font_size_override("font_size", 5)
 	lbl.add_theme_color_override("font_color", SUCCESS_TEXT_COLOR)
 	card.add_child(lbl)
@@ -448,22 +511,63 @@ func _make_action_button(label_text: String, btn_name: String) -> Button:
 
 
 func _format_state_or_category(rec: Dictionary, st: String, tab: AppTab) -> String:
+	var cat_val: int = int(rec.get("category", 0))
 	if tab == AppTab.TERSEDIA:
-		return _category_name(int(rec.get("category", 0)))
+		return _category_name(cat_val)
+	var state_label: String = st.capitalize()
 	match st:
 		EngineDef.STATE_READY_TO_CLAIM:
-			return "Siap Klaim"
+			state_label = "Siap Klaim"
 		EngineDef.STATE_ACCEPTED:
-			return "Aktif"
+			state_label = "Aktif"
 		EngineDef.STATE_COMPLETED:
-			return "Selesai"
+			state_label = "Selesai"
 		EngineDef.STATE_EXPIRED:
-			return "Kedaluwarsa"
+			state_label = "Kedaluwarsa"
 		EngineDef.STATE_REJECTED:
-			return "Ditolak"
+			state_label = "Ditolak"
 		EngineDef.STATE_CANCELLED:
-			return "Dibatalkan"
-	return st.capitalize()
+			state_label = "Dibatalkan"
+	if CategoryDef.is_special_category(cat_val):
+		return "%s • %s" % [_category_name(cat_val), state_label]
+	return state_label
+
+
+func _get_badge_color(cat_val: int, st: String, tab: AppTab) -> Color:
+	if tab == AppTab.TERSEDIA:
+		if cat_val == CategoryDef.Category.SPECIAL_REQUEST:
+			return SPECIAL_REQ_TEXT
+		if cat_val == CategoryDef.Category.SPECIAL_COMMISSION:
+			return INFO_TEXT_COLOR
+		return SUBTLE_TEXT_COLOR
+	return _get_state_color(st)
+
+
+func _get_meta_expiry_color(rec: Dictionary, tab: AppTab) -> Color:
+	if tab == AppTab.RIWAYAT:
+		return SUBTLE_TEXT_COLOR
+	var exp_day: int = int(rec.get("expires_day_index", -1))
+	if exp_day <= 0 or GameState == null:
+		return SUBTLE_TEXT_COLOR
+	var rem_days: int = exp_day - GameState.get_current_day_index()
+	if rem_days <= 0:
+		return WARNING_TEXT_COLOR
+	if rem_days == 1:
+		return AMBER_WARNING_COLOR
+	return SUBTLE_TEXT_COLOR
+
+
+func _format_expiry_label(exp_day: int, tab: AppTab) -> String:
+	if exp_day <= 0:
+		return "Tanpa batas"
+	if tab == AppTab.RIWAYAT or GameState == null:
+		return "Batas Hari %d" % exp_day
+	var rem_days: int = exp_day - GameState.get_current_day_index()
+	if rem_days <= 0:
+		return "Berakhir Hari Ini (H%d)" % exp_day
+	if rem_days == 1:
+		return "Besok (Batas H%d)" % exp_day
+	return "Sisa %d hr (H%d)" % [rem_days, exp_day]
 
 
 func _get_state_color(st: String) -> Color:
@@ -490,7 +594,7 @@ func _format_request_meta(rec: Dictionary, tab: AppTab) -> String:
 				npc_name = String(prof.get("display_name"))
 
 	var exp_day: int = int(rec.get("expires_day_index", -1))
-	var exp_txt: String = ("Batas Hari %d" % exp_day) if exp_day > 0 else "Tanpa batas"
+	var exp_txt: String = _format_expiry_label(exp_day, tab)
 
 	if tab == AppTab.AKTIF:
 		var st: String = String(rec.get("state", ""))
@@ -548,9 +652,24 @@ func _format_rewards_summary(rewards_arr: Array) -> String:
 				else:
 					parts.append("Diskon %d%% (%s)" % [pct_int, shop_name])
 			RewardDef.RewardType.ACCESS_VOUCHER:
-				var av_target: String = String(r.get("access_target_id", "")).capitalize()
+				var av_target: String = _resolve_exclusive_target_name(StringName(r.get("access_target_id", "")))
 				parts.append("Voucher Akses (%s)" % av_target)
 	return ", ".join(parts)
+
+
+func _resolve_exclusive_target_name(target_id: StringName) -> String:
+	if target_id.is_empty():
+		return "Eksklusif"
+	if GameState != null:
+		if GameState.has_method("get_exclusive_access_offer"):
+			var offer: Dictionary = GameState.call("get_exclusive_access_offer", target_id) as Dictionary
+			var offer_name: String = String(offer.get("display_name", "")).strip_edges()
+			if not offer_name.is_empty():
+				return offer_name
+		var item_res: ItemData = GameState.resolve_item(target_id)
+		if item_res != null and not item_res.display_name.is_empty():
+			return item_res.display_name
+	return String(target_id).capitalize()
 
 
 func _item_category_label(cat_id: int) -> String:
