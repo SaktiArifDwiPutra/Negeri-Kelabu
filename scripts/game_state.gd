@@ -118,6 +118,8 @@ const WARUNG_SHOP_UI_PATH: String = "res://scenes/warung_shop_ui.tscn"
 const CLINIC_UI_PATH: String = "res://scenes/clinic_doctor_ui.tscn"
 const JOB_UI_PATH: String = "res://scenes/job_application_ui.tscn"
 const WARDROBE_UI_PATH: String = "res://scenes/wardrobe_ui.tscn"
+const PHONE_HUD_PATH: String = "res://scenes/phone_hud.tscn"
+const PHONE_APP_UI_PATH: String = "res://scenes/phone_app_ui.tscn"
 const INVENTORY_SIZE: int = 12
 const HOTBAR_SIZE: int = 6
 const FUNCTIONAL_EQUIP_SLOTS: Array[ItemData.EquipSlot] = [
@@ -220,6 +222,9 @@ var _job_hud_layer: CanvasLayer = null
 var _job_ui: Control = null
 var _wardrobe_hud_layer: CanvasLayer = null
 var _wardrobe_ui: Control = null
+var _phone_hud_layer: CanvasLayer = null
+var _phone_app_hud_layer: CanvasLayer = null
+var _phone_app_ui: Control = null
 var _active_dialogue: Node = null
 var _money: int = STARTING_MONEY
 var _debts: Array[Dictionary] = []
@@ -301,6 +306,8 @@ func _ready() -> void:
 	_mount_clinic_ui()
 	_mount_job_ui()
 	_mount_wardrobe_ui()
+	_mount_phone_hud()
+	_mount_phone_app_ui()
 	_init_service_engine()
 
 
@@ -1613,6 +1620,29 @@ func close_wardrobe_ui() -> void:
 		_wardrobe_ui.close()
 
 
+func open_phone_ui() -> bool:
+	if not has_service_phone():
+		return false
+	if _phone_app_ui == null or not is_instance_valid(_phone_app_ui):
+		return false
+	if _phone_app_ui.has_method("open_phone"):
+		return bool(_phone_app_ui.open_phone())
+	return false
+
+
+func is_phone_open() -> bool:
+	return _phone_app_ui != null and is_instance_valid(_phone_app_ui) and bool(_phone_app_ui.get("is_open"))
+
+
+func close_phone_ui() -> void:
+	if _phone_app_ui != null and is_instance_valid(_phone_app_ui) and _phone_app_ui.has_method("close"):
+		_phone_app_ui.close()
+
+
+func get_phone_hud() -> CanvasLayer:
+	return _phone_hud_layer
+
+
 func register_active_dialogue(dialogue_node: Node) -> void:
 	if dialogue_node != null and is_instance_valid(dialogue_node):
 		_active_dialogue = dialogue_node
@@ -1639,7 +1669,20 @@ func close_active_dialogue() -> void:
 
 
 func has_non_dialogue_modal_open() -> bool:
-	return is_inventory_open() or is_shop_open() or is_clinic_open() or is_job_open() or is_wardrobe_open()
+	return is_inventory_open() or is_shop_open() or is_clinic_open() or is_job_open() or is_wardrobe_open() or is_phone_open()
+
+
+func is_only_phone_modal_pausing() -> bool:
+	return (
+		is_phone_open()
+		and not is_dialogue_open()
+		and not is_inventory_open()
+		and not is_shop_open()
+		and not is_clinic_open()
+		and not is_job_open()
+		and not is_wardrobe_open()
+		and not is_waiter_minigame_active()
+	)
 
 
 func is_modal_open() -> bool:
@@ -1653,6 +1696,7 @@ func close_all_modals() -> void:
 	close_clinic_ui()
 	close_job_ui()
 	close_wardrobe_ui()
+	close_phone_ui()
 
 
 func get_equipped_outfit() -> StringName:
@@ -2512,6 +2556,41 @@ func _mount_wardrobe_ui() -> void:
 	add_child(_wardrobe_hud_layer)
 
 
+func _mount_phone_hud() -> void:
+	if _phone_hud_layer != null and is_instance_valid(_phone_hud_layer):
+		return
+	if not ResourceLoader.exists(PHONE_HUD_PATH):
+		return
+	var packed: PackedScene = load(PHONE_HUD_PATH) as PackedScene
+	if packed == null:
+		return
+	var layer_node: CanvasLayer = packed.instantiate() as CanvasLayer
+	if layer_node == null:
+		return
+	_phone_hud_layer = layer_node
+	add_child(_phone_hud_layer)
+
+
+func _mount_phone_app_ui() -> void:
+	if _phone_app_ui != null and is_instance_valid(_phone_app_ui):
+		return
+	if not ResourceLoader.exists(PHONE_APP_UI_PATH):
+		return
+	var packed: PackedScene = load(PHONE_APP_UI_PATH) as PackedScene
+	if packed == null:
+		return
+	var ui: Control = packed.instantiate() as Control
+	if ui == null:
+		return
+	_phone_app_hud_layer = CanvasLayer.new()
+	_phone_app_hud_layer.name = "PhoneAppHud"
+	_phone_app_hud_layer.layer = 3
+	_phone_app_hud_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	_phone_app_ui = ui
+	_phone_app_hud_layer.add_child(_phone_app_ui)
+	add_child(_phone_app_hud_layer)
+
+
 # ==============================================================================
 # GOAL 20C — Friendship Progression, Daily Gifting, Flower Lock & Knowledge API
 # ==============================================================================
@@ -3127,6 +3206,47 @@ func equip_service_phone_tier(tier_id: StringName) -> bool:
 
 func has_service_phone() -> bool:
 	return get_service_engine().has_phone()
+
+
+func is_debug_phone_preview_enabled() -> bool:
+	if not OS.is_debug_build():
+		return false
+	return get_service_engine().is_debug_phone_preview_active()
+
+
+func set_debug_phone_preview(enabled: bool) -> bool:
+	if not OS.is_debug_build():
+		return false
+	var eng: ServiceEngineDef = get_service_engine()
+	if enabled:
+		_ensure_debug_starter_phone_tier(eng)
+		var ok_enable: bool = eng.set_debug_phone_preview(true, &"starter_used")
+		if _phone_hud_layer != null and is_instance_valid(_phone_hud_layer) and _phone_hud_layer.has_method("_sync_visibility"):
+			_phone_hud_layer.call("_sync_visibility")
+		return ok_enable
+
+	if is_phone_open():
+		close_phone_ui()
+	var ok_disable: bool = eng.set_debug_phone_preview(false)
+	if _phone_hud_layer != null and is_instance_valid(_phone_hud_layer) and _phone_hud_layer.has_method("_sync_visibility"):
+		_phone_hud_layer.call("_sync_visibility")
+	return ok_disable
+
+
+func toggle_debug_phone_preview() -> bool:
+	if not OS.is_debug_build():
+		return false
+	return set_debug_phone_preview(not is_debug_phone_preview_enabled())
+
+
+func _ensure_debug_starter_phone_tier(eng: ServiceEngineDef) -> void:
+	if eng.has_phone_tier(&"starter_used"):
+		return
+	var starter := ServicePhoneTierDef.new()
+	starter.tier_id = &"starter_used"
+	starter.tier_level = 0
+	starter.display_name = "Ponsel Lama"
+	eng.register_phone_tier(starter)
 
 
 func evaluate_service_trigger(

@@ -1,0 +1,97 @@
+[gd_scene format=3 uid="uid://c55u5q4pnyfsr"]
+
+[ext_resource type="Script" path="res://scripts/phone_hud.gd" id="1_835yy"]
+[ext_resource type="Texture2D" uid="uid://oc2hsh442qgs" path="res://arts/dialogue_box.png" id="2_e2usj"]
+
+[node name="PhoneHud" type="CanvasLayer" unique_id=751641088]
+layer = 2
+script = ExtResource("1_835yy")
+
+[node name="PhoneHudRoot" type="Control" parent="." unique_id=1862953821]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="PhonePanel" type="NinePatchRect" parent="PhoneHudRoot" unique_id=379235638]
+layout_mode = 0
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = -26.0
+offset_right = 68.0
+offset_bottom = -6.0
+mouse_filter = 0
+texture = ExtResource("2_e2usj")
+region_rect = Rect2(0, 0, 32, 32)
+patch_margin_left = 4
+patch_margin_top = 4
+patch_margin_right = 4
+patch_margin_bottom = 4
+
+[node name="PhoneButton" type="Button" parent="PhoneHudRoot/PhonePanel" unique_id=901232217]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 2.0
+offset_top = 2.0
+offset_right = -2.0
+offset_bottom = -2.0
+focus_mode = 0
+theme_override_font_sizes/font_size = 6
+text = "Ponsel [P]"
+
+[node name="BadgeRect" type="ColorRect" parent="PhoneHudRoot/PhonePanel" unique_id=1978889116]
+visible = false
+layout_mode = 0
+offset_left = 53.0
+offset_top = -3.0
+offset_right = 65.0
+offset_bottom = 6.0
+mouse_filter = 2
+color = Color(0.76862746, 0.21960784, 0.19607843, 1)
+
+[node name="BadgeLabel" type="Label" parent="PhoneHudRoot/PhonePanel/BadgeRect" unique_id=207426037]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 5
+text = "1"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="DiscoveryToast" type="NinePatchRect" parent="PhoneHudRoot" unique_id=1704864550]
+visible = false
+layout_mode = 0
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -60.0
+offset_top = 6.0
+offset_right = 60.0
+offset_bottom = 26.0
+texture = ExtResource("2_e2usj")
+region_rect = Rect2(0, 0, 32, 32)
+patch_margin_left = 4
+patch_margin_top = 4
+patch_margin_right = 4
+patch_margin_bottom = 4
+
+[node name="ToastLabel" type="Label" parent="PhoneHudRoot/DiscoveryToast" unique_id=947958384]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 4.0
+offset_top = 2.0
+offset_right = -4.0
+offset_bottom = -2.0
+theme_override_colors/font_color = Color(0.12156863, 0.14117648, 0.16078432, 1)
+theme_override_font_sizes/font_size = 6
+text = "Info Jasa Baru"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ToastTimer" type="Timer" parent="." unique_id=250898265]
+wait_time = 3.2
+one_shot = true

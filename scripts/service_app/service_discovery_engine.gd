@@ -82,6 +82,9 @@ var _next_instance_seq: int = 1
 
 ## Ephemeral per-scene visit & exit hysteresis tracking (cleared on scene change, never clears persistent daily caps).
 var _trigger_sessions: Dictionary = {} # String -> Dictionary
+## Ephemeral debug-only preview state; never persisted in get_state_snapshot() and never overwrites production state.
+var _debug_preview_active: bool = false
+var _debug_preview_tier_id: StringName = &""
 
 
 func _init() -> void:
@@ -137,6 +140,10 @@ func register_phone_tier(tier: PhoneTierDef) -> bool:
 
 func clear_phone_tiers() -> void:
 	_phone_tiers.clear()
+
+
+func has_phone_tier(tier_id: StringName) -> bool:
+	return not tier_id.is_empty() and _phone_tiers.has(tier_id)
 
 
 func register_region(region: RegionDef) -> bool:
@@ -201,19 +208,42 @@ func equip_phone_tier(tier_id: StringName) -> bool:
 
 
 func has_phone() -> bool:
-	return _has_phone
+	return _has_phone or (_debug_preview_active and OS.is_debug_build())
+
+
+func is_debug_phone_preview_active() -> bool:
+	return _debug_preview_active and OS.is_debug_build()
+
+
+func set_debug_phone_preview(enabled: bool, tier_id: StringName = &"starter_used") -> bool:
+	if not OS.is_debug_build():
+		return false
+	if enabled:
+		if tier_id.is_empty() or not _phone_tiers.has(tier_id):
+			return false
+		_debug_preview_active = true
+		_debug_preview_tier_id = tier_id
+	else:
+		_debug_preview_active = false
+		_debug_preview_tier_id = &""
+	service_state_changed.emit()
+	return true
 
 
 func get_equipped_phone_tier() -> PhoneTierDef:
-	if not _has_phone or _equipped_phone_tier_id.is_empty():
-		return null
-	return _phone_tiers.get(StringName(_equipped_phone_tier_id), null) as PhoneTierDef
+	if _has_phone and not _equipped_phone_tier_id.is_empty():
+		return _phone_tiers.get(StringName(_equipped_phone_tier_id), null) as PhoneTierDef
+	if _debug_preview_active and OS.is_debug_build() and not _debug_preview_tier_id.is_empty():
+		return _phone_tiers.get(_debug_preview_tier_id, null) as PhoneTierDef
+	return null
 
 
 func reset_state(clear_registrations: bool = false) -> void:
 	_has_phone = false
 	_equipped_phone_tier_id = ""
 	_owned_phone_tier_ids.clear()
+	_debug_preview_active = false
+	_debug_preview_tier_id = &""
 	_region_daily_discovered_counts.clear()
 	_npc_daily_generated_ids.clear()
 	_trigger_cooldowns.clear()
@@ -681,7 +711,7 @@ func evaluate_trigger(
 	var current_day: int = int(clock_state.get("day_index", 1))
 	sync_daily_reset(current_day)
 
-	if not _has_phone:
+	if not has_phone():
 		return _emit_eval(false, false, "no_phone", region_id, trigger_id)
 
 	var phone_tier: PhoneTierDef = get_equipped_phone_tier()

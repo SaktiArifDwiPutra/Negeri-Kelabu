@@ -1,0 +1,141 @@
+[gd_scene format=3 uid="uid://8dw68ia64w1w"]
+
+[ext_resource type="Script" path="res://scripts/phone_app_ui.gd" id="1_eqh38"]
+[ext_resource type="Texture2D" uid="uid://cn6irpstbfu71" path="res://arts/inventory_art/inventory-background (1).png" id="2_svkin"]
+
+[node name="PhoneAppUI" type="Control" unique_id=2016200897]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("1_eqh38")
+
+[node name="PhoneAppRoot" type="Control" parent="." unique_id=1685571781]
+visible = false
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Backdrop" type="ColorRect" parent="PhoneAppRoot" unique_id=1506793794]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0.34)
+
+[node name="Panel" type="NinePatchRect" parent="PhoneAppRoot" unique_id=419423140]
+layout_mode = 0
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -132.0
+offset_top = -81.0
+offset_right = 132.0
+offset_bottom = 81.0
+mouse_filter = 0
+texture = ExtResource("2_svkin")
+patch_margin_left = 6
+patch_margin_top = 6
+patch_margin_right = 6
+patch_margin_bottom = 6
+
+[node name="HeaderRow" type="HBoxContainer" parent="PhoneAppRoot/Panel" unique_id=1384310773]
+layout_mode = 0
+anchor_right = 1.0
+offset_left = 8.0
+offset_top = 5.0
+offset_right = -8.0
+offset_bottom = 19.0
+theme_override_constants/separation = 4
+
+[node name="TitleLabel" type="Label" parent="PhoneAppRoot/Panel/HeaderRow" unique_id=829187138]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.12156863, 0.14117648, 0.16078432, 1)
+theme_override_font_sizes/font_size = 7
+text = "Jasa Warga"
+
+[node name="TierLabel" type="Label" parent="PhoneAppRoot/Panel/HeaderRow" unique_id=766948850]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.2784314, 0.3019608, 0.34117648, 1)
+theme_override_font_sizes/font_size = 5
+text = "[Ponsel]"
+vertical_alignment = 1
+
+[node name="CloseButton" type="Button" parent="PhoneAppRoot/Panel/HeaderRow" unique_id=1806559784]
+custom_minimum_size = Vector2(14, 12)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 6
+text = "X"
+
+[node name="TabRow" type="HBoxContainer" parent="PhoneAppRoot/Panel" unique_id=1371728883]
+layout_mode = 0
+anchor_right = 1.0
+offset_left = 8.0
+offset_top = 21.0
+offset_right = -8.0
+offset_bottom = 35.0
+theme_override_constants/separation = 4
+
+[node name="TersediaBtn" type="Button" parent="PhoneAppRoot/Panel/TabRow" unique_id=1735044121]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 6
+toggle_mode = true
+text = "Tersedia (0)"
+
+[node name="AktifBtn" type="Button" parent="PhoneAppRoot/Panel/TabRow" unique_id=1738415881]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 6
+toggle_mode = true
+text = "Aktif (0)"
+
+[node name="RiwayatBtn" type="Button" parent="PhoneAppRoot/Panel/TabRow" unique_id=1078919323]
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 6
+toggle_mode = true
+text = "Riwayat (0)"
+
+[node name="ScrollContainer" type="ScrollContainer" parent="PhoneAppRoot/Panel" unique_id=1354609577]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = 38.0
+offset_right = -8.0
+offset_bottom = -20.0
+horizontal_scroll_mode = 0
+
+[node name="ContentVBox" type="VBoxContainer" parent="PhoneAppRoot/Panel/ScrollContainer" unique_id=2001636771]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="StatusBar" type="Control" parent="PhoneAppRoot/Panel" unique_id=929591308]
+anchors_preset = 0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = -18.0
+offset_right = -8.0
+offset_bottom = -5.0
+mouse_filter = 2
+
+[node name="StatusLabel" type="Label" parent="PhoneAppRoot/Panel/StatusBar" unique_id=1005472212]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_colors/font_color = Color(0.12156863, 0.14117648, 0.16078432, 1)
+theme_override_font_sizes/font_size = 5
+text = "Pilih tab untuk mengelola Jasa Warga."
+vertical_alignment = 1
+clip_text = true

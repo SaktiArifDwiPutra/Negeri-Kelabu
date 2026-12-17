@@ -324,9 +324,12 @@ func get_npc_availability(npc_id: StringName, required_scene_path: String = "") 
 
 	var global_locks_clear: bool = true
 	if get_tree() != null:
-		if get_tree().paused:
+		var phone_only_pause: bool = GameState != null and GameState.has_method("is_only_phone_modal_pausing") and bool(GameState.call("is_only_phone_modal_pausing"))
+		if get_tree().paused and not phone_only_pause:
 			global_locks_clear = false
-		elif GameState != null and (GameState.is_modal_open() or GameState.is_waiter_minigame_active()):
+		elif GameState != null and GameState.is_waiter_minigame_active():
+			global_locks_clear = false
+		elif GameState != null and GameState.is_modal_open() and not phone_only_pause:
 			global_locks_clear = false
 		elif SceneTransition != null and SceneTransition.is_transitioning():
 			global_locks_clear = false
